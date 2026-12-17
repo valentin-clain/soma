@@ -1400,7 +1400,7 @@ function AthleteIn({asId,setAsId}){
    <div className="adkme"><${Av} id=${asId} name=${nm} s=${44}/><div><b>${nm.split(' ')[0]||'Athlète'}</b><small>${(()=>{try{const cw=AC&&czCurWeek(AC);return cw?[czNoEm(cw.ph),cw.s!=null?'S'+cw.s:''].filter(Boolean).join(' · '):''}catch(e){return''}})()}</small></div></div>
    <nav className="adknav">${T.map(([k,l,ic])=>html`<button key=${k} aria-current=${tab===k?'page':undefined} onClick=${()=>tapTab(k)}>${ic}<span>${l}</span>${(k==='moi'&&athBNUnread().length)||(k==='proto'&&AC&&czChemDue(AC))?html`<i className="tbdot"></i>`:''}</button>`)}</nav>
    <span className="adksp"></span>
-   ${!SOMA_ATHONLY&&html`<button className="adkvw co" title="Espace coach" onClick=${()=>store.set('role','coach')}><${Ic} n="users" s=${16}/><span>Espace coach</span></button>`}
+   ${!SOMA_ATHONLY&&html`<button className="adkvw co" title="Espace coach" onClick=${()=>{store.set('role','coach');window.__somaSetRole&&window.__somaSetRole('coach');setTimeout(()=>window.dispatchEvent(new CustomEvent('soma-store',{detail:'role'})),30)}}><${Ic} n="users" s=${16}/><span>Espace coach</span></button>`}
   </aside>
   <div className=${"phone gphone adkm"+(ent?' entering':'')+(tab==='msg'?' wide':'')}><${MountainBg}/><div className=${"scroll"+(tab==="msg"?" msgv":"")} ref=${sc} onScroll=${onSc}>
    <div className=${'tabv '+(rn&&prev.current===tab?'l':dir)} key=${tab+'|'+rn}>${TABC}</div></div><nav className="tabs adkhide" ref=${navR}></nav></div>
@@ -1413,7 +1413,7 @@ function AthleteIn({asId,setAsId}){
   </div>${lock&&html`<${LockScreen} demo=${demo} onGo=${()=>{setTab('today');setEnt(true)}} onDone=${()=>{setLock(false);setTimeout(()=>setEnt(false),400)}}/>`}<nav className=${"tabs"+(T.length>5?" t6":"")} ref=${navR}>${T.map(([k,l,ic])=>html`<button key=${k} aria-current=${tab===k?'page':undefined} onClick=${()=>tapTab(k)}>${ic}<span className="tbl">${l}</span>${(k==='moi'&&athBNUnread().length)||(k==='proto'&&AC&&czChemDue(AC))?html`<i className="tbdot"></i>`:''}</button>`)}</nav>${OVL}</div>
   <aside className="col side" style=${{gap:18,paddingTop:6}}>
    <${ProfSwitch} v=${asId} set=${setAsId}/>
-   <div><p className="k">Aperçu · espace athlète</p><h2 style=${{fontSize:26,fontWeight:700,marginTop:4}}>Ce que voit ${((czR().find(r=>r.id===asId)||{}).n||"l'athlète").split(" ")[0]}</h2><p className="note">Tout ce qui s'affiche vient de la fiche coach et de ce que l'athlète saisit. <button className="chip" onClick=${()=>{setLock(true)}}>Revoir l'accueil</button> ${vwA>=CZ_DESK_W&&html`<button className="chip" onClick=${()=>setAvw('auto')}>Vue ordinateur</button> `}<button className="chip" onClick=${()=>window.dispatchEvent(new CustomEvent('soma-coachphone'))}>Vue téléphone coach</button> <button className="chip skrsim" onClick=${czSkSim}>✦ Simuler une compétence</button> <button className="chip skrsim" onClick=${()=>czCycEndSim(asId)}>⚑ Simuler une fin de cycle</button></p>
+   <div><p className="k">Aperçu · espace athlète</p><h2 style=${{fontSize:26,fontWeight:700,marginTop:4}}>Ce que voit ${((czR().find(r=>r.id===asId)||{}).n||"l'athlète").split(" ")[0]}</h2><p className="note">Tout ce qui s'affiche vient de la fiche coach et de ce que l'athlète saisit. <button className="chip" onClick=${()=>{setLock(true)}}>Revoir l'accueil</button> ${vwA>=CZ_DESK_W&&html`<button className="chip" onClick=${()=>setAvw('auto')}>Vue ordinateur</button> `}<button className="chip skrsim" onClick=${czSkSim}>✦ Simuler une compétence</button> <button className="chip skrsim" onClick=${()=>czCycEndSim(asId)}>⚑ Simuler une fin de cycle</button></p>
    <${DecoSimPanel}/></div>
   </aside></div>`}
 
@@ -10440,13 +10440,13 @@ function CoachMobile({setRole,toDesk}){useCS();const[,re]=useState(0);
   <nav className="cmnav">${N.map(([k,l,ic,b])=>html`<button key=${k} aria-current=${cur===k?'page':undefined} onClick=${()=>go(k,null,null,1)}><span><${CIc} n=${ic} s=${20}/>${b?html`<em>${b}</em>`:''}</span><small>${l}</small></button>`)}</nav><${Toasts}/></div>`}
 
 function App(){
- const[role0,setRole]=usePersist('role','athlete');const role=SOMA_ATHONLY?'athlete':role0;
+ const[role0,setRole]=usePersist('role','athlete');window.__somaSetRole=setRole;const role=SOMA_ATHONLY?'athlete':role0;
  const[theme,setTheme]=useState('dark');
  useEffect(()=>{document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('noir')},[theme]);
  const tog=()=>{};
  const vw=useVW();const[cv,setCv]=usePersist('cz-view','auto');const narrow=vw<CZ_MOB_W;useEffect(()=>{const f=()=>{setCv('phone');setRole('coach')};addEventListener('soma-coachphone',f);return()=>removeEventListener('soma-coachphone',f)},[]);
- if(role==='coach'&&!narrow&&cv==='phone')return html`<div className="czphv"><div className="czphvf"><${CoachMobile} setRole=${setRole} toDesk=${()=>setCv('auto')}/></div><div className="czphvs"><button className="chip" onClick=${()=>setCv('auto')}>Vue ordinateur coach</button><button className="chip" onClick=${()=>{setCv('auto');setRole('athlete')}}>Vue athlète</button></div></div>`;
- if(role==='coach'&&narrow&&cv!=='desk')return html`<${CoachMobile} setRole=${setRole} toDesk=${()=>setCv('desk')}/>`;
+ if(false&&role==='coach'&&!narrow&&cv==='phone')return html`<div className="czphv"><div className="czphvf"><${CoachMobile} setRole=${setRole} toDesk=${()=>setCv('auto')}/></div><div className="czphvs"><button className="chip" onClick=${()=>setCv('auto')}>Vue ordinateur coach</button><button className="chip" onClick=${()=>{setCv('auto');setRole('athlete')}}>Vue athlète</button></div></div>`;
+ if(role==='coach'&&narrow&&cv!=='desk'&&cv!=='desk')return html`<${CoachMobile} setRole=${setRole} toDesk=${()=>setCv('desk')}/>`;
  if(role==='coach')return html`<${React.Fragment}><${CoachApp} setRole=${setRole} toggleTheme=${tog}/>${narrow&&html`<button className="cmback" onClick=${()=>setCv('auto')}><${CIc} n="home" s=${15}/>Version mobile</button>`}</${React.Fragment}>`;
  return html`<div className="wrap">
  <header className="top"><div className="logo">${I.mount}<b>SŌMA</b><small>espace athlète</small></div>
