@@ -8186,10 +8186,12 @@ function czAdjApply(C,l,e,ei,pct){const f=czBlkFor(C,l.si,e.n,ei);if(!f)return f
  if(!n)return false;CZS.batch(C.id,[{area:'maq',key:b.seance+'#'+b.idx,val:nb},{area:'adj',key:l.d+'|'+l.si+'|'+czFold(e.n),val:{d:czIso(new Date()),pct,ex:e.n,from:W}}],e.n+' · '+(pct>0?'+':'')+pct+' % sur la suite du bloc');return true}
 function czNextKg(C,l,e,ei){try{const f=czBlkFor(C,l.si,e.n,ei);if(!f)return null;const W=czWkNo(C,l.d);const w=f.b.weeks.find(x=>x.w>W&&!x.off);if(!w)return null;const X=CZM.exo(e.n);const S=w.sets.filter(s=>s.setp!=='wu').map(s=>CZM.calcSet(C,X,f.b,s).cr).filter(x=>x>0);return S.length?{kg:Math.max(...S),X,w:w.w}:null}catch(_){return null}}
 /* audit d'une semaine, jour par jour */
+function czConvMeals(C,meals){return(meals||[]).filter(m=>m.items.length).map((m,i)=>{const items=m.items.map(it=>{const[n,st]=czSplitFood(it.f);return[n,st,Math.round(czGrams(it))]}).filter(x=>x[2]>0);const sig=(m.t+'|'+items.map(x=>x[0]).join(',')).split('').reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7).toString(36);let mac={k:0,p:0,g:0,l:0};try{mac=mealMacro(items)}catch(_){}return{id:'m'+(i+1)+sig,t:m.t,h:((C.dcfg||{}).times&&m.h)||'',n:items.slice(0,3).map(x=>x[0]).join(', '),items,mac}})}
 function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date());const days=[...Array(7)].map((_,i)=>czAdd(ws,i));let L={D:days.map(d=>({d,ev:[]}))};try{L=czLived(c,ws)}catch(_){}
  let LG={},SD=[];try{LG=czWeekLogs(c,ws);SD=czSessDays(c)}catch(_){}
  const E=(()=>{try{const o=athGet(c.id,'eaten2',null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;return H[ws]||{}}catch(_){return{}}})();
  const DV=(()=>{try{const w=(C.weeks||[]).find(x=>x.d===ws)||czWkS(C,ws);return czDietFor(C,w).v}catch(_){return null}})();
+ const wkH=k=>{try{const o=athGet(c.id,k,null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;return H[ws]||{}}catch(_){return{}}};const MS=wkH('miss2'),FB=wkH('fb2');
  const J=(()=>{try{return czJr(c.id)}catch(_){return{days:{},cfg:{qs:[]}}}})();
  const Q=(()=>{try{const A=athGet(c.id,'quest',{})||{};const F=qzForms();return Object.entries(A).filter(([id,a])=>a&&a.__at).map(([id,a])=>({d:czIso(new Date(a.__at)),t:(F[id]&&F[id].t)||id,lv:F[id]?qzLvl(F[id]):0}))}catch(_){return[]}})();
  const WB=(()=>{try{return Object.values(CZS.ov(c.id,'wbx')||{}).filter(x=>x&&x.d)}catch(_){return[]}})();
@@ -8204,12 +8206,13 @@ function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date()
   let tr='none';if(S.length||card.length){if(fut||(isT&&!S.some(x=>x.status==='done'||x.status==='part')))tr='fut';else if(S.some(x=>x.status==='miss'))tr='bad';else if(S.some(x=>x.status==='part')||S.some(x=>x.adj.some(a=>!a.done))||card.some(x=>x.st==='miss'))tr='warn';else tr='ok'}
   /* diète */
   const nM=(()=>{try{if(!DV)return 0;const a=czAltFor(DV,i,C,ws);return((a?a.meals:DV.meals)||[]).length}catch(_){return 0}})();const ck=Object.keys(E).filter(k=>E[k]&&k.split('|')[0]===String(i)).length;
+  const ML=(()=>{try{if(!DV)return[];const a=czAltFor(DV,i,C,ws);return czConvMeals(C,a?a.meals:DV.meals).map(m=>{const k=i+'|'+m.id;const ms=MS[k]&&MS[k].items&&MS[k].items.length?MS[k]:null;const fb=FB[k]&&typeof FB[k]==='object'?FB[k].l:FB[k]||null;return{...m,ok:!!E[k],ms,fb}})}catch(_){return[]}})();const msN=ML.filter(m=>m.ms).length;
   const craq=ev.filter(x=>x.k==='food');const wb=WB.find(x=>x.d===d);const nut=wb&&wb.wb&&wb.wb.nutri!=null?+wb.wb.nutri:null;
-  let di='none';if(nM||craq.length||nut!=null){if(fut)di='fut';else if(craq.some(x=>x.warn)||(nut!=null&&nut<70)||(nM&&ck&&ck/nM<.5))di='bad';else if(nM&&ck>=Math.ceil(nM*.8)||(nut!=null&&nut>=85&&!ck))di='ok';else if(isT)di='fut';else if(!ck&&nut==null)di='unk';else di='warn';if(craq.length&&di==='ok')di='warn'}
+  let di='none';if(nM||craq.length||nut!=null){if(fut)di='fut';else if(craq.some(x=>x.warn)||(nut!=null&&nut<70)||(nM&&ck&&ck/nM<.5))di='bad';else if(nM&&ck>=Math.ceil(nM*.8)||(nut!=null&&nut>=85&&!ck))di='ok';else if(isT)di='fut';else if(!ck&&nut==null)di='unk';else di='warn';if(craq.length&&di==='ok')di='warn';if(msN&&di==='ok')di='warn'}
   /* journal */
   const ja=J.days[d]||{};const jn=Object.keys(ja).filter(k=>ja[k]&&ja[k].v!=null&&ja[k].v!=='').length;const jr=jn?'ok':fut||isT?'fut':'none';
   const xtra=ev.filter(x=>!['sess','cardio','food'].includes(x.k)).concat(Q.filter(q=>q.d===d).map(q=>({k:'quest',ic:'note',t:'Questionnaire · '+q.t,sub:q.lv?'niveau '+q.lv+' terminé':'terminé'})));
-  return{d,i,past,isT,fut,tr,di,jr,S,card,craq,nM,ck,nut,ja,jn,xtra}})}
+  return{d,i,past,isT,fut,tr,di,jr,S,card,craq,nM,ck,nut,ja,jn,xtra,ML}})}
 /* vigilance sur 21 jours */
 function czRisk(c){const t=czIso(new Date());const ws=czMon();const A=[...czDayAudit(c,czAdd(ws,-14)),...czDayAudit(c,czAdd(ws,-7)),...czDayAudit(c,ws)].filter(x=>x.d<t);
  const R=[];let sc=0;const last=A.slice(-14);
@@ -8246,6 +8249,14 @@ function OvsDay({c,x,onSess,only}){const O=k=>!only||only===k;const C=czClient(c
    ${!x.S.length&&!x.card.length&&html`<p className="ovs0">Rien de prévu.</p>`}</section>`}
   ${O('di')&&html`<section className=${'ovsb s-'+x.di}><p className="ovsbh"><${OvsDot} st=${x.di} ic="food"/><b>Diète</b><small>${diL[x.di]}</small></p>
    ${x.nM?html`<div className="ovsml"><span><em style=${{width:Math.min(100,x.ck/x.nM*100)+'%'}}></em></span><small>${x.ck}/${x.nM} repas cochés</small></div>`:''}
+   ${(x.ML||[]).length?(()=>{const P=x.ML.reduce((a,m)=>({k:a.k+m.mac.k,p:a.p+m.mac.p,g:a.g+m.mac.g,l:a.l+m.mac.l}),{k:0,p:0,g:0,l:0});const mm=m=>m.ms?{k:m.ms.k||0,p:m.ms.p||0,g:m.ms.g||0,l:m.ms.l||0}:{k:0,p:0,g:0,l:0};const Ea=x.ML.filter(m=>m.ok).reduce((a,m)=>{const z=mm(m);return{k:a.k+m.mac.k-z.k,p:a.p+m.mac.p-z.p,g:a.g+m.mac.g-z.g,l:a.l+m.mac.l-z.l}},{k:0,p:0,g:0,l:0});const pc=(v,t)=>t?Math.min(100,Math.round(v/t*100)):0;const fut=x.fut;
+    return html`<div className="ovdk">${[['kcal','Calories',Ea.k,P.k,''],['p','Protéines',Ea.p,P.p,' g'],['g','Glucides',Ea.g,P.g,' g'],['l','Lipides',Ea.l,P.l,' g']].map(([k,l,v,t,u])=>html`<div key=${k} className=${'ovdkr k-'+k}><small>${l}</small><b className="num">${fmt(v)}<i> / ${fmt(t)}${u}</i></b><span><em style=${{width:pc(v,t)+'%'}}></em></span></div>`)}</div>
+    <div className="ovdml">${x.ML.map(m=>{const st=m.ms?'ms':m.ok?'ok':fut||x.isT?'fut':'no';return html`<div key=${m.id} className=${'ovdm s-'+st}>
+     <span className="ovdmi">${st==='ok'?'✓':st==='ms'?'!':st==='no'?'✕':'·'}</span>
+     <div className="ovdmb"><p><b>${m.t}</b>${m.h?html`<small> · ${m.h}</small>`:''}<em className="num">${fmt(m.mac.k)} kcal</em></p><small className="ovdmn">${m.n}</small>
+      ${m.ms?html`<p className="ovdms">${m.ms.why==='fin'?'Pas fini':'Pas mangé'}${m.ms.sub?' · '+m.ms.sub:''} · <b>−${fmt(m.ms.k)} kcal</b></p><p className="ovdmx">${m.ms.items.map(([n,,q])=>n+' '+(isUnit(n)?QU(n,q).replace(/ \(.*\)/,''):q+' g')).join(' · ')}</p>`:''}
+      ${!m.ok&&!m.ms&&st==='no'?html`<p className="ovdmx">Non coché · ${fmt(m.mac.k)} kcal non confirmées</p>`:''}
+      ${m.fb?html`<span className="ovdfb">${m.fb}</span>`:''}</div></div>`})}</div>`})():''}
    ${x.nut!=null&&html`<p className="ovsli"><${CIc} n="heart" s=${12}/>Ressenti diète<small>${x.nut} %</small></p>`}
    ${x.craq.map((e,k)=>html`<p key=${k} className=${'ovsli'+(e.warn?' w':'')}><${CIc} n=${e.ic} s=${12}/>${e.t}<small>${[e.sub,e.txt].filter(Boolean).join(' · ')}</small></p>`)}</section>`}
   ${O('jr')&&html`<section className=${'ovsb s-'+x.jr}><p className="ovsbh"><${OvsDot} st=${x.jr} ic="note"/><b>Journal</b><small>${x.jn?x.jn+' réponse'+(x.jn>1?'s':''):x.fut||x.isT?'Pas encore rempli':'Non rempli'}</small></p>

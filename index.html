@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797521631"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797522893"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -7033,8 +7033,24 @@ html[data-rail=open]:root:not(#n):not(#m) .czrail .czdock{justify-content:flex-s
 html[data-rail=open]:root:not(#n):not(#m) .czrail .czdme{flex:0 1 auto!important;padding-right:6px!important}
 html[data-rail=open]:root:not(#n):not(#m) .czrail .czdsync{width:12px}
 html[data-rail=open]:root:not(#n):not(#m) .czrail .czdgear{margin-left:2px!important}
+/* v610 · suivi semaine : détail diète */
+html:root:not(#n) .ovdk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+html:root:not(#n) .ovdkr{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.035);min-width:0}
+html:root:not(#n) .ovdkr small{display:block;font-size:10.5px;color:var(--cz-mut)}html:root:not(#n) .ovdkr b{display:block;font-size:15px;white-space:nowrap}html:root:not(#n) .ovdkr b i{font-style:normal;font-size:11px;font-weight:500;color:var(--cz-mut)}
+html:root:not(#n) .ovdkr span{display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden}html:root:not(#n) .ovdkr span em{display:block;height:100%;border-radius:9px;background:#D8C9A8}
+html:root:not(#n) .ovdkr.k-kcal span em{background:#E8A34A}html:root:not(#n) .ovdkr.k-p span em{background:#C9506A}html:root:not(#n) .ovdkr.k-g span em{background:#D8C9A8}html:root:not(#n) .ovdkr.k-l span em{background:#8A7A63}
+html:root:not(#n) .ovdml{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+html:root:not(#n) .ovdm{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.03)}
+html:root:not(#n) .ovdmi{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--fb);background:rgba(255,255,255,.07);color:var(--cz-mut)}
+html:root:not(#n) .ovdm.s-ok .ovdmi{background:rgba(31,203,107,.16);color:#1FCB6B}html:root:not(#n) .ovdm.s-ms .ovdmi{background:rgba(232,163,74,.18);color:#E8A34A}html:root:not(#n) .ovdm.s-no .ovdmi{background:rgba(240,45,88,.14);color:#F02D58}
+html:root:not(#n) .ovdm.s-ms{background:rgba(232,163,74,.06)}
+html:root:not(#n) .ovdmb{flex:1;min-width:0}html:root:not(#n) .ovdmb>p{margin:0;display:flex;align-items:baseline;gap:4px;font-size:13px}html:root:not(#n) .ovdmb>p em{margin-left:auto;font-style:normal;font-size:12px;color:var(--cz-mut)}
+html:root:not(#n) .ovdmn{display:block;font-size:11px;color:var(--cz-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root:not(#n) .ovdmb .ovdms{margin-top:4px;font-size:12px;color:#E8A34A}html:root:not(#n) .ovdmb .ovdmx{display:block;margin-top:2px;font-size:11px;color:var(--cz-mut)}
+html:root:not(#n) .ovdfb{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:99px;font-size:10.5px;background:rgba(255,255,255,.06);color:var(--cz-mut)}
+@media (max-width:520px){html:root:not(#n) .ovdk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797521631"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797522893"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>
