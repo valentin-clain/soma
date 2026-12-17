@@ -295,7 +295,12 @@
     invite: async function (cid, note) { var r = await sb.rpc('soma_invite', { p_cid: cid, p_note: note || null }); if (r.error) throw r.error; return r.data; },
     revoke: async function (cid) { var r = await sb.rpc('soma_revoke', { p_cid: cid }); if (r.error) throw r.error; },
     accessList: async function () { var r = await sb.rpc('soma_access_list'); if (r.error) throw r.error; return r.data; },
-    importZip: function () { importView(true); }
+    importZip: function () { importView(true); },
+    ical: {
+      has: async function () { var r = await sb.from('ical').select('upd').maybeSingle(); return !!(r && r.data); },
+      set: async function (url) { url = String(url || '').trim(); if (!url) { var d = await sb.from('ical').delete().eq('uid', ENV.uid); if (d.error) throw d.error; return; } var r = await sb.from('ical').upsert({ uid: ENV.uid, url: url, upd: new Date().toISOString() }); if (r.error) throw r.error; },
+      get: async function () { var t = SESSION && SESSION.access_token; var r = await fetch(C.url + '/functions/v1/ical', { headers: { Authorization: 'Bearer ' + t, apikey: C.anon } }); if (r.status === 204) return null; if (!r.ok) throw new Error(await r.text()); return await r.text(); }
+    }
   };
 
   /* ─────────── service worker : /_blob/… et fichiers privés ─────────── */
