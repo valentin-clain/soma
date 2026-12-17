@@ -393,7 +393,7 @@ const WDAY=[{l:'J-7',d:'22/10',v:86.4,k:'ref'},{l:'Mar.',d:'27/10',v:92.6},{l:'M
 const WWEEK=[{l:'S-2',d:'moy.',v:87.9,k:'ref'},{l:'S-1',d:'peak',v:86.0},{l:'S44',d:'moy.',v:92.9,k:'now'},{l:'Cible',d:'bilan 06/11',v:94.0,k:'tgt'}];
 const kg=v=>fmt(v,1);
 function WeightStrip({daily,pts:P1,lite,clean}){const[o,setO]=useState(false);
- const P0=P1&&P1.filter(p=>+p.v>0);const pts0=(P0&&P0.length?P0:null)||(daily?WDAY:WWEEK).filter(p=>+p.v>0);const pts=pts0.length?pts0:[{l:'—',d:'',v:0,k:'now'}];const now=pts.find(p=>p.k==='now')||pts.at(-1),ref0=pts.find(p=>p.k==='ref'&&p!==now),ref=ref0||{...now,l:now.l},tgt=pts.find(p=>p.k==='tgt')||now;
+ const P0=P1&&P1.filter(p=>+p.v>0);const pts0=(P0&&P0.length?P0:null)||(daily?WDAY:WWEEK).filter(p=>+p.v>0);const pts=(()=>{const a=pts0.length?pts0:[{l:'—',d:'',v:0,k:'now'}];return a.length<2?[{...a[0],k:'ref',l:''},...a]:a})();const now=pts.find(p=>p.k==='now')||pts.at(-1),ref0=pts.find(p=>p.k==='ref'&&p!==now),ref=ref0||{...now,l:now.l},tgt=pts.find(p=>p.k==='tgt')||now;
  const d=ref0?now.v-ref.v:0,dt=tgt.v-now.v;
  const W=320,H=46,px=16,lo=Math.min(...pts.map(p=>p.v))-0.6,hi=Math.max(...pts.map(p=>p.v))+0.6;
  const x=i=>px+i*(W-2*px)/(pts.length-1),y=v=>6+(hi-v)/(hi-lo)*(H-12);
@@ -1884,7 +1884,7 @@ function Moi({level,setLevel,mode,setMode,demo,goTab}){
  const back=()=>go(stk.length?stk[stk.length-1]:'main');
  useView('moi',sub,sub==='main'||bk.current);
  const cli=ATHP&&ATHP!=='valentin-clain';
- if(cli&&['anat','sim','bareme','hist','skills','succes'].includes(sub.split(':')[0]))return html`<${Zin}><${Back} onBack=${back}/><${AthEmpty} ic="note" t="Pas encore de données" d="Cette analyse se construira avec tes bilans, mensurations et tests."/></${Zin}>`;
+ if(cli&&window.__MOICLI_LOCK!==0&&['anat','sim','bareme','hist','skills','succes'].includes(sub.split(':')[0]))return html`<${Zin}><${Back} onBack=${back}/><${AthEmpty} ic="note" t="Pas encore de données" d="Cette analyse se construira avec tes bilans, mensurations et tests."/></${Zin}>`;
  if(sub==='params')return html`<${ParamsView} onBack=${back} level=${level} setLevel=${setLevel} mode=${mode} setMode=${setMode} go=${go}/>`;
  if(sub.startsWith('edit:')){const b=allBilans().find(x=>x.id===sub.slice(5));if(b)return html`<${CheckIn} key=${b.id} edit=${b} onBack=${()=>go('bilans')} prepa=${demo.prepa} go=${go}/>`}
  if(sub.startsWith('quest:')&&QZ[sub.slice(6)])return html`<${QuestRun} key=${sub} id=${sub.slice(6)} onBack=${back} go=${go}/>`;
@@ -1905,7 +1905,7 @@ function Moi({level,setLevel,mode,setMode,demo,goTab}){
  if(sub==='skills')return html`<${SkillsView} onBack=${back}/>`;
  if(sub==='succes')return html`<${SuccesView} onBack=${back} go=${go} demo=${demo}/>`;
  if(sub.startsWith('succes:'))return html`<${Domain} key=${sub} k=${sub.slice(7)} onBack=${back} bt=${({main:'Moi',succes:'Succès'})[stk[stk.length-1]||'main']||'Retour'} demo=${demo} go=${go}/>`;
- return cli?html`<${MoiClient} go=${go} demo=${demo}/>`:html`<${MoiMain} go=${go} demo=${demo}/>`}
+ return html`<${MoiMain} go=${go} demo=${demo}/>`}
 
 
 /* ═══ v292 · Cycle en cours : projection des gains (succès, compétences, macros, intensité, poids) ═══ */
@@ -2546,7 +2546,7 @@ function MoiMain({go,demo}){syncAnat();
  const hs=Math.round(HARM.reduce((a,r)=>a+harmScore(r),0)/HARM.length*100);
  const gains=m0&&m1?Object.keys(m1.mens).filter(n=>m0.mens[n]!=null).map(n=>[n,(+m1.mens[n]||0)-(+m0.mens[n]||0)]).filter(x=>!n0(x[0])).sort((a,b)=>b[1]-a[1]):[];
  function n0(n){return n.startsWith('Taille')}
- const sp=stripPts(demo.prepa);const[ws,setWs]=useState(false);
+ const cliM=ATHP&&ATHP!=='valentin-clain';const sp=cliM?(()=>{const u=allWeightsUser();if(!u.length)return null;return u.slice(-4).map((b,i,a)=>({l:i===a.length-1?'Dernier':dd(b.d),d:dd(b.d),v:+b.w,k:i===a.length-1?'now':(i===0&&a.length>1?'ref':undefined)}))})():stripPts(demo.prepa);const[ws,setWs]=useState(false);
  if(window.__ADK)return html`<div className="mdk">
   <div className="glass mdkh"><div className="mdkid"><span className="mdkav"><img src=${athAvatar()} alt="Photo de profil"/><${SomiChip} go=${go}/></span><div><p className="gdate mdkst">Mon profil<${SyncBadge}/></p><h2>${ME.prenom} ${ME.nom}<button className="gear mdkgear" aria-label="Paramètres" onClick=${()=>go('params')}><${Ic} n="gear" s=${15}/></button></h2><button className="mlvl" onClick=${()=>go('bareme')} aria-label="Voir le barème">
     <div className="row" style=${{justifyContent:'space-between',alignItems:'baseline'}}><span className="mlvn">NIV. <b className="num">${P.L}</b></span><span className="mlvt">${P.title}</span></div>
@@ -2563,12 +2563,12 @@ function MoiMain({go,demo}){syncAnat();
   </div><div className="glass mst">
    <p className="mtt">ÉTAT ACTUEL</p>
    <div className="msr"><span><${Ic} n="scale" s=${15}/>Poids</span><b className="num">${fmt(cw.v,1)} kg</b><span className=${'marr '+(dw>0?'up':'dn')}><${Ic} n=${dw>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(dw),1)}</span></div>
-   ${(()=>{const N=athBfNow(cw.v);const pb=N.src==='est'?PREV_BF():null;const db=N.src==='ibx'?(N.bf-N.p0)*100:pb?(N.bf-pb.bf)*100:null;return html`<div className="msr"><span><${Ic} n="drop" s=${15}/>Gras corporel<small className="mbfs">${N.lbl}</small></span><b className="num">${fmt(N.bf*100,1)} %</b>${db!=null&&Math.abs(db)>=.05?html`<span className=${'marr '+(db>0?'up':'dn')}><${Ic} n=${db>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(db),1)}</span>`:html`<span className="sl">${dd(N.d)}</span>`}</div>`})()}
+   ${(()=>{const N=athBfNow(cw.v);const pb=N.src==='est'?PREV_BF():null;const db=N.src==='ibx'?(N.bf-N.p0)*100:pb?(N.bf-pb.bf)*100:null;return html`<div className="msr"><span><${Ic} n="drop" s=${15}/>Gras corporel<small className="mbfs">${N.lbl}</small></span><b className="num">${N.bf>0?fmt(N.bf*100,1)+' %':'—'}</b>${db!=null&&Math.abs(db)>=.05?html`<span className=${'marr '+(db>0?'up':'dn')}><${Ic} n=${db>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(db),1)}</span>`:html`<span className="sl">${dd(N.d)}</span>`}</div>`})()}
    <div className="msr"><span><${Ic} n="pose" s=${15}/>Niveau physique</span><b className="num" title="FFMI : masse maigre (kg) ÷ taille² (m), normalisé à 1,80 m">${Math.round(ffmi(cw.v||LAST_BF.w,athBfNow(cw.v).bf,ME.taille))}<small className="mphs">/36 FFMI</small></b><span className="mphy">${ffmiLbl(FFMI_NOW)}</span></div>
    <div className="mffb"><i style=${{left:Math.min(100,Math.max(0,(FFMI_NOW-16)/20*100))+'%'}}></i></div>
    <div className="row sl mffl"><span>16 débutant</span><span>25 naturel max</span><span>29 compét.</span><span>36 Olympia</span></div>
   </div></div>
-   <div className="mdkc"><${CyCard} cid=${ATHP||'valentin-clain'}/><div className="mduo"><${VacCard}/><${QuestMini} go=${go}/></div><${ProfCard} go=${go}/><div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids"><${WeightStrip} clean daily=${demo.prepa} pts=${sp}/><div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div><${WDeskDetail}/></div>
+   <div className="mdkc"><${CyCard} cid=${ATHP||'valentin-clain'}/><div className="mduo"><${VacCard}/><${QuestMini} go=${go}/></div><${ProfCard} go=${go}/><div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div><${WDeskDetail}/></div>
    <div className="mdkc mdkx"><${Explorer} go=${go} demo=${demo}/></div>
   </div>
   ${ws&&html`<${WeightSheet} onClose=${()=>setWs(false)}/>`}
@@ -2595,13 +2595,13 @@ function MoiMain({go,demo}){syncAnat();
   <div className="glass mst">
    <p className="mtt">ÉTAT ACTUEL</p>
    <div className="msr"><span><${Ic} n="scale" s=${15}/>Poids</span><b className="num">${fmt(cw.v,1)} kg</b><span className=${'marr '+(dw>0?'up':'dn')}><${Ic} n=${dw>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(dw),1)}</span></div>
-   ${(()=>{const N=athBfNow(cw.v);const pb=N.src==='est'?PREV_BF():null;const db=N.src==='ibx'?(N.bf-N.p0)*100:pb?(N.bf-pb.bf)*100:null;return html`<div className="msr"><span><${Ic} n="drop" s=${15}/>Gras corporel<small className="mbfs">${N.lbl}</small></span><b className="num">${fmt(N.bf*100,1)} %</b>${db!=null&&Math.abs(db)>=.05?html`<span className=${'marr '+(db>0?'up':'dn')}><${Ic} n=${db>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(db),1)}</span>`:html`<span className="sl">${dd(N.d)}</span>`}</div>`})()}
+   ${(()=>{const N=athBfNow(cw.v);const pb=N.src==='est'?PREV_BF():null;const db=N.src==='ibx'?(N.bf-N.p0)*100:pb?(N.bf-pb.bf)*100:null;return html`<div className="msr"><span><${Ic} n="drop" s=${15}/>Gras corporel<small className="mbfs">${N.lbl}</small></span><b className="num">${N.bf>0?fmt(N.bf*100,1)+' %':'—'}</b>${db!=null&&Math.abs(db)>=.05?html`<span className=${'marr '+(db>0?'up':'dn')}><${Ic} n=${db>0?'up':'down'} s=${14} w=${2.4}/>${fmt(Math.abs(db),1)}</span>`:html`<span className="sl">${dd(N.d)}</span>`}</div>`})()}
    <div className="msr"><span><${Ic} n="pose" s=${15}/>Niveau physique</span><b className="num" title="FFMI : masse maigre (kg) ÷ taille² (m), normalisé à 1,80 m">${Math.round(ffmi(cw.v||LAST_BF.w,athBfNow(cw.v).bf,ME.taille))}<small className="mphs">/36 FFMI</small></b><span className="mphy">${ffmiLbl(FFMI_NOW)}</span></div>
    <div className="mffb"><i style=${{left:Math.min(100,Math.max(0,(FFMI_NOW-16)/20*100))+'%'}}></i></div>
    <div className="row sl mffl"><span>16 débutant</span><span>25 naturel max</span><span>29 compét.</span><span>36 Olympia</span></div>
   </div>
 
-  <div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids"><${WeightStrip} clean daily=${demo.prepa} pts=${sp}/><div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div>
+  <div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div>
   ${ws&&html`<${WeightSheet} onClose=${()=>setWs(false)}/>`}
 
   <div className="glass msec">
