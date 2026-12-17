@@ -395,8 +395,9 @@
     if (!mf) throw new Error('ce fichier n’est pas une sauvegarde Sōma. Choisis « soma-export-AAAA-MM-JJ.zip », obtenu dans l’ancienne version : Réglages › Passage Supabase › Exporter pour Supabase.');
     var man = JSON.parse(await mf.async('string'));
     var base = 'data/users/' + ENV.uid + '/';
-    var rows = man.rows.map(function (r) { var p = base + r.p; return { path: p, coll: parent(p), id: leaf(p), ws: ENV.uid, data: r.d, upd: new Date().toISOString() }; });
-    var sd = man.seed || {}, cl = sd.clients || {}, ro = {};
+    var fo = !!man.filesOnly;
+    var rows = fo ? [] : man.rows.map(function (r) { var p = base + r.p; return { path: p, coll: parent(p), id: leaf(p), ws: ENV.uid, data: r.d, upd: new Date().toISOString() }; });
+    var sd = (!fo && man.seed) || {}, cl = sd.clients || {}, ro = {};
     (sd.roster || []).forEach(function (r) { ro[r.id] = r; });
     Object.keys(Object.assign({}, cl, ro)).forEach(function (cid) {
       var p = base + 'coach/seed/' + cid;
