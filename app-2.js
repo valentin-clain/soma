@@ -115,7 +115,7 @@ const HX_F=()=>{let R;try{R=liveRows()}catch(e){R=null}if(!R||!R.length)R=HIST.m
   wk:R.length,dietW:kc.length,seaW:ton.length,reb:R.filter(r=>r.tr==='rebond').length}};let HX={};try{HX=HX_F()}catch(e){}
 function czAddD(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
 const NEXT0={n:'Prochaine compète',w:95,bf:.05,d:null,focus:[]};
-function nextComp(){try{const o=nextCompOf(ATHP||'valentin-clain');if(o)return{n:o.name,w:+o.target||95,bf:.05,d:o.end,focus:o.focus||[]}}catch(e){}return NEXT0}
+function nextComp(){try{const o=nextCompOf(ATHP||'valentin-clain');if(o)return{n:o.name,w:+o.target||95,bf:.05,d:o.end,focus:o.focus||[]}}catch(e){}return(typeof ATHP!=='undefined'&&ATHP&&ATHP!=='valentin-clain')?{n:'Prochaine compète',w:null,bf:null,d:null,focus:[]}:NEXT0}
 
 /* ── petits composants ── */
 let _spk=0;
@@ -147,8 +147,8 @@ function VisionCard({go}){const nx0=nextComp();const cw=curWeight().v;const P=po
  /* v152 · le widget lit les objectifs de la Vision (passés = sommets franchis, prochain = drapeau, cap = sommet) */
  const GV=AV?AV.V.goals.filter(g=>!g.hide):[];const t0=czIso(new Date());const past=GV.filter(g=>g.kind==='compet'&&(g.past||(g.d&&g.d<t0))).sort((a,b)=>(a.d||'')<(b.d||'')?-1:1).slice(-3);
  const nxg=GV.filter(g=>!g.past&&g.kind!=='cap'&&!(g.d&&g.d<t0)).sort((a,b)=>(a.d||'9999')<(b.d||'9999')?-1:1)[0];const capg=GV.find(g=>g.kind==='cap'&&!g.par)||GV.find(g=>g.kind==='cap');
- const nx=nxg?{n:nxg.n,w:nxg.w||nx0.w,bf:nxg.bf!=null?nxg.bf/100:nx0.bf,d:nxg.d,focus:nx0.focus}:nx0;const capN=(capg?capg.n:'Olympia').toUpperCase();
- const PKP=[[58,104],[118,90],[176,74]];const pk=AV?past.map((g,i)=>[...PKP[3-past.length+i],g.n.replace(/^(Open|Top) (des |de |du )?/i,'').split(' ')[0],(g.d||'').slice(2,4)]):[[58,104,'Corsaires','24'],[118,90,'Colmar','26'],[176,74,'Nubret','26']];
+ const nx=nxg?{n:nxg.n,w:nxg.w||nx0.w,bf:nxg.bf!=null?nxg.bf/100:nx0.bf,d:nxg.d,focus:nx0.focus}:nx0;const cliV=ATHP&&ATHP!=='valentin-clain';const capN=(capg?capg.n:(cliV?'Mon cap':'Olympia')).toUpperCase();
+ const PKP=[[58,104],[118,90],[176,74]];const pk=AV?past.map((g,i)=>[...PKP[3-past.length+i],g.n.replace(/^(Open|Top) (des |de |du )?/i,'').split(' ')[0],(g.d||'').slice(2,4)]):(cliV?[]:[[58,104,'Corsaires','24'],[118,90,'Colmar','26'],[176,74,'Nubret','26']]);
  return html`<div className="glass vis" role="button" tabIndex="0" onClick=${()=>setO(true)}>
   <div className="row" style=${{justifyContent:'space-between',alignItems:'baseline'}}><p className="mtt">LE CAP</p><span className="vis1">${capN}</span></div>
   <svg viewBox="0 0 340 150" className="visv" aria-label="Ton parcours vers l'Olympia">
@@ -164,7 +164,7 @@ function VisionCard({go}){const nx0=nextComp();const cw=curWeight().v;const P=po
    <g><path d="M322 16V0" stroke="var(--gi)" stroke-width="1.4"/><path d="M322 1l9 3.5-9 3.5" fill="var(--gi)"/></g>
   </svg>
   ${(()=>{const UP=GV.filter(g=>!g.past&&g.kind!=='cap'&&g.d&&g.d>=t0).sort((a,b)=>a.d<b.d?-1:1).slice(0,3);return UP.length?html`<div className="visnx">${UP.map((g,i)=>html`<span key=${g.id||i} className=${i?'':'f'}><${Ic} n=${g.kind==='compet'?'trophy':'flag'} s=${11}/>${czNoEm(g.n)}<i>${czDM(g.d)}</i></span>`)}</div>`:''})()}
-  <div className="visk"><div><small>Poids</small><b className="num">${fmt(cw,1)}<i> → ${fmt(nx.w)}</i></b></div><div><small>Gras</small><b className="num">${LAST_BF&&LAST_BF.bf>0?fmt(LAST_BF.bf*100,1):'—'}<i> → ${fmt(nx.bf*100)} %</i></b></div><div><small>Niveau</small><b className="num">${P.L}<i> → ${P.L+1}</i></b></div></div>
+  <div className="visk"><div><small>Poids</small><b className="num">${fmt(cw,1)}<i> → ${fmt(nx.w)}</i></b></div><div><small>Gras</small><b className="num">${LAST_BF&&LAST_BF.bf>0?fmt(LAST_BF.bf*100,1):'—'}<i> → ${nx.bf!=null?fmt(nx.bf*100)+' %':'—'}</i></b></div><div><small>Niveau</small><b className="num">${P.L}<i> → ${P.L+1}</i></b></div></div>
   ${o&&html`<${GSheet} title="Le cap" eyebrow="Vision long terme" icon="mount" onClose=${()=>{setO(false);setVg(null)}}>${!vg?html`<${CycEndBtn} cid=${ATHP||'valentin-clain'}/>`:''}
    ${AV&&vg?html`<${AthVisGoal} C=${AV.C} V=${AV.V} g=${vg} onBack=${()=>setVg(null)}/>`:AV?(!AV.V.ath||!AV.V.goals.some(g=>!g.hide)?html`<div className="glass vgm hid"><b>Le cap</b><p>Chaque chose en son temps…</p></div>`:(()=>{const G=AV.V.goals.filter(g=>!g.hide);const isP=g=>g.past||(g.d&&g.d<t0);const up=G.filter(g=>!isP(g)&&g.d).sort((a,b)=>a.d<b.d?-1:1);const caps=G.filter(g=>!isP(g)&&!g.d);const ps=G.filter(isP).sort((a,b)=>(a.d||'')>(b.d||'')?-1:1);
    const row=(g,st)=>{const P=czGPar(AV.V,g);const kl=g.kind==='compet'?'Compétition'+(g.rk?' · '+((CZ_GRK.find(r=>r[0]===g.rk)||[])[1]||''):''):g.kind==='cap'?'Cap long terme':(czGSub(g)?czGSub(g)[1]:'Objectif');return html`<button key=${g.id} className=${'vsi tap s'+st} style=${{'--gc':czGCol(g)}} onClick=${()=>setVg(g)}><span className="vsig"><${Ic} n=${czGIc(g)} s=${15} w=${2}/></span><div>${P?html`<u className="vsip">↳ ${czNoEm(P.n)}</u>`:''}<b>${czNoEm(g.n)}</b><small>${[kl,g.d?(g.from?czDM(g.from)+' → ':'')+new Date(g.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'',g.w?fmt(g.w,1)+' kg':''].filter(Boolean).join(' · ')}</small></div><${Ic} n="chev" s=${14}/></button>`};
@@ -5645,7 +5645,7 @@ function anatSegs(C){Object.assign(SEGS,SEGS0);VITRU.splice(0,VITRU.length,...VI
  const nb=Object.values(E).filter(Boolean).length;if(!H||nb<4){ANAT_SEG=false;return}
  const k=H/176;Object.keys(SEGS0).forEach(x=>{SEGS[x]=E[x]?E[x]/k:SEGS0[x]});
  const V=[['Tête','1/8 de la taille',H/8,E.tete],['Envergure','= la taille',H,E.env],['Largeur d\'épaules','1/4 de la taille',H/4,E.clav],['Humérus','0,186 × taille',.186*H,E.hum],['Avant-bras','0,146 × taille',.146*H,E.avb],['Main','0,108 × taille',.108*H,E.main],['Fémur','0,245 × taille',.245*H,E.fem],['Tibia','0,246 × taille',.246*H,E.tib]].filter(r=>r[3]).map(r=>[r[0],r[1],Math.round(r[2]*10)/10,r[3]]);VITRU.splice(0,VITRU.length,...V)}
-function czProfSync(){if(SOMA_ATHONLY||SOMA_CO||CZS.state==='error')return;let n=0;czR(1).forEach(r=>{if(!r||r.me||r.id==='valentin-clain')return;const b=athProfBase(r.id);if(!b)return;const cur=(CZS.ov(r.id,'prof')||{}).v||{};const nx={...b,...cur};['prenom','nom','tel','mail','adresse','insta','naissance','sexe'].forEach(k=>{const A=(CZS.ov('_ath','list')||{})[r.id]||{};if(A[k]!=null&&A[k]!=='')nx[k]=A[k]});if(JSON.stringify(nx)!==JSON.stringify(cur)){CZS.put(r.id,'prof','v',nx);n++}});return n}
+function czProfSync(){if(SOMA_ATHONLY||SOMA_CO||CZS.state==='error')return;let n=0;czR(1).forEach(r=>{if(!r||r.me||r.id==='valentin-clain')return;const b=athProfBase(r.id);if(!b)return;const cur=(CZS.ov(r.id,'prof')||{}).v||{};const nx={...b,...cur};['prenom','nom','tel','mail','adresse','insta','naissance','sexe','av'].forEach(k=>{const A=(CZS.ov('_ath','list')||{})[r.id]||{};if(A[k]!=null&&A[k]!=='')nx[k]=A[k]});if(JSON.stringify(nx)!==JSON.stringify(cur)){CZS.put(r.id,'prof','v',nx);n++}});return n}
 setTimeout(function czPS(){try{czProfSync()}catch(e){}setTimeout(czPS,60000)},8000);
 function athProfile(C){const A=[['INSER',INSER],['HIST',HIST],['SBDH',SBDH],['COMPS',COMPS],['PHASES',PHASES],['YEAR',YEAR],['CHECK',CHECK],['BIO',BIO],['SBD',SBD],['MENS',MENS]];
  if(!ATH_ORIG.ME){ATH_ORIG.ME={...ME};ATH_ORIG.ATH={...ATH};A.forEach(([k,v])=>ATH_ORIG[k]=v.slice())}
