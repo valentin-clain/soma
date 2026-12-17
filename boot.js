@@ -5,6 +5,19 @@
    3. branche le stockage de l'app sur Supabase (même API que Claude)
    4. lance l'app
    ═══════════════════════════════════════════════════════════════ */
+
+/* fichiers /_blob/… : sur GitHub Pages l'app vit sous /soma/, on redirige les liens vers le périmètre du service worker */
+(function () {
+  var base = location.pathname.replace(/[^/]*$/, '');
+  if (base === '/') return;
+  var fix = function (u) { return typeof u === 'string' && u.indexOf('/_blob/') === 0 ? base + u.slice(1) : u; };
+  var of = window.fetch; window.fetch = function (u, o) { return of.call(this, typeof u === 'string' ? fix(u) : u, o); };
+  [window.HTMLImageElement, window.HTMLMediaElement, window.HTMLSourceElement].forEach(function (C) { try { var d = Object.getOwnPropertyDescriptor(C.prototype, 'src'); if (d && d.set) Object.defineProperty(C.prototype, 'src', { get: d.get, set: function (v) { d.set.call(this, fix(v)); }, configurable: true }); } catch (e) {} });
+  var A = ['src', 'href', 'poster'];
+  var walk = function (el) { if (!el || el.nodeType !== 1) return; A.forEach(function (a) { var v = el.getAttribute && el.getAttribute(a); if (v && v.indexOf('/_blob/') === 0) el.setAttribute(a, fix(v)); }); var st = el.getAttribute && el.getAttribute('style'); if (st && /url\((['"]?)\/_blob\//.test(st)) el.setAttribute('style', st.replace(/url\((['"]?)\/_blob\//g, function (_, q) { return 'url(' + q + base + '_blob/'; })); };
+  new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'attributes') walk(m.target); else m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; walk(n); n.querySelectorAll && n.querySelectorAll('[src^="/_blob/"],[href^="/_blob/"],[poster^="/_blob/"],[style*="/_blob/"]').forEach(walk); }); }); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'href', 'poster', 'style'] });
+})();
+
 /* mise à jour auto : recharge si une nouvelle version est en ligne (lancement + retour au premier plan) */
 (function () {
   var cur = (document.querySelector('meta[name=soma-build]') || {}).content, last = 0;
