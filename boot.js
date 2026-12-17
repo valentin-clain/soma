@@ -5,6 +5,20 @@
    3. branche le stockage de l'app sur Supabase (même API que Claude)
    4. lance l'app
    ═══════════════════════════════════════════════════════════════ */
+/* mise à jour auto : recharge si une nouvelle version est en ligne (lancement + retour au premier plan) */
+(function () {
+  var cur = (document.querySelector('meta[name=soma-build]') || {}).content, last = 0;
+  function check() {
+    if (!cur || Date.now() - last < 30000) return; last = Date.now();
+    fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /<meta name="soma-build" content="(\d+)"/.exec(t);
+      if (m && m[1] !== cur && sessionStorage.getItem('soma-upd') !== m[1]) { sessionStorage.setItem('soma-upd', m[1]); location.reload(); }
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+})();
+
 (function () {
   'use strict';
   var C = window.SOMA_CONFIG || {};
