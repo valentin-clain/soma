@@ -160,15 +160,24 @@
     if (!acc.data.length) return keyView();
     var coach = acc.data.find(function (a) { return a.role === 'coach'; });
     var ath = acc.data.find(function (a) { return a.role === 'athlete'; });
-    ENV = coach
-      ? { uid: uid, email: SESSION.user.email, coach: true, ws: uid, cid: coach.cid }
-      : { uid: uid, email: SESSION.user.email, coach: false, ws: ath.coach_id, cid: ath.cid };
+    var co = !coach && acc.data.filter(function (a) { return a.role === 'cocoach'; });
+    var md = SESSION.user.user_metadata || {};
+    var nm = md.full_name || md.name || String(SESSION.user.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    if (co && co.length && !ath) {
+      /* co-coach : coach invité sur une ou plusieurs fiches d'un autre coach (même espace de travail) */
+      var ws0 = co[0].coach_id;
+      ENV = { uid: uid, email: SESSION.user.email, coach: true, co: true, ws: ws0, cid: null, name: nm,
+        cids: co.filter(function (a) { return a.coach_id === ws0; }).map(function (a) { return a.cid; }) };
+    } else ENV = coach
+      ? { uid: uid, email: SESSION.user.email, coach: true, ws: uid, cid: coach.cid, name: nm }
+      : { uid: uid, email: SESSION.user.email, coach: false, ws: ath.coach_id, cid: ath.cid, name: nm };
     /* un autre compte s'était connecté sur cet appareil : on vide son cache local */
     if (LS.getItem('soma.__uid') && LS.getItem('soma.__uid') !== uid) wipeLocal();
     LS.setItem('soma.__uid', uid);
     if (!ENV.coach) { LS.setItem('soma.role', '"athlete"'); } else if (!LS.getItem('soma.role')) { LS.setItem('soma.role', '"coach"'); }
-    LS.setItem('soma.ath-as', JSON.stringify(ENV.cid));
-    if (ENV.coach && !(await hasData())) return importView();
+    if (ENV.co) LS.setItem('soma.role', '"coach"');
+    LS.setItem('soma.ath-as', JSON.stringify(ENV.cid || (ENV.cids || [])[0] || null));
+    if (ENV.coach && !ENV.co && !(await hasData())) return importView();
     await launch();
   }
 
@@ -193,13 +202,22 @@
 
   /* ─────────── 3 · stockage : même API que claude.use('db') ─────────── */
   var WS_RE = /^data\/users\/[^/]+\/(coach|soma)(\/|$)/;
+  var CO_OWN = /^coach\/(ck|hist|dbg)(\/|$)/;
   function mapPath(p) {
     var m = WS_RE.exec(p); if (!m) return p;
+    var rest = p.slice(p.indexOf(m[1]));
+    /* co-coach : coches, historique et journal restent dans son propre espace */
+    if (ENV.co && CO_OWN.test(rest)) return 'data/users/' + ENV.uid + '/coachp/' + rest.slice(6);
     var owner = m[1] === 'coach' ? ENV.ws : ENV.uid;
-    return 'data/users/' + owner + '/' + p.slice(p.indexOf(m[1]));
+    return 'data/users/' + owner + '/' + rest;
   }
   function canWrite(p) {
-    if (ENV.coach || p.indexOf('data/users/' + ENV.uid + '/') === 0) return true;
+    if (p.indexOf('data/users/' + ENV.uid + '/') === 0) return true;
+    if (ENV.co) {
+      var b = 'data/users/' + ENV.ws + '/coach/';
+      return (ENV.cids || []).some(function (c) { return p.indexOf(b + 'ov/' + c + '~') === 0 || p === b + 'msgs/' + c || p === b + 'imp/' + c; });
+    }
+    if (ENV.coach) return true;
     var w = 'data/users/' + ENV.ws + '/coach/';
     return p.indexOf(w + 'ov/' + ENV.cid + '~') === 0 || p === w + 'msgs/' + ENV.cid;
   }
@@ -269,6 +287,7 @@
       var rnd = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
       /* coach sur la fiche d'un athlète : le fichier va dans le dossier de cet athlète (il le voit aussi) */
       var cid = ENV.coach ? window.__somaCid : null;
+      if (ENV.co && (ENV.cids || []).indexOf(cid) < 0) cid = null;
       var id = (cid && /^[a-z0-9-]+$/.test(cid) && cid !== ENV.cid) ? ENV.ws + '/ath/' + cid + '/' + rnd : ENV.ws + '/' + ENV.uid + '/' + rnd;
       var r = await sb.storage.from('soma').upload('blobs/' + id, blob, { contentType: blob.type || 'application/octet-stream', upsert: true });
       if (r.error) throw r.error;
@@ -311,6 +330,11 @@
     invite: async function (cid, note) { var r = await sb.rpc('soma_invite', { p_cid: cid, p_note: note || null }); if (r.error) throw r.error; return r.data; },
     revoke: async function (cid) { var r = await sb.rpc('soma_revoke', { p_cid: cid }); if (r.error) throw r.error; },
     presence: async function () { var r = await sb.rpc('soma_presence'); if (r.error) throw r.error; return r.data; },
+    coList: async function () { var r = await sb.rpc('soma_co_list'); if (r.error) throw r.error; return r.data; },
+    coInvite: async function (cid) { var r = await sb.rpc('soma_invite_co', { p_cid: cid }); if (r.error) throw r.error; return r.data; },
+    coGrant: async function (email, cid) { var r = await sb.rpc('soma_co_grant', { p_email: email, p_cid: cid }); if (r.error) throw r.error; },
+    coRevoke: async function (email, cid) { var r = await sb.rpc('soma_co_revoke', { p_email: email || null, p_cid: cid }); if (r.error) throw r.error; },
+    redeem: async function (k) { var r = await sb.rpc('soma_redeem', { k: k }); if (r.error) throw r.error; return r.data; },
     accessList: async function () { var r = await sb.rpc('soma_access_list'); if (r.error) throw r.error; return r.data; },
     importZip: function () { importView(true); },
     ical: {

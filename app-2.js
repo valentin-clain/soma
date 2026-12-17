@@ -1514,7 +1514,7 @@ const CZS=(()=>{
   async fresh(cid,area){if(!base)return state!=='error';try{const dk=cid+'~'+area;const d=await docOf('ov',dk).get();if(d.exists){const x=d.data();if(x&&(x.upd||0)>(st.upd[dk]||0)){st.ov[cid]=st.ov[cid]||{};st.ov[cid][area]=czFixQO(czThaw(x.v||{}));st.upd[dk]=x.upd;save();emit()}}return true}catch(e){return false}},
   setMsgs(cid,L){st.msgs[cid]=L;st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:L,upd:Date.now()});emit()},
   msgs(cid){return st.msgs[cid]||[]},
-  addMsg(cid,m){st.msgs[cid]=[...(st.msgs[cid]||[]),m];st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:st.msgs[cid],upd:Date.now()});emit()},
+  addMsg(cid,m){if(SOMA_CO&&!m.me&&!m.who)m={...m,who:CO_NAME};st.msgs[cid]=[...(st.msgs[cid]||[]),m];st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:st.msgs[cid],upd:Date.now()});emit()},
   ck(k,d){return k in st.ck?st.ck[k]:d},
   setCk(k,val){mCk.d.add(k);st.ck[k]=val;st.upd['ck']=Date.now();save();push('ck','main',{v:st.ck,upd:Date.now()});emit()},
   imp(){return st.imp},
@@ -1546,13 +1546,13 @@ function useCS(){const[,f]=useState(0);useEffect(()=>CZS.sub(()=>f(x=>x+1)),[]);
 const ATH_SYNC=['somi','rec-fb','miss2','bilans-user','weights','bilans-ovr','evals','quest','objectifs','profile','settings','offdays','reports','done2','eaten2','fb2','eau','pas','pasjeun','cardio-ok','cnote-seen','bnotes-seen','gym-now','tickets','compl-ok'];
 const _amT={};
 const athCid=()=>ATHP||'valentin-clain';
-function athGet(cid,k,d){if(cid==='valentin-clain'){try{const v=localStorage.getItem('soma.'+k);if(v!=null)return JSON.parse(v)}catch(e){}}const r=(CZS.ov(cid,'ath')||{})[k];if(r&&r.v!==undefined)return r.v;try{const v=localStorage.getItem('soma.p.'+cid+'.'+k);if(v!=null)return JSON.parse(v)}catch(e){}return d}
+function athGet(cid,k,d){if(cid==='valentin-clain'&&!SOMA_CO){try{const v=localStorage.getItem('soma.'+k);if(v!=null)return JSON.parse(v)}catch(e){}}const r=(CZS.ov(cid,'ath')||{})[k];if(r&&r.v!==undefined)return r.v;try{const v=localStorage.getItem('soma.p.'+cid+'.'+k);if(v!=null)return JSON.parse(v)}catch(e){}return d}
 async function athLift(v){if(!Array.isArray(v))return v;let ch=0;const out=[];let synced=[];try{synced=raw.get('bilans-user',[])||[]}catch(e){}
  const up=async(s,bid,fld,k)=>{if(typeof s!=='string'||!s.startsWith('idb:'))return s;/* déjà envoyée par la synchro perso ? */const sb=synced.find(x=>x&&x.id===bid);const sv=sb&&sb[fld]&&sb[fld][k];if(typeof sv==='string'&&sv.startsWith('asset:')){ch=1;return sv}
   if(!CZS.assets)return s;try{const bl=await IDB.get(s.slice(4));if(bl){const r=await CZS.assets.upload(bl);ch=1;return'asset:'+r.id}}catch(e){}return s};
  for(const b of v){if(!b){out.push(b);continue}let x=b;for(const fld of['ph','foc']){if(x[fld]){const o={};for(const[k,s]of Object.entries(x[fld]))o[k]=await up(s,b.id,fld,k);x={...x,[fld]:o}}}out.push(x)}return ch?out:v}
-function athMirror(k,v){if(!ATH_SYNC.includes(k))return;const cid=athCid();clearTimeout(_amT[cid+k]);_amT[cid+k]=setTimeout(async()=>{let val=v;if(k==='bilans-user'){val=await athLift(v);if(val!==v)try{raw.set(k,val)}catch(e){}}const cur=(CZS.ov(cid,'ath')||{})[k];if(cur&&JSON.stringify(cur.v)===JSON.stringify(val))return;const upd=Date.now();try{raw.set(k+'~aupd',upd)}catch(e){}CZS.put(cid,'ath',k,{v:val,upd})},700)}
-function athHydrate(cid){const R=CZS.ov(cid,'ath')||{};ATH_SYNC.forEach(k=>{const r=R[k];const lu=store.get(k+'~aupd',0);const loc=store.get(k,undefined);if(k==='somi'&&loc&&(loc.h||loc.name)&&!(r&&r.v&&(r.v.h||r.v.name))){athMirror(k,loc);return}if(r&&(r.upd||0)>lu){raw.set(k,r.v);raw.set(k+'~aupd',r.upd)}else if(loc!==undefined&&(!r||lu>(r.upd||0)))athMirror(k,loc)})}
+function athMirror(k,v){if(SOMA_CO)return;if(!ATH_SYNC.includes(k))return;const cid=athCid();clearTimeout(_amT[cid+k]);_amT[cid+k]=setTimeout(async()=>{let val=v;if(k==='bilans-user'){val=await athLift(v);if(val!==v)try{raw.set(k,val)}catch(e){}}const cur=(CZS.ov(cid,'ath')||{})[k];if(cur&&JSON.stringify(cur.v)===JSON.stringify(val))return;const upd=Date.now();try{raw.set(k+'~aupd',upd)}catch(e){}CZS.put(cid,'ath',k,{v:val,upd})},700)}
+function athHydrate(cid){if(SOMA_CO)return;const R=CZS.ov(cid,'ath')||{};ATH_SYNC.forEach(k=>{const r=R[k];const lu=store.get(k+'~aupd',0);const loc=store.get(k,undefined);if(k==='somi'&&loc&&(loc.h||loc.name)&&!(r&&r.v&&(r.v.h||r.v.name))){athMirror(k,loc);return}if(r&&(r.upd||0)>lu){raw.set(k,r.v);raw.set(k+'~aupd',r.upd)}else if(loc!==undefined&&(!r||lu>(r.upd||0)))athMirror(k,loc)})}
 /* habitudes datées : {d:'AAAA-MM-JJ',v, h:{date:v}} → la valeur repart à zéro chaque jour, l'historique reste */
 const czToday=()=>czIso(new Date());const czPer=w=>w?czIso(czMon()):czIso(new Date());
 function dayVal(o,d0,w){return o&&typeof o==='object'&&!Array.isArray(o)&&'d' in o&&'v' in o?(o.d===czPer(w)?o.v:d0):d0}
@@ -1956,7 +1956,7 @@ function czMergeLib(l){const fk=new Set(CSEED.lib.foods.map(f=>f[0]+'|'+f[1]));(
 
 /* ───────── portefeuille (SUIVI PORTEFEUILLE + fichiers) ───────── */
 const CZ_R0=(()=>{const out=[];const cl=n=>{const c=CLIENTS.find(c=>c.n.toLowerCase().startsWith(n.toLowerCase()));return c?{mode:c.mode}:undefined};
- out.push({...cl('Valentin'),n:'Valentin C.',full:'Valentin Clain',prenom:'Valentin',nom:'Clain',id:'valentin-clain',me:1,mode:'Distanciel',eur:0,payH:{}});
+ out.push({...cl('Valentin'),n:'Valentin C.',full:'Valentin Clain',prenom:'Valentin',nom:'Clain',id:'valentin-clain',me:SOMA_CO?0:1,mode:'Distanciel',eur:0,payH:{}});
  (CSEED.roster||[]).forEach(r=>{const c=cl(r.prenom+' '+r.nom[0])||{};
   out.push({ph:'',sem:'',w:null,adh:null,risk:'ok',tag:'',mode:'Distanciel',...c,n:r.prenom+' '+r.nom[0]+'.',full:r.prenom+' '+r.nom,prenom:r.prenom,nom:r.nom,id:r.id,eur:r.eur,payH:r.pay,start:r.start,h:r.h})});
  return out})();
@@ -1968,7 +1968,8 @@ function czPaidBase(r,m){const o=CZS.ov('_fin','pay')[r.id+'|'+m];if(o!=null)ret
 function czPaid(r,m){return czPaidBase(r,m)+czIncFor(r.id,m)}
 let _rv=-1,_rl=null;
 /* portefeuille vivant : base + ajouts / modifications / archives / suppressions (Athlètes) */
-function czR(all){if(_rv!==CZS.v||!_rl){const A=CZS.ov('_ath','list');const cM=czMonth(0),pM=czMonth(-1);
+function czR(all){const R=czR_(all);return SOMA_CO?R.filter(r=>CO_CIDS.includes(r.id)):R}
+function czR_(all){if(_rv!==CZS.v||!_rl){const A=CZS.ov('_ath','list');const cM=czMonth(0),pM=czMonth(-1);
   const L=CZ_R0.filter(r=>A[r.id]!==null).map(r=>A[r.id]?{...r,...A[r.id]}:{...r});
   Object.entries(A).forEach(([id,x])=>{if(x&&x.add&&!L.find(r=>r.id===id))L.push({ph:'',risk:'ok',tag:'',mode:'Distanciel',payH:{},eur:0,...x,id})});
   L.forEach(r=>{if(r.prenom)r.n=r.prenom+' '+((r.nom||'')[0]||'')+(r.nom?'.':'');r.full=[r.prenom,r.nom].filter(Boolean).join(' ')||r.full||r.n;
@@ -2292,11 +2293,11 @@ function Cockpit({open}){useCS();const[flt,setFlt]=useState(()=>store.get('cz-fl
  const goMsg=x=>{try{store.set('cz-inbox',{k:x.k||'ath',id:x.id})}catch(_){}dispatchEvent(new CustomEvent('cz-gosel',{detail:'msg'}))};
  const PE=(()=>{const t=czIso(new Date());const out=[];R.filter(r=>!r.me&&!r.archived).forEach(r=>{let c=null;try{c=czClient(r.id)}catch(_){}if(!c)return;let L=[];try{L=czProgsOf(c)}catch(_){}const cur=L.find(p=>t>=p.start&&t<czAdd(p.start,7*p.nw));if(!cur)return;const end=czAdd(cur.start,7*cur.nw);const nxt=L.some(p=>p.start>=end);const dl=Math.round((czD(end)-czD(t))/864e5);if(dl<=14)out.push({r,p:cur,end,dl,nxt})});return out.sort((a,b)=>a.dl-b.dl)})();
  return html`<div className=${'czpage dash d5 d6'+(full?' d5f':'')}>${full&&html`<div className="d5scrim" onClick=${()=>setFull(null)}></div><button className="d5x czx" aria-label="Fermer" onClick=${()=>setFull(null)}><${CIc} n="x"/></button>`}
-  <header className="d5h"><div className="d5hl"><p className="d3eye">${JN[dj]} ${czLong(czIso(new Date()))} · ${wk}</p><h1>${h<5||h>=18?'Bonsoir':'Bonjour'}, Valentin.</h1></div>
+  <header className="d5h"><div className="d5hl"><p className="d3eye">${JN[dj]} ${czLong(czIso(new Date()))} · ${wk}</p><h1>${h<5||h>=18?'Bonsoir':'Bonjour'}, ${SOMA_CO?CO_NAME.split(' ')[0]:'Valentin'}.</h1></div>
    <${Nouveautes} hd/>
-   <div className="d3t d6k" onClick=${()=>dispatchEvent(new CustomEvent('cz-gosel',{detail:'fin'}))}>${Ring(pEnc,'a1',Math.round(pEnc*100)+'%')}
+   ${!SOMA_CO&&html`<div className="d3t d6k" onClick=${()=>dispatchEvent(new CustomEvent('cz-gosel',{detail:'fin'}))}>${Ring(pEnc,'a1',Math.round(pEnc*100)+'%')}
     <div className="d6kt"><small>Encaissé · ${new Date().toLocaleDateString('fr-FR',{month:'long'})}</small><b>${fmt(enc)}<i> € / ${fmt(mrr)} €</i></b>
-     <p><span>Reste <b>${fmt(reste)} €</b></span>${late.length?html`<span className="late">${late.length} retard${late.length>1?'s':''} · <b>${fmt(lateE)} €</b></span>`:html`<span className="ok">0 retard</span>`}<span>${nA} athlètes</span></p></div></div>
+     <p><span>Reste <b>${fmt(reste)} €</b></span>${late.length?html`<span className="late">${late.length} retard${late.length>1?'s':''} · <b>${fmt(lateE)} €</b></span>`:html`<span className="ok">0 retard</span>`}<span>${nA} athlètes</span></p></div></div>`}
   </header>
   <${TkBanner} onOpen=${()=>dispatchEvent(new CustomEvent('cz-openapp'))}/>
   <div className="d6g">
@@ -3882,7 +3883,7 @@ function CoachApp({setRole,toggleTheme}){useCS();const[,setImpV]=useState(0);use
   <aside className="czrail">
    <div className="czlogo">${I.mount}<b>SŌMA</b><span>coach</span></div>
    <label className="czsearch"><${CIc} n="search" s=${15}/><input placeholder="Rechercher" value=${q} onInput=${e=>setQ(e.target.value)}/></label>
-   <nav className="czmain">${nav(null,'home',"Aujourd'hui")}${nav('ath','users','Athlètes')}${nav('fin','wallet','Finances')}${nav('lib','book','Bibliothèque')}${(()=>{let n=0;try{n=czInbox().reduce((a,x)=>a+x.un,0)}catch(e){}return html`<button aria-current=${sel==='msg'?'page':undefined} onClick=${()=>setSel('msg')}><${CIc} n="chat"/>Discussions${n?html`<em className="cznavb">${n}</em>`:''}</button>`})()}${(()=>{let n=0;try{n=czAlfTasks().filter(t=>t.k==='hot'||t.k==='rel'||t.k==='rel2'||t.k==='cy').length}catch(e){}return html`<button aria-current=${sel==='alf'?'page':undefined} onClick=${()=>setSel('alf')}><${CIc} n="alfred"/>Alfred${n?html`<em className="cznavb">${n}</em>`:''}</button>`})()}</nav>
+   <nav className="czmain">${nav(null,'home',"Aujourd'hui")}${nav('ath','users','Athlètes')}${SOMA_CO?'':nav('fin','wallet','Finances')}${nav('lib','book','Bibliothèque')}${(()=>{let n=0;try{n=czInbox().reduce((a,x)=>a+x.un,0)}catch(e){}return html`<button aria-current=${sel==='msg'?'page':undefined} onClick=${()=>setSel('msg')}><${CIc} n="chat"/>Discussions${n?html`<em className="cznavb">${n}</em>`:''}</button>`})()}${(()=>{let n=0;try{n=czAlfTasks().filter(t=>t.k==='hot'||t.k==='rel'||t.k==='rel2'||t.k==='cy').length}catch(e){}return html`<button aria-current=${sel==='alf'?'page':undefined} onClick=${()=>setSel('alf')}><${CIc} n="alfred"/>Alfred${n?html`<em className="cznavb">${n}</em>`:''}</button>`})()}</nav>
    <div className="czclients">${groups.map(([g,L])=>{const F=L.filter(x=>!ql||czFold(x.full||x.n).includes(czFold(ql)));return F.length?html`<div key=${g}><button className=${'czgl2 czglb'+(rc[g]&&!ql?' cl':'')} onClick=${()=>tgRc(g)}>${g} · ${F.length}<i>›</i></button>${(rc[g]&&!ql?[]:F).map(x=>{const has=!!czBase(x.id);const cc=has&&czClient(x.id);const cw=cc&&czCurWeek(cc);
      return html`<button key=${x.id} className=${'czcl'+(sel===x.id?' on':'')} onClick=${()=>open(x.id)}><span className="czclav"><${Av} id=${x.id} name=${x.n} s=${38}/><${CzPres} id=${x.id} me=${x.me}/></span><span className="czcli"><b>${x.n}${x.me?html` <em>toi</em>`:''}</b><small>${has&&cw?[czNoEm(cw.ph),cw.s!=null?'S'+cw.s:''].filter(Boolean).join(' · ')||'—':'pas de dossier'}</small></span>${has&&!x.me&&x.mode!=='Présentiel'?(()=>{const on=CZS.ck('S'+weekNow().wn+'|'+x.id+'|maj',false);return html`<i className=${'czmaj'+(on?' on':'')} title=${on?'Dossier mis à jour cette semaine':'Dossier pas encore mis à jour cette semaine'}>${on?'✓':'×'}</i>`})():''}</button>`})}</div>`:null})}</div>
    <${CoachDock} onSettings=${()=>czOpenSet('cfg',setSel)} onApp=${()=>czOpenSet('app',setSel)} setRole=${setRole} toggleTheme=${toggleTheme} syncL=${syncL}/>
@@ -4339,9 +4340,9 @@ function CoachDock({onSettings,onApp,setRole,toggleTheme,syncL}){const[o,setO]=u
  useEffect(()=>{const seen=store.get('tk-seen',[]);const nw=TN.filter(t=>!seen.includes(t.id));if(!nw.length)return;store.set('tk-seen',[...seen,...nw.map(t=>t.id)].slice(-200));
   const t=nw[0];const msg=(nw.length>1?nw.length+' nouveaux signalements':(t.type==='bug'?'Bug signalé':'Nouveau message support')+' · '+t.from+' · '+t.zone);
   setTimeout(()=>czToast(msg,{l:'Voir',f:onApp}),600);
-  try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Sōma · '+msg,{body:t.txt.slice(0,120)})}catch(_){}},[TN.map(t=>t.id).join()]);const st=czSt();const me=czR().find(x=>x.me)||{id:'valentin-clain',n:'Valentin'};
+  try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Sōma · '+msg,{body:t.txt.slice(0,120)})}catch(_){}},[TN.map(t=>t.id).join()]);const st=czSt();const me=SOMA_CO?{id:'__co',n:CO_NAME,full:CO_NAME}:(czR().find(x=>x.me)||{id:'valentin-clain',n:'Valentin'});
  return html`<div className="czdock">
-  ${o&&ReactDOM.createPortal(html`<div className="czdport"><div className="czdscrim" onClick=${()=>setO(false)}></div><div className="czdpop"><p className="czdph">Statut</p>${CZ_ST.map(([k,l,c])=>html`<button key=${k} className=${st[0]===k?'on':''} onClick=${()=>{czSetSt(k);re(x=>x+1);setO(false)}}><i style=${{background:c}}></i>${l}</button>`)}<hr/><button className="czdveil" onClick=${()=>{setO(false);setTimeout(()=>dispatchEvent(new Event('cz-veille')),60)}}><${CIc} n="moon" s=${14}/>Mode veille<kbd>⌘ L</kbd></button><hr/><button onClick=${()=>{setO(false);setRole('athlete')}}><${CIc} n="users" s=${14}/>Vue athlète</button><button onClick=${toggleTheme}><${CIc} n="sun" s=${14}/>Thème</button></div></div>`,document.body)}
+  ${o&&ReactDOM.createPortal(html`<div className="czdport"><div className="czdscrim" onClick=${()=>setO(false)}></div><div className="czdpop"><p className="czdph">Statut</p>${CZ_ST.map(([k,l,c])=>html`<button key=${k} className=${st[0]===k?'on':''} onClick=${()=>{czSetSt(k);re(x=>x+1);setO(false)}}><i style=${{background:c}}></i>${l}</button>`)}<hr/><button className="czdveil" onClick=${()=>{setO(false);setTimeout(()=>dispatchEvent(new Event('cz-veille')),60)}}><${CIc} n="moon" s=${14}/>Mode veille<kbd>⌘ L</kbd></button><hr/>${!SOMA_CO&&html`<button onClick=${()=>{setO(false);setRole('athlete')}}><${CIc} n="users" s=${14}/>Vue athlète</button>`}<button onClick=${toggleTheme}><${CIc} n="sun" s=${14}/>Thème</button></div></div>`,document.body)}
   <button className="czdme" onClick=${()=>setO(!o)}><span className="czdav"><${Av} id=${me.id} name=${me.n} s=${34}/><i style=${{background:st[2]}}></i></span><span className="czdtx"><b>${(me.full||me.n||'Valentin').split(' ')[0]}</b><small>${st[1]}</small></span></button>
   <span className="czdsync" title=${syncL[0]} style=${{color:syncL[1]}}><i style=${{background:syncL[1]}}></i></span>
   <button className="czdgear" onClick=${TN.length?onApp:onSettings} aria-label=${'Réglages'+(TN.length?' · '+TN.length+' nouveautés':'')} title=${TN.length?TN.length+' nouveauté(s) dans Gestion de l\'app':'Réglages'}><${CIc} n="sliders" s=${17}/>${TN.length>0&&html`<i className="czdbadge">${TN.length}</i>`}</button></div>`}
@@ -4486,7 +4487,7 @@ function IcalCfg(){const S=window.SOMA_SUPA;const[L,setL]=useState(null);const[u
   <textarea className="czin" rows="3" style=${{width:'100%',boxSizing:'border-box',resize:'vertical'}} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value=${u} onInput=${e=>setU(e.target.value)} onKeyDown=${e=>e.stopPropagation()}></textarea>
   <div className="czbtns" style=${{marginTop:8}}><button className="czbtn pri" disabled=${bz||!u.trim()} onClick=${add}>${bz?'…':'Ajouter'}</button>${n?html`<button className="czbtn" disabled=${bz} onClick=${()=>save([],'')}>Tout déconnecter</button>`:''}</div>
   ${msg&&html`<p className="czmut" style=${{margin:'8px 0 0'}}>${msg}</p>`}</section>`}
-function SomaAccess(){useCS();const E=window.SOMA_SUPA.env()||{};const[L,setL]=useState(null);const[err,setErr]=useState('');const[bz,setBz]=useState(null);
+function SomaAccess(){useCS();if(SOMA_CO)return html`<${CoSelf}/>`;const E=window.SOMA_SUPA.env()||{};const[L,setL]=useState(null);const[err,setErr]=useState('');const[bz,setBz]=useState(null);
  const load=()=>window.SOMA_SUPA.accessList().then(setL).catch(e=>setErr(String(e.message||e)));useEffect(()=>{load()},[]);
  const R=czR().filter(r=>!r.arch&&r.id!==E.cid);const st=id=>(L||[]).find(x=>x.cid===id)||{};
  const inv=async id=>{setBz(id);try{const k=await window.SOMA_SUPA.invite(id);try{await navigator.clipboard.writeText(k)}catch(e){}czToast('Clé '+k+' copiée');await load()}catch(e){czToast('Impossible : '+(e.message||e))}setBz(null)};
@@ -4498,10 +4499,10 @@ function SomaAccess(){useCS();const E=window.SOMA_SUPA.env()||{};const[L,setL]=u
   ${err&&html`<p className="sxerr">${err}</p>`}${L==null&&!err&&html`<p className="czmut">Chargement…</p>`}
   <div className="sxl">${R.map(r=>{const x=st(r.id);return html`<div key=${r.id} className="sxr"><b>${r.full||r.n}</b><small>${x.email?'connecté · '+x.email:x.pending_key?'clé en attente':'pas encore invité'}</small>
    ${x.pending_key&&html`<code onClick=${()=>{try{navigator.clipboard.writeText(x.pending_key);czToast('Clé copiée')}catch(e){}}}>${x.pending_key}</code>`}
-   <span className="sxa">${!x.email&&html`<button className="czbtn sm pri" disabled=${bz===r.id} onClick=${()=>inv(r.id)}>${x.pending_key?'Nouvelle clé':'Créer une clé'}</button>`}${(x.email||x.pending_key)&&html`<button className="czbtn sm ghost" disabled=${bz===r.id} onClick=${()=>rev(r.id)}>Couper l'accès</button>`}</span></div>`})}</div></section>`}
-function CoachSettings({onImport,setRole,toggleTheme}){useCS();const[t,setT]=useState(()=>{const x=CZ_SET_TAB||'cfg';CZ_SET_TAB=null;return x});const TN=useTk().filter(x=>x.st==='new').length;
+   <span className="sxa">${!x.email&&html`<button className="czbtn sm pri" disabled=${bz===r.id} onClick=${()=>inv(r.id)}>${x.pending_key?'Nouvelle clé':'Créer une clé'}</button>`}${(x.email||x.pending_key)&&html`<button className="czbtn sm ghost" disabled=${bz===r.id} onClick=${()=>rev(r.id)}>Couper l'accès</button>`}</span></div>`})}</div></section><${CoAccess}/>`}
+function CoachSettings({onImport,setRole,toggleTheme}){useCS();const[t,setT]=useState(()=>{const x=CZ_SET_TAB||(SOMA_CO?'look':'cfg');CZ_SET_TAB=null;return x});const TN=useTk().filter(x=>x.st==='new').length;
  useEffect(()=>{const f=e=>setT(e.detail);addEventListener('cz-settab',f);return()=>removeEventListener('cz-settab',f)},[]);const st=czSt();const[,re]=useState(0);
- const T=[['prof','Profil','users'],['cfg','Configuration','sliders'],['coachs','Coachs','users'],['app',"Gestion de l'app",'bug'],['mods','Modules','grid'],['quest','Questionnaires','note'],['lvl','Niveau & compétences','star'],['hist','Historique','hist'],['data','Données','upload'],['acces',window.SOMA_SUPA?'Accès & compte':'Passage Supabase','lock'],['look','Apparence','moon']];
+ const T=[['prof','Profil','users'],['cfg','Configuration','sliders'],['coachs','Coachs','users'],['app',"Gestion de l'app",'bug'],['mods','Modules','grid'],['quest','Questionnaires','note'],['lvl','Niveau & compétences','star'],['hist','Historique','hist'],['data','Données','upload'],['acces',window.SOMA_SUPA?'Accès & compte':'Passage Supabase','lock'],['look','Apparence','moon']].filter(x=>!SOMA_CO||['look','acces','quest'].includes(x[0]));
  return html`<div className="czpage cfpage"><section className="czhero cl"><div className="cfhero"><span className="cfbig"><${CIc} n="sliders" s=${26}/></span><div><small>SŌMA · COACH</small><h2>Réglages</h2></div></div></section>
   <nav className="cztabs">${T.map(([k,l,i])=>html`<button key=${k} aria-current=${t===k?'page':undefined} onClick=${()=>setT(k)}><${CIc} n=${i} s=${15}/>${l}${k==='app'&&TN>0&&html`<i className="czdbadge in">${TN}</i>`}</button>`)}</nav>
   ${t==='prof'&&html`<${CoachProfile}/>`}
@@ -4511,7 +4512,7 @@ function CoachSettings({onImport,setRole,toggleTheme}){useCS();const[t,setT]=use
   ${t==='hist'&&html`<${Hist}/>`}
   ${t==='data'&&html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="upload" s=${16}/></span><div><h3>Importer un fichier athlète</h3><small>FICHIER BODYBUILDING (.xlsm / .xlsx)</small></div></div><button className="czbtn pri" onClick=${onImport}><${CIc} n="upload"/>Importer un fichier</button></section>`}
   ${t==='acces'&&(window.SOMA_SUPA?html`<${SomaAccess}/>`:html`<${SomaExport}/>`)}
-  ${t==='look'&&html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="moon" s=${16}/></span><div><h3>Apparence</h3></div></div><div className="czbtns"><button className="czbtn" onClick=${toggleTheme}><${CIc} n="moon"/>Clair / sombre</button><button className="czbtn" onClick=${()=>setRole('athlete')}><${CIc} n="users"/>Vue athlète</button></div></section><${DecoCfgCard}/>`}
+  ${t==='look'&&html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="moon" s=${16}/></span><div><h3>Apparence</h3></div></div><div className="czbtns"><button className="czbtn" onClick=${toggleTheme}><${CIc} n="moon"/>Clair / sombre</button>${!SOMA_CO&&html`<button className="czbtn" onClick=${()=>setRole('athlete')}><${CIc} n="users"/>Vue athlète</button>`}</div></section><${VeilleCfg}/><${DecoCfgCard}/>`}
  </div>`}
 
 /* ── assistant de programmation · étape 1 : semaine type ── */
@@ -6247,6 +6248,65 @@ let CZ_PRES=null,CZ_PRES_T=0;
 async function czPresLoad(force){if(!window.SOMA_SUPA||!window.SOMA_SUPA.presence)return;if(!force&&Date.now()-CZ_PRES_T<60000)return;CZ_PRES_T=Date.now();try{const L=await window.SOMA_SUPA.presence();const o={};(L||[]).forEach(r=>{o[r.cid]=r.last_seen||''});CZ_PRES=o;window.dispatchEvent(new Event('cz-pres'))}catch(e){}}
 function czPresAgo(t){const m=Math.round((Date.now()-new Date(t))/60000);if(!(m>=0))return'';if(m<2)return'à l\'instant';if(m<60)return'il y a '+m+' min';const h=Math.round(m/60);if(h<24)return'il y a '+h+' h';const d=Math.round(h/24);return d<2?'hier':'il y a '+d+' j'}
 function CzPres({id,me}){const[,tk]=useState(0);useEffect(()=>{const h=()=>tk(x=>x+1);window.addEventListener('cz-pres',h);czPresLoad();const iv=setInterval(()=>czPresLoad(),300000);return()=>{window.removeEventListener('cz-pres',h);clearInterval(iv)}},[]);const on=me||!!(CZ_PRES&&CZ_PRES[id]!=null);const t=me?'Toi · connecté':on?'Connecté à l\'app'+(CZ_PRES[id]?' · vu '+czPresAgo(CZ_PRES[id]):''):'Pas encore connecté à l\'app';return html`<i className=${on?'ok':'off'} title=${t} aria-label=${t}></i>`}
+/* ═════ v621 · ÉCRAN DE VEILLE COACH · cadres photo personnels (jusqu'à 5) ═════
+   Réglage par compte (store 'veille-ph', synchronisé dans l'espace perso) : [{n,y,ph,med}]
+   null (jamais réglé) → les 3 cadres d'origine pour le coach principal, aucun cadre pour un co-coach */
+const VS_MAX=5;
+function vsDefaults(){const out=[];try{const re=/<image href="([^"]+)"[\s\S]*?<text[^>]*>([^<]+)<\/text>([\s\S]*?)<\/g>/g;let m;while((m=re.exec(VS_SVG))&&out.length<VS_MAX){const lb=m[2].replace(/&#183;/g,'·').split('·').map(x=>x.trim());out.push({n:lb[0]||'',y:lb[1]||'',ph:m[1],med:/<circle/.test(m[3])})}}catch(e){}return out}
+function vsFramesCfg(){const v=store.get('veille-ph',null);if(Array.isArray(v))return v.slice(0,VS_MAX);return SOMA_CO?[]:null}
+function vsApplyFrames(S){const cfg=vsFramesCfg();if(cfg===null)return;
+ const G=[...S.querySelectorAll('g')].filter(g=>g.querySelector(':scope>image'));if(!G.length)return;
+ const par=G[0].parentNode,ref=G[G.length-1].nextSibling;const tpl=G[0].cloneNode(true);G.forEach(g=>g.remove());
+ [...tpl.children].forEach(c=>{if(c.tagName==='path'||c.tagName==='circle')c.remove()});
+ const n=cfg.length;if(!n)return;const sc=n<=3?.84:.66,w=50*sc,gap=n<=3?6:3.5,tot=n*w+(n-1)*gap,x0=1211-tot/2,y=330-64*sc;
+ const NS='http://www.w3.org/2000/svg';
+ cfg.forEach((f,i)=>{const g=tpl.cloneNode(true);g.setAttribute('transform',`translate(${(x0+i*(w+gap)).toFixed(1)} ${y.toFixed(1)}) scale(${sc})`);
+  const im=g.querySelector('image');if(f.ph){im.setAttribute('href',f.ph);im.setAttribute('preserveAspectRatio','xMidYMin slice')}else im.remove();
+  const tx=g.querySelector('text');if(tx){const t=[(f.n||'').toUpperCase(),f.y].filter(Boolean).join(' · ');tx.textContent=t;tx.setAttribute('font-size',Math.min(5.6,46/(Math.max(1,t.length)*.66)).toFixed(2));tx.setAttribute('letter-spacing',t.length>14?'.1':'.5')}
+  if(f.med){const p=document.createElementNS(NS,'path');p.setAttribute('d','M42 2 l4 10 M50 2 l-4 10');p.setAttribute('stroke','#c9505a');p.setAttribute('stroke-width','2.4');g.appendChild(p);
+   [[4.6,'#e2b85a','#a9802f'],[1.8,'#f6dc93',null]].forEach(([r,fi,st])=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx','46');c.setAttribute('cy','14.5');c.setAttribute('r',r);c.setAttribute('fill',fi);if(st){c.setAttribute('stroke',st);c.setAttribute('stroke-width','.8')}g.appendChild(c)})}
+  par.insertBefore(g,ref)})}
+async function vsPhoto(file){const b=await createImageBitmap(file);const W=252,H=264;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const r=Math.max(W/b.width,H/b.height);const dw=b.width*r,dh=b.height*r;x.drawImage(b,(W-dw)/2,Math.min(0,(H-dh)*.15),dw,dh);return cv.toDataURL('image/jpeg',.82)}
+function VeilleCfg(){const[L0,setL0]=usePersist('veille-ph',null);const L=Array.isArray(L0)?L0:(SOMA_CO?[]:vsDefaults());const set=v=>setL0(v.slice(0,VS_MAX));
+ const up=(i,p)=>set(L.map((f,j)=>j===i?{...f,...p}:f));const fi=useRef();const pick=useRef(-1);
+ const onFile=async e=>{const fl=e.target.files&&e.target.files[0];e.target.value='';if(!fl)return;try{const ph=await vsPhoto(fl);const i=pick.current;if(i<0)set([...L,{n:'',y:'',ph,med:false}]);else up(i,{ph})}catch(err){czToast('Photo illisible')}};
+ const choose=i=>{pick.current=i;fi.current&&fi.current.click()};
+ return html`<section className="czcard cfb vscfg"><div className="cfh"><span className="cfi"><${CIc} n="moon" s=${16}/></span><div><h3>Écran de veille</h3><small>jusqu'à ${VS_MAX} cadres photo sur l'étagère · une photo par compétition · visibles seulement sur ton compte</small></div></div>
+  <input type="file" accept="image/*" ref=${fi} hidden onChange=${onFile}/>
+  <div className="vsl">${L.map((f,i)=>html`<div key=${i} className="vsr">
+   <button className="vsth" onClick=${()=>choose(i)} title="Changer la photo">${f.ph?html`<img src=${f.ph} alt=""/>`:html`<${CIc} n="cam" s=${18}/>`}</button>
+   <label><small>Compétition</small><input className="czin" value=${f.n||''} placeholder="Ex. Corsaires" onInput=${e=>up(i,{n:e.target.value})}/></label>
+   <label className="vsy"><small>Année</small><input className="czin" value=${f.y||''} maxLength="4" placeholder="24" onInput=${e=>up(i,{y:e.target.value})}/></label>
+   <button className=${'vsmed'+(f.med?' on':'')} aria-pressed=${!!f.med} onClick=${()=>up(i,{med:!f.med})} title="Médaille sur le cadre">🏅</button>
+   <span className="vsmv"><button disabled=${i===0} onClick=${()=>{const a=[...L];[a[i-1],a[i]]=[a[i],a[i-1]];set(a)}} aria-label="Monter"><${CIc} n="up" s=${13}/></button><button disabled=${i===L.length-1} onClick=${()=>{const a=[...L];[a[i+1],a[i]]=[a[i],a[i+1]];set(a)}} aria-label="Descendre"><${CIc} n="down" s=${13}/></button></span>
+   <button className="vsdel" onClick=${()=>set(L.filter((_,j)=>j!==i))} aria-label="Retirer le cadre"><${CIc} n="x" s=${14}/></button></div>`)}
+   ${!L.length&&html`<p className="czmut">Aucun cadre : l'étagère reste vide.</p>`}</div>
+  <div className="czbtns">${L.length<VS_MAX&&html`<button className="czbtn pri" onClick=${()=>choose(-1)}><${CIc} n="plus"/>Ajouter un cadre</button>`}<button className="czbtn" onClick=${()=>dispatchEvent(new Event('cz-veille'))}><${CIc} n="moon"/>Voir l'écran de veille</button>${!SOMA_CO&&Array.isArray(L0)&&html`<button className="czbtn ghost" onClick=${()=>setL0(null)}>Revenir aux cadres d'origine</button>`}</div></section>`}
+
+/* ═════ v621 · COACHS INVITÉS (co-coach) ═════
+   Un compte coach invité peut suivre une ou plusieurs fiches : une seule connexion, toutes ses fiches dans son espace. */
+function CoAccess(){useCS();const S=window.SOMA_SUPA;const[L,setL]=useState(null);const[err,setErr]=useState('');const[bz,setBz]=useState(0);const[cid,setCid]=useState('valentin-clain');const[add,setAdd]=useState({});
+ const load=()=>S.coList().then(setL).catch(e=>setErr(String(e.message||e)));useEffect(()=>{load()},[]);
+ const R=czR().filter(r=>!r.arch);const nm=id=>{const r=R.find(x=>x.id===id);return r?(r.full||r.n):id};
+ const run=async(f,ok)=>{setBz(1);try{const v=await f();if(ok)ok(v);await load()}catch(e){czToast('Impossible : '+(e.message||e))}setBz(0)};
+ const C=(L||[]).filter(x=>x.email),P=(L||[]).filter(x=>!x.email&&x.pending);
+ return html`<section className="czcard cfb coacc"><div className="cfh"><span className="cfi"><${CIc} n="users" s=${16}/></span><div><h3>Coachs invités</h3><small>un coach qui suit une ou plusieurs fiches · un seul compte : il retrouve toutes ses fiches sans se reconnecter</small></div></div>
+  ${err&&html`<p className="sxerr">${err}</p>`}${L==null&&!err&&html`<p className="czmut">Chargement…</p>`}
+  <div className="sxl">${C.map(x=>html`<div key=${x.email} className="coline"><div><b>${x.email}</b><small>${x.last_seen?'vu '+czPresAgo(x.last_seen):'jamais connecté'}</small></div>
+   <div className="cochips">${(x.cids||[]).map(c=>html`<span key=${c} className="cochip">${nm(c)}<button title="Retirer cette fiche" disabled=${bz} onClick=${()=>{if(confirm('Retirer la fiche '+nm(c)+' à '+x.email+' ?'))run(()=>S.coRevoke(x.email,c))}}><${CIc} n="x" s=${11}/></button></span>`)}
+    <select className="czin cosel" value=${add[x.email]||''} onChange=${e=>{const v=e.target.value;if(!v)return;setAdd({...add,[x.email]:''});run(()=>S.coGrant(x.email,v),()=>czToast(nm(v)+' ajoutée à '+x.email))}}><option value="">+ Ajouter une fiche</option>${R.filter(r=>!(x.cids||[]).includes(r.id)).map(r=>html`<option key=${r.id} value=${r.id}>${r.full||r.n}</option>`)}</select></div></div>`)}
+   ${P.map(x=>html`<div key=${x.pending.key} className="coline"><div><b>Clé en attente · ${nm(x.pending.cid)}</b><small>à donner au coach : il crée son compte puis entre la clé</small></div><div className="cochips"><code onClick=${()=>{try{navigator.clipboard.writeText(x.pending.key);czToast('Clé copiée')}catch(e){}}}>${x.pending.key}</code><button className="czbtn sm ghost" disabled=${bz} onClick=${()=>run(()=>S.coRevoke(null,x.pending.cid))}>Annuler</button></div></div>`)}</div>
+  <div className="coinv"><small>Nouveau coach</small><select className="czin" value=${cid} onChange=${e=>setCid(e.target.value)}>${R.map(r=>html`<option key=${r.id} value=${r.id}>${r.full||r.n}${r.me?' (moi)':''}</option>`)}</select><button className="czbtn pri" disabled=${bz} onClick=${()=>run(()=>S.coInvite(cid),k=>{try{navigator.clipboard.writeText(k)}catch(e){}czToast('Clé '+k+' copiée')})}><${CIc} n="lock"/>Créer une clé coach</button></div>
+  <p className="czmut">Le coach invité modifie prog, diète et protocole de ses fiches, et écrit dans leur messagerie. Il ne voit ni tes autres athlètes, ni tes finances, ni ta configuration. S'il a déjà un compte, ajoute-lui une fiche ci-dessus : pas de nouvelle clé.</p></section>`}
+function CoSelf(){useCS();const S=window.SOMA_SUPA;const E=S.env()||{};const[k,setK]=useState('');const[bz,setBz]=useState(0);
+ const R=czR();
+ return html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="lock" s=${16}/></span><div><h3>Mon compte</h3><small>${E.email||''} · coach invité</small></div></div>
+  <div className="czbtns"><button className="czbtn" onClick=${()=>S.signOut()}>Se déconnecter</button></div></section>
+  <section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="users" s=${16}/></span><div><h3>Mes fiches</h3><small>${R.length} athlète${R.length>1?'s':''} suivi${R.length>1?'s':''} · ajoutées par le coach principal</small></div></div>
+  <div className="cochips">${R.map(r=>html`<span key=${r.id} className="cochip">${r.full||r.n}</span>`)}</div>
+  <div className="coinv"><small>Une nouvelle clé ?</small><input className="czin" placeholder="COACH-XXXX-XXXX" value=${k} onInput=${e=>setK(e.target.value)}/><button className="czbtn pri" disabled=${bz||!k.trim()} onClick=${async()=>{setBz(1);try{await S.redeem(k.trim());czToast('Fiche ajoutée');setTimeout(()=>location.reload(),600)}catch(e){czToast('Impossible : '+(e.message||e))}setBz(0)}}>Ajouter</button></div></section>
+  <${IcalCfg}/>`}
 function czEvAnchor(c,y,p,it,s,pd,_dep){_dep=_dep||0;if(_dep>12||!pd)return pd;const n=czNum(s.n)||1;let best=null;
  czCycles(c).forEach(y2=>y2.phases.forEach(p2=>{if(p2===p)return;const d2=p2.deb||y2.deb,e2=p2.fin||y2.fin;if(!d2||!e2||e2>=pd||d2>=pd)return;const gap=Math.round((czD(pd)-czD(e2))/864e5);if(gap<1||gap>Math.max(n,(czNum((czSchOf(it)||{}).n)||1))+1)return;
   p2.items.forEach((it2,k2)=>{if(!it2.m||String(it2.m).trim().toLowerCase()!==String(it.m).trim().toLowerCase())return;const s2=czSchOf(it2);if(!s2||s2.t!=='ev')return;if(!best||e2>best.e)best={y:y2,p:p2,it:it2,s:s2,d:d2,e:e2,ik:y2.id+'.'+p2.id+'.'+k2}})}));
@@ -9589,7 +9649,7 @@ const VS_SVG=`<svg viewBox="300 150 1200 675" preserveAspectRatio="xMidYMid slic
 <rect width="1600" height="900" fill="#000" opacity=".06"/>
 </svg>`;
 
-function mountVeilleScene(host){host.innerHTML=VS_SVG;const S=host.querySelector('svg');const $=id=>S.getElementById?S.getElementById(id):S.querySelector('#'+id);
+function mountVeilleScene(host){host.innerHTML=VS_SVG;const S=host.querySelector('svg');try{vsApplyFrames(S)}catch(e){console.warn('vs frames',e)}const $=id=>S.getElementById?S.getElementById(id):S.querySelector('#'+id);
  const E={};['vsChar','vsLegL','vsLegR','vsArmL','vsArmR','vsTorso','vsTrap','vsHeadG','vsHeadG2','vsCharTop','vsHead','vsEyeL','vsEyeR','vsHandMug','vsDeskMug','vsMachMug','vsSteam','vsMSteam','vsStream','vsMGl','vsLed','vsChair','vsSnow','vsFlames','vsFireGl','vsScreenGl','vsZz'].forEach(k=>E[k]=$(k));
  const MG=$('vsMooseG'),BG=$('vsBearG'),STAR=$('vsStar'),AUR=$('vsAur'),OWL=$('vsOwl'),WINK=$('vsTWink'),SGL=$('vsShelfGl'),BULBS=[...S.querySelectorAll('.vsBulb')];
  // neige
@@ -10460,7 +10520,7 @@ function CoachMobile({setRole,toDesk}){useCS();const[,re]=useState(0);
   <nav className="cmnav">${N.map(([k,l,ic,b])=>html`<button key=${k} aria-current=${cur===k?'page':undefined} onClick=${()=>go(k,null,null,1)}><span><${CIc} n=${ic} s=${20}/>${b?html`<em>${b}</em>`:''}</span><small>${l}</small></button>`)}</nav><${Toasts}/></div>`}
 
 function App(){
- const[role0,setRole]=usePersist('role','athlete');window.__somaSetRole=setRole;const role=SOMA_ATHONLY?'athlete':role0;
+ const[role0,setRole]=usePersist('role','athlete');window.__somaSetRole=setRole;const role=SOMA_ATHONLY?'athlete':SOMA_CO?'coach':role0;
  const[theme,setTheme]=useState('dark');
  useEffect(()=>{document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('noir')},[theme]);
  const tog=()=>{};
