@@ -149,6 +149,12 @@ $$;
 
 grant execute on function public.soma_access, public.soma_redeem, public.soma_invite, public.soma_revoke, public.soma_access_list, public.soma_is_coach to authenticated;
 
+-- droits d'accès aux tables (les nouveaux projets ne les donnent plus d'office)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.kv to authenticated;
+grant select, delete on public.members to authenticated;
+grant select, update on public.invites to authenticated;
+
 -- 4 · Temps réel (coach ↔ athlète sans recharger)
 do $$ begin
   alter publication supabase_realtime add table public.kv;

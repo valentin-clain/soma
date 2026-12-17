@@ -3361,6 +3361,7 @@ function ParamsView({onBack,level,setLevel,mode,setMode,go}){const[pg,setPg]=use
   ${sh==='coach'&&html`<${CoachSheet} onClose=${()=>setSh(null)}/>`}
   ${pg==='suivi'&&html`<${PSec} t="MON SUIVI">${ATHP&&ATHP!=='valentin-clain'&&html`<${PRow} ic="users" l="Mon coach" d="profil, palmarès, documents" onClick=${()=>setMc(true)}><${Ic} n="chev" s=${14}/><//>`}
    ${(!ATHP||ATHP==='valentin-clain')&&html`<${PRow} ic="chat" l="Mes coachs" d=${(()=>{const L=athCoachList();return L.length?L.map(c=>c.n.split(' ')[0]).join(' · ')+' · profils et parcours':'aucun coach assigné pour l\'instant'})()} onClick=${()=>setSh('coach')}/>`}
+   ${!SOMA_ATHONLY&&html`<${PRow} ic="grid" l="Espace coach" d="Passer côté coach" onClick=${()=>store.set('role','coach')}/>`}
    ${window.SOMA_SUPA&&html`<${PRow} ic="lock" l="Mon compte" d=${((window.SOMA_SUPA.env()||{}).email||'')+' · se déconnecter'} onClick=${()=>{if(confirm('Se déconnecter de Sōma sur cet appareil ?'))window.SOMA_SUPA.signOut()}}/>`}
    <${PRow} ic="cam" l="Jour du bilan hebdo">${selc('bilanJour',['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'],'Jour du bilan hebdo')}<//>
    <${PRow} ic="clock" l="Heure du rappel"><input className="psel" type="time" value=${S.bilanH} onChange=${e=>u('bilanH',e.target.value)}/><//>

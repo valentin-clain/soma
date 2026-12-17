@@ -337,7 +337,7 @@
 
   /* ─────────── 4 · import de la sauvegarde exportée depuis Claude ─────────── */
   function importView(again) {
-    shell('<h1>Importer ta sauvegarde</h1><p class="sub">Choisis le fichier <b>soma-export.zip</b> téléchargé depuis l’ancienne version (Réglages › Exporter pour Supabase). Athlètes, progs, diètes, paiements, messages, photos et vidéos sont repris.</p>' +
+    shell('<h1>Importer ta sauvegarde</h1><p class="sub">Choisis le fichier <b>soma-export-…zip</b> (pas le dossier de l’app) téléchargé depuis l’ancienne version (Réglages › Exporter pour Supabase). Athlètes, progs, diètes, paiements, messages, photos et vidéos sont repris.</p>' +
       '<label>Sauvegarde (.zip)<input type="file" accept=".zip,application/zip"></label><div class="bar"><i></i></div><div class="msg"></div>' +
       '<button class="go" disabled>Importer</button>' + (again ? '<button class="lnk" data-skip>Annuler</button>' : '<button class="lnk" data-skip>Démarrer sans importer</button>'));
     var inp = $('#sa input[type=file]'), go = $('#sa .go');
@@ -359,7 +359,9 @@
     var JSZip = await loadJSZip();
     prog(0.02, 'Lecture du fichier…');
     var zip = await JSZip.loadAsync(file);
-    var man = JSON.parse(await zip.file('soma-export.json').async('string'));
+    var mf = zip.file('soma-export.json');
+    if (!mf) throw new Error('ce fichier n’est pas une sauvegarde Sōma. Choisis « soma-export-AAAA-MM-JJ.zip », obtenu dans l’ancienne version : Réglages › Passage Supabase › Exporter pour Supabase.');
+    var man = JSON.parse(await mf.async('string'));
     var base = 'data/users/' + ENV.uid + '/';
     var rows = man.rows.map(function (r) { var p = base + r.p; return { path: p, coll: parent(p), id: leaf(p), ws: ENV.uid, data: r.d, upd: new Date().toISOString() }; });
     var sd = man.seed || {}, cl = sd.clients || {}, ro = {};
