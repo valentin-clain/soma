@@ -9391,8 +9391,19 @@ function OvLived({c,setTab}){useCS();const[ws,setWs]=useState(()=>czMon());const
 /* v241 · valider une séance (aujourd'hui ou oubliée) + bilan rapide envoyé au coach */
 const SD_FEEL=[['Facile','#22F08A'],['Correcte','#38B8FF'],['Dure','#efe6d6'],['Très dure','#f0b56a'],['À bloc','#FF3D6A']];
 const SD_PB=[['Douleur','bolt'],['Fatigue','moon'],['Machine prise','lift'],['Manque de temps','clock'],['Exo remplacé','tempo'],['Autre','note']];
-function SessLate({si}){useCS();const s=MARG22[si];const[o,setO]=useState(false);const[reports,setReports]=usePersist('reports',[]);if(!s)return null;const cid=ATHP||'valentin-clain';const mon=czIso(czMon());const DN=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];const k=DN.indexOf(String(s.day||'').toLowerCase());if(k<0)return null;
- const iso=czAdd(mon,k);const today=czIso(new Date());if(iso>today)return null;const key=mon+'|'+si;const l=(CZS.ov(cid,'perf')||{})[key];const done=!!(l&&l.end);const rv=(l&&l.rv)||null;
+/* v590 · bas de fiche : mes retours de la séance (bilan global, ressentis par série, remarques) — modifiables */
+function SessFb({si}){useCS();const s=MARG22[si];const[reports,setReports]=usePersist('reports',[]);if(!s)return null;const cid=ATHP||'valentin-clain';const mon=czIso(czMon());const l=(CZS.ov(cid,'perf')||{})[mon+'|'+si];
+ const F=[];((l&&l.ex)||[]).forEach(e=>(e.s||[]).forEach((z,k)=>{if(z&&(z.rpe!=null||z.rir!=null||z.mus))F.push({n:e.n,k,z})}));
+ const R=(reports||[]).filter(r=>String(r.key||'').startsWith(si+'-')&&(r.c||r.t)&&(!r.d||r.d>=mon));
+ const n=l?l.n||0:0,tot=l?l.tot||0:0;
+ return html`<section className="glass sfbk2"><p className="mtt">MES RETOURS DE SÉANCE</p>
+  ${l?html`<p className="sfbn"><b className="num">${n}</b>${tot?' / '+tot:''} série${n>1?'s':''} faite${n>1?'s':''}${l.tonR?' · '+fmt(l.tonR/1000,1)+' t soulevées':''}</p>`:html`<p className="admut">Rien d'enregistré pour l'instant : coche tes séries ou lance le mode guidé.</p>`}
+  <${SessLate} si=${si}/>
+  ${F.length?html`<div className="sfbl"><small>Ressentis par série</small>${F.map(x=>html`<div key=${x.n+x.k} className="sfbi"><span><b>${x.n.trim()}</b> · S${x.k+1}</span><em>${feelTxt(x.z)}</em></div>`)}</div>`:''}
+  ${R.length?html`<div className="sfbl"><small>Remarques envoyées au coach</small>${R.map((r,i)=>html`<div key=${r.ts||i} className="sfbi"><span><b>${r.c||'Remarque'}</b>${r.target?' · '+r.target:''}${r.t?html`<i>${r.t}</i>`:''}</span><button aria-label="Supprimer" onClick=${()=>setReports((reports||[]).filter(y=>y!==r))}>✕</button></div>`)}</div>`:''}
+ </section>`}
+function SessLate({si,top}){useCS();const s=MARG22[si];const[o,setO]=useState(false);const[reports,setReports]=usePersist('reports',[]);if(!s)return null;const cid=ATHP||'valentin-clain';const mon=czIso(czMon());const DN=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];const k=DN.indexOf(String(s.day||'').toLowerCase());if(k<0)return null;
+ const iso=czAdd(mon,k);const today=czIso(new Date());if(iso>today)return null;const key=mon+'|'+si;const l=(CZS.ov(cid,'perf')||{})[key];const done=!!(l&&l.end);const rv=(l&&l.rv)||null;if(top&&done)return null;
  const save=({feel,pb,note,when})=>{const base=l||{wk:mon,si,day:s.day,name:sessNom(s),d:when||iso,n:0,tot:0,ex:[],manual:1};CZS.put(cid,'perf',key,{...base,end:1,upd:Date.now(),d:base.d||when||iso,rv:{feel,pb,note,at:Date.now()}});
   if((pb&&pb.length)||note)setReports([{c:pb&&pb.length?pb.join(', '):'Commentaire',t:note||'',target:sessNom(s),key:si+'-bilan',ts:Date.now(),d:today,sess:sessNom(s),at:nowFr()},...(reports||[])]);somaHap&&somaHap(14)};
  return html`<div className=${'sllate'+(done?' ok':'')}>${done?html`<${Ic} n="check2" s=${14}/><span><b>Séance validée</b><small>${rv?SD_FEEL[rv.feel]?.[0]+(rv.pb&&rv.pb.length?' · '+rv.pb.join(', '):''):l.manual?'déclarée après coup':'terminée en séance'}</small></span><button onClick=${()=>setO(true)}>${rv?'Modifier':'Bilan'}</button>${l.manual&&html`<button className="slx" onClick=${()=>CZS.put(cid,'perf',key,null)}>Annuler</button>`}`

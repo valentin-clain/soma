@@ -900,11 +900,11 @@ function PlateBtn({n,kg,big}){const[o,setO]=useState(false);const I=plInfo(n,kg)
   ${I.rest>0.001?html`<p className="plrest">Reste ${lbl(I.rest)} kg par côté impossible avec les disques standard : arrondis.</p>`:''}
   <p className="plfoot">${I.one?'Ordre : du plus lourd au plus léger, en partant du manchon.':'Même chargement des deux côtés, du plus lourd (contre le collier) au plus léger.'}</p></div></div>`,o)}`}
 
-function FicheSeance({demo,onStart,onBack,onRecap}){
+function FicheSeance({demo,onStart,onBack,onRecap}){useCS();
  const[si,setSi]=usePersist('sidx',0);const s=MARG22[si];const G=grpInfo(s.ex);
  const[h,m]=s.dur.split(':').map(Number);const min=h*60+m;
  const sess=s.name.split('-');const num=sess[0].trim();const nom=sess.slice(1).join('-').trim();
- const[pb,setPb]=useState(null);const[reports,setReports]=usePersist('reports',[]);const[sok,setSok]=usePersistDay('setok',{});
+ const[pb,setPb]=useState(null);const PL=((CZS.ov(ATHP||'valentin-clain','perf')||{})[czIso(czMon())+'|'+si])||null;const[reports,setReports]=usePersist('reports',[]);const[sok,setSok]=usePersistDay('setok',{});
  /* format court (15/b · kg/b) seulement si la ligne déborde */
  useEffect(()=>{const fit=()=>document.querySelectorAll('.sline').forEach(l=>{l.classList.remove('cmp');const p=l.querySelector('p');if(p&&p.scrollWidth>p.clientWidth+1)l.classList.add('cmp')});fit();addEventListener('resize',fit);return()=>removeEventListener('resize',fit)});
  const[tm,setTm]=useState(null);useEffect(()=>{if(!tm)return;if(tm.left<=0){if(!tm.done){restEnd();setTm(x=>x&&{...x,done:1})}return}const t=setTimeout(()=>setTm(x=>x&&{...x,left:x.left-1}),1000);return()=>clearTimeout(t)},[tm]);
@@ -913,7 +913,7 @@ function FicheSeance({demo,onStart,onBack,onRecap}){
  return html`<div className="gwrap" style=${{gap:12}}>
   <div className="row" style=${{justifyContent:'space-between'}}>${onBack&&html`<button className="gback" onClick=${onBack}><${Ic} n="chev" s=${16}/>Semaine</button>`}${onRecap&&html`<${RcBtn} onClick=${()=>onRecap(si)}/>`}</div>
   <div className="dselw"><div className="row dsel" role="tablist" aria-label="Séances de la semaine">${MARG22.map((x,i)=>html`<button key=${i} role="tab" aria-selected=${si===i} className=${'dch'+(si===i?' on':'')} onClick=${()=>{setSi(i);setPb(null)}}><span>${x.day.slice(0,3)}</span><b>${x.name.split('-').slice(1).join('-').trim().split('/')[0]}</b></button>`)}</div></div>
-  <${SessLate} si=${si}/>
+  <${SessLate} si=${si} top=${1}/>
   <div className="glass shead">
    <div className="row" style=${{justifyContent:'space-between',alignItems:'flex-start',flexWrap:'nowrap'}}>
     <div style=${{minWidth:0}}><p className="gdate">${s.day}</p><h2 className="hello" style=${{fontSize:30,marginTop:4}}>${nom}</h2></div></div>
@@ -930,7 +930,7 @@ function FicheSeance({demo,onStart,onBack,onRecap}){
   ${s.ex.map((e,i)=>{let pf='e';const sets=e.sets.map(x=>{const p=parseSet(x,pf);pf=p.pfx;return p});const meth=methodOf(sets);
    const sT=sameAll(sets,x=>x.pfx+x.tempo.join('-')),sR=sameAll(sets,x=>x.rest);
    const note=(e.note&&!/Aucune note/.test(e.note))?e.note:null;const key=si+'-'+i;const pv=PREVSETS['Séance '+(si+1)+'|'+e.n.trim()];
-   const reps=reports.filter(r=>r.key===key);
+   const reps=reports.filter(r=>r.key===key);const LE=PL&&(PL.ex||[]).find(y=>y.n===e.n);
    const gi=G[i],g=gi.g,noRest=g&&!g.last;
    return html`${g&&g.pos>0&&html`<div className="exlink" key=${key+'l'}><span><${Ic} n="chain" s=${12} w=${2}/>enchaîne · ${g.M.l}</span></div>`}<article className=${'glass exc'+(g?' ingrp'+(g.pos===0?' gfirst':'')+(g.last?' glast':''):'')} key=${key}>
     <div className="exh"><span className="exn num">${gi.lab}</span>
@@ -939,7 +939,7 @@ function FicheSeance({demo,onStart,onBack,onRecap}){
      <span className="nser">${sets.length}<small>SÉRIES</small></span></div>
     <div className="figs">${(exImgs(e.n.trim())).map((src,k)=>html`<figure key=${k} className="ph"><img src=${src} alt=${e.n+' – phase '+(k+1)} loading="lazy"/><figcaption>${k?'FIN':'DÉBUT'}</figcaption></figure>`)}</div>
     ${e.test&&html`<${TestLog} e=${e}/>`}<${VidAsk} n=${e.n} S=${sets}/><div className="slines" style=${e.test?{display:'none'}:null}>${sets.map((p,k)=>{const rp=String(p.reps).split('/');const dr=pv&&pv.p[k]?pv.c[k][0]-pv.p[k][0]:null;const dk=pv&&pv.p[k]&&!/^R(PE|IR)/.test(String(p.kgTxt))?pv.c[k][1]-pv.p[k][1]:null;const kgN=parseFloat(String(p.kgTxt).replace(',','.'));const pk=k?parseFloat(String(sets[k-1].kgTxt).replace(',','.')):null;const pr=k?parseFloat(sets[k-1].reps):null;const ik=k&&!isNaN(kgN)&&!isNaN(pk)&&kgN!==pk?(kgN>pk?1:-1):0;const ir=k&&parseFloat(rp[0])!==pr?(parseFloat(rp[0])>pr?1:-1):0;
-      const cmp=!sT||!sR;const km=String(p.kgTxt).match(/^([+\-]?[\d.,]+)\s*(.*)$/);const done=!!sok[key+'|'+k];const open=pb&&pb.key===key&&pb.set===k;const fb=reps.find(r=>r.set===k&&(r.rpe!=null||r.rir!=null||r.mus));
+      const cmp=!sT||!sR;const km=String(p.kgTxt).match(/^([+\-]?[\d.,]+)\s*(.*)$/);const zl=LE&&LE.s?LE.s[k]:null;const done=!!sok[key+'|'+k]||!!zl;const open=pb&&pb.key===key&&pb.set===k;const fb=reps.find(r=>r.set===k&&(r.rpe!=null||r.rir!=null||r.mus))||(zl&&(zl.rpe!=null||zl.rir!=null||zl.mus)?zl:null);
       return html`<${React.Fragment} key=${k}><div className=${'sline'+(open?' sel':'')+(done?' done':'')}><button className=${'sck'+(done?' on':'')} aria-label=${(done?'Décocher':'Cocher')+' la série '+(k+1)} onClick=${()=>{setSok({...sok,[key+'|'+k]:!done});athPerfSet(si,i,k,(z,P)=>done?null:{...P,...(z||{})})}}>${done?html`<${Ic} n="check" s=${12} w=${2.6}/>`:k+1}</button>
        <p><b className="num">${rp[0]}</b><small><span className="uf">rep${rp[1]?'/'+rp[1]:''}</span><span className="us">${rp[1]?'/'+rp[1][0]:'rep'}</span></small>${dr?html`<${Dlt} d=${dr}/>`:''}<small className="sa">${/^R(PE|IR)/.test(String(p.kgTxt))?'@':'à'}</small><b className=${'num'+(/^R(PE|IR)/.test(String(p.kgTxt))?' eff':'')}>${km?km[1]:p.kgTxt}</b><small>${km?html`<span className="uf">${km[2]}</span><span className="us">${km[2].replace(/\/bras$/,'/b').replace(/\/jambe$/,'/j')}</span>`:''}</small>${dk?html`<${Dlt} d=${dk}/>`:''}</p>
        ${(!sT||!sR)&&html`<span className="sxtra">${!sT&&p.tempo.length>0&&html`<i><b>${p.pfx}.</b> ${p.tempo.join('-')}</i>`}${!sR&&html`<i><${Ic} n="clock" s=${11}/>${p.rest}<button className="rplay" aria-label=${'Lancer le chrono '+p.rest} onClick=${()=>setTm({total:restSec(p.rest),left:restSec(p.rest),lab:e.n+' · S'+(k+1)})}><${Ic} n="play" s=${9} c="#fff" w=${0}/></button></i>`}</span>`}
@@ -953,6 +953,7 @@ function FicheSeance({demo,onStart,onBack,onRecap}){
     ${reps.filter(r=>r.c||r.t).map((r,k)=>html`<p className="pbok" key=${k}><${Ic} n="send" s=${12}/>Envoyé au coach · ${r.target}${r.c?html` · <b>${r.c}</b>`:''}${r.t?' — '+r.t:''} <span>${r.at}</span></p>`)}
    </article>`})}
   <div className="endh"><span></span><p>FIN DE SÉANCE</p><span></span></div>
+  <${SessFb} si=${si}/>
   <div className="rmd2"><${PeriCard} kind="post" id=${si}/>${(()=>{const pt=athCardioAfter(s.di);return pt?html`<${CardioCard} end part=${pt}/>`:''})()}</div>
   ${tm&&html`<div className=${'tpill'+(tm.left<=0?' over':'')}><div className="tpb"><i style=${{width:(1-tm.left/tm.total)*100+'%'}}></i></div><span className="tpt num">${tm.left<=0?'GO':Math.floor(tm.left/60)+':'+String(tm.left%60).padStart(2,'0')}</span><span className="tpl">${tm.left<=0?'Repos terminé':tm.lab}</span><button onClick=${()=>setTm({...tm,left:tm.left+15,total:tm.total+15})}>+15</button><button aria-label="Arrêter le chrono" onClick=${()=>setTm(null)}><${Ic} n="stop" s=${12} c="currentColor"/></button></div>`}
  </div>`}
