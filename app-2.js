@@ -630,7 +630,7 @@ function czCompInfo(cid){if(CZ_DSIM.c!=null){if(CZ_DSIM.c<0)return null;const da
 /* ═════ v419 · décos en arrière-plan, rafales ponctuelles, écran d'accueil scénarisé ═════ */
 function DecoCanvas({kind,comp,burst=true,dense=1}){const ref=useRef();
  useEffect(()=>{const cv=ref.current;if(!cv)return;const ctx=cv.getContext('2d');let W=0,H=0,raf=0,alive=true;const dpr=Math.min(2,devicePixelRatio||1);
-  const fit=()=>{const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};fit();const ro=new ResizeObserver(fit);ro.observe(cv);
+  const host=cv.parentElement||cv;const fit=()=>{const r=host.getBoundingClientRect();const nw=Math.min(4096,Math.max(1,Math.round(r.width))),nh=Math.min(4096,Math.max(1,Math.round(r.height)));if(nw===W&&nh===H)return;W=nw;H=nh;cv.style.width=W+'px';cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)};fit();const ro=new ResizeObserver(fit);ro.observe(host);
   const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KM={valentine:'heart',hanami:'spring',diwali:'gold',music:'note',july14:'ny',olympia:'gold',arnold:'gold',bday:'ny',anniv:'gold',xmas:'winter'};const K=comp>=2?'ember':(KM[kind]||kind);const N=Math.round(({heart:10,gold:14,note:8,raw:7,winter:30,autumn:9,spring:12,summer:9,ny:22,cny:12,hallo:5,ember:comp>=3?26:14}[K]||0)*dense);
   const R=(a,b)=>a+Math.random()*(b-a);const mk=()=>({x:R(0,1),y:K==='ember'?R(1,1.15):R(-.25,-.02),s:R(.5,1),r:R(0,6.28),vr:R(-.02,.02),ph:R(0,6.28),c:Math.floor(R(0,5)),on:true});
@@ -8397,7 +8397,7 @@ function CoffeeArt(){const ref=useRef();const cv=useRef();const[cap,setCap]=useS
  useEffect(()=>{const svg=ref.current,c=cv.current;if(!svg||!c)return;const ctx=c.getContext('2d');let raf=0,vis=true,last=0;const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $=k=>svg.querySelector('[data-k="'+k+'"]');const grd=svg.querySelector('[data-k="grd"]');const S1=$('s1'),S3=$('s3'),Z1=$('z1'),Z3=$('z3'),mound=$('mound'),mspk=$('mspk'),puck=$('puck'),tamp=$('tamp'),st1=$('st1'),st2=$('st2'),sh1=$('sh1'),sh2=$('sh2'),srf=$('srf'),srfs=$('srfs'),tig=$('tig'),inner=$('inner'),rp1=$('rp1'),rp2=$('rp2');
   const io=new IntersectionObserver(e=>{vis=e[0].isIntersecting});io.observe(svg);
-  let K=1,OX=0,OY=0;const W=()=>{const r=c.getBoundingClientRect();const d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);K=Math.max(r.width/300,r.height/520);OX=(r.width-300*K)/2;OY=(r.height-520*K)/2;ctx.setTransform(d*K,0,0,d*K,d*OX,d*OY)};W();const ro=new ResizeObserver(W);ro.observe(c);
+  let K=1,OX=0,OY=0,pw=0,ph=0;const W=()=>{const r0=c.getBoundingClientRect();const r={width:Math.min(4096,Math.round(r0.width)),height:Math.min(4096,Math.round(r0.height))};if(r.width===pw&&r.height===ph)return;pw=r.width;ph=r.height;const d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);K=Math.max(r.width/300,r.height/520);OX=(r.width-300*K)/2;OY=(r.height-520*K)/2;ctx.setTransform(d*K,0,0,d*K,d*OX,d*OY)};W();const ro=new ResizeObserver(W);ro.observe(c);
   const G=[];const drops=[];const wisps=[...Array(6)].map((_,i)=>({x:128+i*9,ph:Math.random()*6.28,sp:.3+Math.random()*.25}));
   const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);const CY=36;let pt=-1,ptS=0,ltx='';
   const frame=ts=>{raf=requestAnimationFrame(frame);if(!vis||ts-last<33)return;const dt=Math.min(.05,(ts-last)/1000||.033);last=ts;const T=ts/1000+(window.__cfOff||0),t=T%CY;
