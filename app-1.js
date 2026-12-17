@@ -146,7 +146,7 @@ function usePersist(k,d){const[v,s]=useState(()=>store.get(k,d));const lj=useRef
    Copie locale (localStorage + IndexedDB) pour l'affichage instantané,
    copie serveur privée (data/users/<moi>) pour ne jamais rien perdre et retrouver tout sur chaque appareil. */
 const SYNC_COLL={'bilans-user':'bilans','weights':'weights'};
-const SYNC_DOCS=['rec-fb','rec-hist','tickets','seance-notes','gym-cfg','profile','objectifs','coaches','evals','bilans-ovr','msgs2','settings','avatar','avatar-crop','notifs','quiet','level','bilan-cat','bilan-classic','craqs','quest','coach-cfg','demo','coach-extra','stock','routines','bilan-foc','shop-water','shop-ck','shop-days'];
+const SYNC_DOCS=['somi','somi-real','rec-fb','rec-hist','tickets','seance-notes','gym-cfg','profile','objectifs','coaches','evals','bilans-ovr','msgs2','settings','avatar','avatar-crop','notifs','quiet','level','bilan-cat','bilan-classic','craqs','quest','coach-cfg','demo','coach-extra','stock','routines','bilan-foc','shop-water','shop-ck','shop-days'];
 const legacyId=b=>'u'+String(b.d||'').replace(/-/g,'')+'_'+Math.round((b.w||0)*100);
 const SYNC={db:null,uid:null,assets:null,base:null,state:'local',last:{},busy:{},
  emit(){try{dispatchEvent(new Event('soma-sync'))}catch(_){}},
@@ -175,6 +175,11 @@ const SYNC={db:null,uid:null,assets:null,base:null,state:'local',last:{},busy:{}
      const L=raw.get('stock',{})||{},M={...r.v};Object.entries(L).forEach(([id,x])=>{const y=M[id];if(!y||String(x&&x.at||'')>String(y&&y.at||''))M[id]=x});
      const js=JSON.stringify(M);if(js!==JSON.stringify(L)){raw.setV('stock',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
      if(js!==JSON.stringify(r.v)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
+    if(k==='somi'){/* Sōmi : l'éclosion n'est jamais perdue — on garde la version éclose, puis la plus récente */
+     const L=raw.get('somi',null)||{},R=(r&&r.v)||{};const hL=!!(L.h||L.name),hR=!!(R.h||R.name);let M;
+     if(hL&&!hR)M=L;else if(hR&&!hL)M=R;else M=(r&&(r.upd||0)>lu)?R:L;M={...M,h:(L.h&&R.h)?(L.h<R.h?L.h:R.h):(M.h||L.h||R.h),name:M.name||L.name||R.name};
+     const js=JSON.stringify(M);if(js!==JSON.stringify(L)){raw.setV('somi',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
+     if(!r||js!==JSON.stringify(R)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
     if(r&&(r.upd||0)>lu){raw.setV(k,r.v);raw.setV(k+'-upd',r.upd);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
     else if(raw.get(k,undefined)!==undefined&&(!r||lu>(r.upd||0)))await this.base.collection('docs').doc(k).set({v:raw.get(k,null),upd:lu||Date.now()}).catch(()=>{})}}catch(e){}finally{this.pulling=0}},
  async lift(s){if(!this.assets||typeof s!=='string'||!s.startsWith('idb:'))return s;try{const b=await IDB.get(s.slice(4));if(!b)return s;const r=await this.assets.upload(b);return'asset:'+r.id}catch(_){return s}},
@@ -3605,7 +3610,7 @@ function somiAccOk(days){return SOMI_ACC.filter(a=>days>=a[3])}
 const _somiShots=new Map();let _somiQ=Promise.resolve();
 function somiShot(key,cfg){if(_somiShots.has(key))return Promise.resolve(_somiShots.get(key));_somiQ=_somiQ.then(()=>somiLoad()).then(()=>{if(_somiShots.has(key))return;const c=document.createElement('canvas');c.width=c.height=240;const e=window.SOMI3D.create(c,{...cfg,mode:'still',shot:1,small:1});const u=e.shot();e.dispose();_somiShots.set(key,u)}).catch(e=>{console.warn('somiShot',e)});return _somiQ.then(()=>_somiShots.get(key)||null)}
 function useSomi(){const cid=ATHP||'valentin-clain';const[S,setS]=usePersist('somi',{});const dna=somiDna(cid);const age=somiAge(cid);const V=useMemo(()=>{try{return somiVitals(cid)}catch(e){return{parts:[],health:75,mood:60,moodSrc:[],state:'En forme'}}},[cid,S.h]);
- const ok=somiAccOk(age.days).map(a=>a[1]);const acc={};Object.entries(S.acc||{}).forEach(([k,v])=>{if(v&&ok.includes(v))acc[k]=v});return{cid,S,setS,dna,age,V,acc,hatched:!!S.h}}
+ const ok=somiAccOk(age.days).map(a=>a[1]);const acc={};Object.entries(S.acc||{}).forEach(([k,v])=>{if(v&&ok.includes(v))acc[k]=v});return{cid,S,setS,dna,age,V,acc,hatched:!!(S.h||S.name)}}
 const SomiEgg=({s=44})=>html`<svg width=${s} height=${s} viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="smeg" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#FFF8EC"/><stop offset=".6" stop-color="#EBD9BC"/><stop offset="1" stop-color="#B99A72"/></radialGradient></defs><path d="M24 5c8 0 14 11 14 21 0 9-6 16-14 16S10 35 10 26C10 16 16 5 24 5z" fill="url(#smeg)"/><circle cx="19" cy="20" r="2.2" fill="#B03A4A" opacity=".55"/><circle cx="29" cy="28" r="3" fill="#B03A4A" opacity=".4"/><circle cx="21" cy="33" r="1.6" fill="#B03A4A" opacity=".5"/><path d="M15 24l4-2 3 3 4-3 4 3 3-2" fill="none" stroke="#7A1F2E" stroke-width="1.1" stroke-linejoin="round" opacity=".5"/></svg>`;
 function SomiChip({go}){const Z=useSomi();const[u,setU]=useState(null);const key=Z.dna.seed+'|'+Z.age.stage.toFixed(1)+'|'+JSON.stringify(Z.acc)+(Z.V.sick?'s':'')+(Z.V.hurt?'h':'');
  useEffect(()=>{let on=true;if(false)somiShot(key,{dna:Z.dna,stage:Z.age.stage,acc:Z.acc,sick:Z.V.sick,hurt:Z.V.hurt,mood:Z.V.mood}).then(x=>{if(on)setU(x)});return()=>{on=false}},[key,Z.hatched]);

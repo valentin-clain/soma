@@ -1543,7 +1543,7 @@ function useCS(){const[,f]=useState(0);useEffect(()=>CZS.sub(()=>f(x=>x+1)),[]);
 /* ═════════ v114 · DONNÉES ATHLÈTE → COACH (une seule source : CZS '<cid>','ath') ═════════
    Tout ce que l'athlète saisit dans son app est poussé ici (sans entrée d'historique) et relu par la fiche coach.
    Valentin garde en plus sa copie privée (SYNC). Le coach lit toujours via athGet(). */
-const ATH_SYNC=['rec-fb','miss2','bilans-user','weights','bilans-ovr','evals','quest','objectifs','profile','settings','offdays','reports','done2','eaten2','fb2','eau','pas','pasjeun','cardio-ok','cnote-seen','bnotes-seen','gym-now','tickets','compl-ok'];
+const ATH_SYNC=['somi','rec-fb','miss2','bilans-user','weights','bilans-ovr','evals','quest','objectifs','profile','settings','offdays','reports','done2','eaten2','fb2','eau','pas','pasjeun','cardio-ok','cnote-seen','bnotes-seen','gym-now','tickets','compl-ok'];
 const _amT={};
 const athCid=()=>ATHP||'valentin-clain';
 function athGet(cid,k,d){if(cid==='valentin-clain'){try{const v=localStorage.getItem('soma.'+k);if(v!=null)return JSON.parse(v)}catch(e){}}const r=(CZS.ov(cid,'ath')||{})[k];if(r&&r.v!==undefined)return r.v;try{const v=localStorage.getItem('soma.p.'+cid+'.'+k);if(v!=null)return JSON.parse(v)}catch(e){}return d}
@@ -1552,7 +1552,7 @@ async function athLift(v){if(!Array.isArray(v))return v;let ch=0;const out=[];le
   if(!CZS.assets)return s;try{const bl=await IDB.get(s.slice(4));if(bl){const r=await CZS.assets.upload(bl);ch=1;return'asset:'+r.id}}catch(e){}return s};
  for(const b of v){if(!b){out.push(b);continue}let x=b;for(const fld of['ph','foc']){if(x[fld]){const o={};for(const[k,s]of Object.entries(x[fld]))o[k]=await up(s,b.id,fld,k);x={...x,[fld]:o}}}out.push(x)}return ch?out:v}
 function athMirror(k,v){if(!ATH_SYNC.includes(k))return;const cid=athCid();clearTimeout(_amT[cid+k]);_amT[cid+k]=setTimeout(async()=>{let val=v;if(k==='bilans-user'){val=await athLift(v);if(val!==v)try{raw.set(k,val)}catch(e){}}const cur=(CZS.ov(cid,'ath')||{})[k];if(cur&&JSON.stringify(cur.v)===JSON.stringify(val))return;const upd=Date.now();try{raw.set(k+'~aupd',upd)}catch(e){}CZS.put(cid,'ath',k,{v:val,upd})},700)}
-function athHydrate(cid){const R=CZS.ov(cid,'ath')||{};ATH_SYNC.forEach(k=>{const r=R[k];const lu=store.get(k+'~aupd',0);const loc=store.get(k,undefined);if(r&&(r.upd||0)>lu){raw.set(k,r.v);raw.set(k+'~aupd',r.upd)}else if(loc!==undefined&&(!r||lu>(r.upd||0)))athMirror(k,loc)})}
+function athHydrate(cid){const R=CZS.ov(cid,'ath')||{};ATH_SYNC.forEach(k=>{const r=R[k];const lu=store.get(k+'~aupd',0);const loc=store.get(k,undefined);if(k==='somi'&&loc&&(loc.h||loc.name)&&!(r&&r.v&&(r.v.h||r.v.name))){athMirror(k,loc);return}if(r&&(r.upd||0)>lu){raw.set(k,r.v);raw.set(k+'~aupd',r.upd)}else if(loc!==undefined&&(!r||lu>(r.upd||0)))athMirror(k,loc)})}
 /* habitudes datées : {d:'AAAA-MM-JJ',v, h:{date:v}} → la valeur repart à zéro chaque jour, l'historique reste */
 const czToday=()=>czIso(new Date());const czPer=w=>w?czIso(czMon()):czIso(new Date());
 function dayVal(o,d0,w){return o&&typeof o==='object'&&!Array.isArray(o)&&'d' in o&&'v' in o?(o.d===czPer(w)?o.v:d0):d0}
