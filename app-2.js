@@ -2314,7 +2314,7 @@ function Cockpit({open}){useCS();const[flt,setFlt]=useState(()=>store.get('cz-fl
 /* ───────── EN-TÊTE CLIENT ───────── */
 const CZ_TGRP=[{k:'ov',l:'Vue d\'ensemble',i:'grid',m:['ov']},{k:'plan',l:'Plan',i:'target',m:['vis','prog']},{k:'diet',l:'Diète',i:'food',m:['diet']},{k:'corps',l:'Corps & force',i:'body',m:['body','force']},{k:'proto',l:'Protocole',i:'syr',m:['proto']},{k:'dos',l:'Dossier',i:'note',m:['fiche','comp','docs','suc','cfg']}];
 const CZ_TABS=[['ov','Vue d\'ensemble','grid'],['fiche','Fiche initiale','note'],['vis','Vision','target'],['comp','Bilan compète','trophy'],['prog','Programmation','lift'],['diet','Diète','food'],['body','Corps & bilans','body'],['force','Force','bolt'],['suc','Succès','star'],['proto','Protocole','syr'],['docs','Documents','note'],['cfg','Réglages','sliders']];
-function ClientHero({c,r,cur,tab,setTab}){const age=czAge(c.naissance);const g=czGrad(r.n);usePsyAuto(c);const[psy,setPsy]=useState(false);
+function ClientHero({c,r,cur,tab,setTab}){useEffect(()=>{window.__somaCid=c.id;return()=>{if(window.__somaCid===c.id)window.__somaCid=null}},[c.id]);const age=czAge(c.naissance);const g=czGrad(r.n);usePsyAuto(c);const[psy,setPsy]=useState(false);
  const payM=(r.payH||{});const curM=czIso(new Date()).slice(0,7);
  return html`<div className="czhead">
   <section className="czhero cl" style=${{'--g1':g[0],'--g2':g[1]}}>

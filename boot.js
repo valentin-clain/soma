@@ -266,7 +266,10 @@
   /* fichiers : rangés dans le bucket privé « soma », servis par le service worker sous /_blob/<id> */
   var ASSETS = {
     upload: async function (blob) {
-      var id = ENV.ws + '/' + ENV.uid + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+      var rnd = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+      /* coach sur la fiche d'un athlète : le fichier va dans le dossier de cet athlète (il le voit aussi) */
+      var cid = ENV.coach ? window.__somaCid : null;
+      var id = (cid && /^[a-z0-9-]+$/.test(cid) && cid !== ENV.cid) ? ENV.ws + '/ath/' + cid + '/' + rnd : ENV.ws + '/' + ENV.uid + '/' + rnd;
       var r = await sb.storage.from('soma').upload('blobs/' + id, blob, { contentType: blob.type || 'application/octet-stream', upsert: true });
       if (r.error) throw r.error;
       return { id: id, url: '/_blob/' + id, sizeBytes: blob.size, contentType: blob.type };
