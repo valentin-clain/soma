@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797508801"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797509802"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -6844,8 +6844,29 @@ html:root:not(#n) .gphone>.tabs{bottom:max(8px,calc(env(safe-area-inset-bottom,0
 html:root:not(#n) .gphone>.scroll{padding-bottom:calc(92px + max(0px,env(safe-area-inset-bottom,0px) - 12px))!important}
 html:root:not(#n) .gphone:has(>.scroll.msgv .mcomp)>.scroll.msgv{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
 html:root:not(#n) .czm .cmnav{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px))!important}
-html:root:not(#n) .gsh .gshc{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}</style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-512.png"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797508801"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+html:root:not(#n) .gsh .gshc{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}/* v579 · journal bibliothèque : pas de halo ni de pop du widget, la coche tourne puis s'affiche */
+html:root:not(#n) .jrmr.add,html:root:not(#n) .jrmr.add.on,html:root:not(#n) .jrmr.add:active{box-shadow:none!important;animation:none!important;transform:none!important;filter:none!important;outline:none}
+html:root:not(#n) .jrmr.add.on{background:var(--gcard,rgba(255,255,255,.04))!important;border-color:rgba(216,194,154,.28)!important}
+html:root:not(#n) .jrmr.add.on::before,html:root:not(#n) .jrmr.add.on::after{display:none!important}
+html:root:not(#n) .jrmr.add.on.just i{animation:jrspin .55s cubic-bezier(.3,.7,.2,1.25) both}
+html:root:not(#n) .jrmr.add.on.just i svg{animation:jrpop .55s cubic-bezier(.3,.7,.2,1.3) both}
+@keyframes jrspin{0%{transform:rotate(-200deg) scale(.7)}65%{transform:rotate(0) scale(1.12)}100%{transform:rotate(0) scale(1)}}
+@keyframes jrpop{0%,45%{opacity:0;transform:scale(.3)}75%{opacity:1;transform:scale(1.25)}100%{transform:scale(1)}}
+/* v579 · stock : colonnes alignées */
+html:root:not(#n) .stkr{display:grid!important;grid-template-columns:minmax(0,1fr) 62px 66px 44px!important;column-gap:10px!important;align-items:center}
+html:root:not(#n) .stkr .stkn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root:not(#n) .stkr .stkb{width:100%!important;margin:0!important}
+html:root:not(#n) .stkr b{text-align:right;white-space:nowrap}
+html:root:not(#n) .stkr small{text-align:right;white-space:nowrap}
+/* v579 · app web iPhone : occupe tout l'écran */
+html.lite:root:not(#n){padding:0!important}
+html.lite body::before{display:none!important}
+html.lite:root:not(#n) .wrap>.stage>.phone{position:fixed!important;inset:0!important;width:auto!important;height:auto!important}
+html.lite:root:not(#n) .gphone>.tabs{bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 22px))!important}
+html.lite:root:not(#n) .gphone>.scroll{padding-bottom:calc(86px + max(0px,env(safe-area-inset-bottom,0px) - 22px))!important}
+html.lite:root:not(#n) .czm .cmnav{bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 22px))!important}
+html.lite .gphone::before{content:"";display:block!important;position:absolute;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:linear-gradient(#0d0a0b 55%,rgba(13,10,11,0));pointer-events:none;z-index:6}</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-512.png"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797509802"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>

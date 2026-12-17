@@ -40,29 +40,49 @@ self.addEventListener('fetch', function (e) {
   var isBlob = url.pathname.indexOf('/_blob/') >= 0;
   var scopeP = new URL(self.registration.scope).pathname;
   var rel = url.pathname.indexOf(scopeP) === 0 ? url.pathname.slice(scopeP.length) : '';
+  if (/^somi\/pack-hd/.test(rel)) return;
   if (!isBlob && !FILE_DIRS.test(rel)) return;
   e.respondWith(serve(e.request, url));
 });
+
+async function full(key) {
+  var cache = await caches.open('soma-files');
+  var hit = await cache.match(key); if (hit) return hit;
+  var u = AUTH.url + '/storage/v1/object/authenticated/soma/' + key.split('/').map(encodeURIComponent).join('/');
+  var res = await fetch(u, { headers: { Authorization: 'Bearer ' + AUTH.token, apikey: AUTH.anon } });
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    /* jeton expiré : on redemande et on réessaie une fois */
+    AUTH = null; await needAuth();
+    if (AUTH) res = await fetch(u, { headers: { Authorization: 'Bearer ' + AUTH.token, apikey: AUTH.anon } });
+  }
+  if (res.ok && res.status === 200) {
+    var len = +(res.headers.get('content-length') || 0);
+    if (len < 60e6) cache.put(key, res.clone());
+  }
+  return res;
+}
+
+var TYPES = { mp4: 'video/mp4', m4a: 'audio/mp4', mp3: 'audio/mpeg', webm: 'video/webm', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', js: 'text/javascript', pdf: 'application/pdf', mov: 'video/quicktime' };
 
 async function serve(req, url) {
   await needAuth();
   if (!AUTH) return new Response('non connecté', { status: 401 });
   var key = keyFor(url);
   if (!key) return fetch(req);
+  var res = await full(key);
+  if (!res.ok) return res;
+  var type = res.headers.get('content-type') || '';
+  if (!type || type === 'application/octet-stream') { var ext = (key.split('.').pop() || '').toLowerCase(); type = TYPES[ext] || type || 'application/octet-stream'; }
   var range = req.headers.get('range');
-  var cache = await caches.open('soma-files');
-  if (!range) { var hit = await cache.match(key); if (hit) return hit; }
-  var h = { Authorization: 'Bearer ' + AUTH.token, apikey: AUTH.anon };
-  if (range) h.Range = range;
-  var res = await fetch(AUTH.url + '/storage/v1/object/authenticated/soma/' + key.split('/').map(encodeURIComponent).join('/'), { headers: h });
-  if (res.status === 400 || res.status === 401 || res.status === 403) {
-    /* jeton expiré : on redemande et on réessaie une fois */
-    AUTH = null; await needAuth();
-    if (AUTH) { h.Authorization = 'Bearer ' + AUTH.token; res = await fetch(AUTH.url + '/storage/v1/object/authenticated/soma/' + key.split('/').map(encodeURIComponent).join('/'), { headers: h }); }
+  var buf = await res.clone().arrayBuffer();
+  var n = buf.byteLength;
+  /* Safari (iPhone) lit l'audio / la vidéo par morceaux : il exige une vraie réponse 206 */
+  if (range) {
+    var m = /bytes=(\d*)-(\d*)/.exec(range);
+    var a = m && m[1] ? +m[1] : 0, b = m && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+    if (m && !m[1] && m[2]) { a = Math.max(0, n - +m[2]); b = n - 1; }
+    if (a >= n || a > b) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + n } });
+    return new Response(buf.slice(a, b + 1), { status: 206, headers: { 'Content-Type': type, 'Content-Range': 'bytes ' + a + '-' + b + '/' + n, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes' } });
   }
-  if (res.ok && !range && res.status === 200) {
-    var len = +(res.headers.get('content-length') || 0);
-    if (len < 25e6) cache.put(key, res.clone());
-  }
-  return res;
+  return new Response(buf, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(n), 'Accept-Ranges': 'bytes' } });
 }
