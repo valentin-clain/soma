@@ -6836,7 +6836,15 @@ html.lite .b3lite{display:inline-flex;filter:drop-shadow(0 10px 18px rgba(0,0,0,
 html.lite .wrap{max-width:none;margin:0;padding:0}
 html.lite .wrap>.top,html.lite .wrap>.stage>.side{display:none!important}
 html.lite .wrap>.stage{display:block;padding:0;margin:0;gap:0}
-html.lite .wrap>.stage>.phone{width:100vw;max-width:none;height:100dvh;min-height:0;border-radius:0;border:0;margin:0;box-shadow:none}</style>
+html.lite .wrap>.stage>.phone{width:100vw;max-width:none;height:100dvh;min-height:0;border-radius:0;border:0;margin:0;box-shadow:none}/* v578 · téléphone : halo SVG = zone de filtre géante, rendue en basse résolution sur iPhone (jauges floues) */
+html.lite svg [stroke],html.lite svg polyline,html.lite svg path,html.lite svg circle,html.lite svg line{filter:none!important}
+html.lite .gshgrab{display:none}/* v578 · app web iPhone : contenu sous la barre d'état, nav plus basse */
+html:root:not(#n) .gphone>.scroll{padding-top:calc(env(safe-area-inset-top,0px) + 16px)!important}
+html:root:not(#n) .gphone>.tabs{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px))!important}
+html:root:not(#n) .gphone>.scroll{padding-bottom:calc(92px + max(0px,env(safe-area-inset-bottom,0px) - 12px))!important}
+html:root:not(#n) .gphone:has(>.scroll.msgv .mcomp)>.scroll.msgv{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+html:root:not(#n) .czm .cmnav{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px))!important}
+html:root:not(#n) .gsh .gshc{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)}</style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-512.png"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>

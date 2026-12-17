@@ -483,7 +483,7 @@ function GSheet({title,eyebrow,icon,onClose,children,cls}){const[out,setOut]=use
  const close=()=>{setOut(true);setTimeout(onClose,250)};
  useEffect(()=>{const k=e=>{if(e.key==='Escape')close()};addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
  const rb=(o,d)=>o*d*.55/(d+.55*Math.abs(o));
- const pd=e=>{if(e.button>0)return;const el=cr.current;if(!el)return;const b=el.querySelector('.gshb');if(b&&b.contains(e.target)&&b.scrollTop>0)return;if(e.target.closest('input,textarea,select,[contenteditable],.wbrg,button'))return;dg.current={y0:e.clientY,h:[{y:e.clientY,t:performance.now()}],dy:0,on:false,id:e.pointerId}};
+ const pd=e=>{return;if(e.button>0)return;const el=cr.current;if(!el)return;const b=el.querySelector('.gshb');if(b&&b.contains(e.target)&&b.scrollTop>0)return;if(e.target.closest('input,textarea,select,[contenteditable],.wbrg,button'))return;dg.current={y0:e.clientY,h:[{y:e.clientY,t:performance.now()}],dy:0,on:false,id:e.pointerId}};
  const pm=e=>{const d=dg.current;if(!d)return;const el=cr.current;const dy=e.clientY-d.y0;if(!d.on){if(Math.abs(dy)<10)return;if(dy<0){dg.current=null;return}d.on=true;try{el.setPointerCapture(d.id)}catch(_){}el.style.animation='none';el.style.transition='none';el.classList.add('drag')}
   try{getSelection().removeAllRanges()}catch(_){}
   d.dy=dy;d.h.push({y:e.clientY,t:performance.now()});if(d.h.length>5)d.h.shift();el.style.transform='translateY('+(dy>0?dy:rb(dy,el.offsetHeight))+'px)'};
