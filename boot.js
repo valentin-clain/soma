@@ -330,6 +330,35 @@
     invite: async function (cid, note) { var r = await sb.rpc('soma_invite', { p_cid: cid, p_note: note || null }); if (r.error) throw r.error; return r.data; },
     revoke: async function (cid) { var r = await sb.rpc('soma_revoke', { p_cid: cid }); if (r.error) throw r.error; },
     presence: async function () { var r = await sb.rpc('soma_presence'); if (r.error) throw r.error; return r.data; },
+    call: {
+      me: function () { return ENV.uid; },
+      dir: async function () { var r = await sb.rpc('soma_call_dir'); if (r.error) throw r.error; return r.data || []; },
+      send: async function (to, id, kind, data) { var r = await sb.from('call_sig').insert({ to_uid: to, call_id: id, kind: kind, data: data || null }); if (r.error) throw r.error; },
+      recent: async function (sec) { var r = await sb.from('call_sig').select('*').eq('to_uid', ENV.uid).gte('at', new Date(Date.now() - (sec || 40) * 1000).toISOString()).order('id'); return r.data || []; },
+      listen: function (cb) {
+        var ch = sb.channel('call:' + ENV.uid + ':' + Math.random().toString(36).slice(2))
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_sig', filter: 'to_uid=eq.' + ENV.uid }, function (pl) { if (pl.new) cb(pl.new); })
+          .subscribe();
+        return function () { sb.removeChannel(ch); };
+      },
+      push: async function (to, o) { try { var r = await sb.functions.invoke('call-push', { body: Object.assign({ to: to }, o || {}) }); return r.data; } catch (e) { return null; } },
+      pushOn: async function (ask) {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !window.Notification) return 'unsupported';
+        var perm = Notification.permission;
+        if (perm === 'default' && ask) perm = await Notification.requestPermission();
+        if (perm !== 'granted') return perm;
+        var reg = await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          var k = 'BKRv01PIrv2yIIQh0sDzA7d05EwmAQKUAB_1AfL_Wh_nfCRC6cHwLGRMH_KxxE8aSpqJsgdfZmbQeyuePIBeTxE';
+          var raw = atob(k.replace(/-/g, '+').replace(/_/g, '/')); var arr = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
+        }
+        var js = sub.toJSON();
+        var r = await sb.from('push_subs').upsert({ endpoint: js.endpoint, uid: ENV.uid, sub: js, ua: navigator.userAgent.slice(0, 140), upd: new Date().toISOString() });
+        return r.error ? 'error' : 'granted';
+      }
+    },
     coList: async function () { var r = await sb.rpc('soma_co_list'); if (r.error) throw r.error; return r.data; },
     coInvite: async function (cid) { var r = await sb.rpc('soma_invite_co', { p_cid: cid }); if (r.error) throw r.error; return r.data; },
     coGrant: async function (email, cid) { var r = await sb.rpc('soma_co_grant', { p_email: email, p_cid: cid }); if (r.error) throw r.error; },

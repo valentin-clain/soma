@@ -86,3 +86,28 @@ async function serve(req, url) {
   }
   return new Response(buf, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(n), 'Accept-Ranges': 'bytes' } });
 }
+
+/* ── notifications push (appels entrants, appels manqués, chrono) ── */
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Sōma', body: e.data ? e.data.text() : '' }; }
+  var call = d.data && d.data.call;
+  var scope = self.registration.scope;
+  var o = { body: d.body || '', tag: d.tag || 'soma', renotify: true, icon: scope + 'icon-192.png', badge: scope + 'icon-192.png',
+    data: Object.assign({ url: scope + (call ? '?call=' + encodeURIComponent(call) : '') }, d.data || {}),
+    vibrate: call ? [400, 200, 400, 200, 400, 200, 400] : [120], requireInteraction: !!call };
+  if (call) o.actions = [{ action: 'open', title: 'Décrocher' }];
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    /* app déjà au premier plan : l'écran d'appel s'affiche tout seul, pas besoin de notification */
+    if (call && cs.some(function (c) { return c.visibilityState === 'visible'; })) return;
+    return self.registration.showNotification(d.title || 'Sōma', o);
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  var call = e.notification.data && e.notification.data.call;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (c.url.indexOf(self.registration.scope) === 0) { c.postMessage({ t: 'call-open', call: call }); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});

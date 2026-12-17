@@ -3418,7 +3418,7 @@ function CoachInbox({open,mob}){useCS();const[shr,setShr]=useState(false);const[
    <${Seg2} small v=${f} set=${setF} opts=${[['all','Tout'],['ath','Athlètes'],['grp','Groupes']]}/>
    <div className="ciml2">${L.map(x=>html`<button key=${x.k+x.id} className=${'cimr'+(C&&C.id===x.id&&C.k===x.k?' on':'')+(x.un?' un':'')} onClick=${()=>setCur({k:x.k,id:x.id})}>${x.k==='grp'?html`<${GrpIcon} g=${x.g} s=${38}/>`:html`<${Av} id=${x.id} name=${x.r.n} s=${38}/>`}<div><span><b>${x.n}</b><time>${x.ts?ctWhen(x.ts):''}</time></span><span><small>${x.prev||(x.k==='ath'?'Pas encore de message':'')}</small>${x.un?html`<em>${x.un}</em>`:''}</span></div></button>`)}${!L.length&&html`<p className="czmut" style=${{padding:14}}>Aucune discussion.</p>`}</div></aside>
   <div className="cimc">${!C?html`<div className="cimempty"><${CIc} n="chat" s=${28}/><b>Choisis une discussion</b><small>ou crée un groupe pour une compète, une team, un événement.</small></div>`:html`
-   <header className="cimh">${mob&&html`<button className="cimbk" onClick=${()=>{if(mob&&window.__cmBackChat&&window.__cmBackChat())return;setCur(null)}} aria-label="Retour"><${CIc} n="chevL" s=${18}/></button>`}${C.k==='grp'?html`<${GrpIcon} g=${C.g} s=${40}/>`:html`<${Av} id=${C.id} name=${C.r.n} s=${40}/>`}<div><b>${C.n}</b><small>${C.k==='grp'?C.g.mem.map(czWho).join(', ')+(C.g.open?'':' · annonces'):(C.r.phase||'Coaché')}</small></div><span style=${{flex:1}}></span>${C.k==='grp'?html`<button className="czbtn sm" onClick=${()=>setGe(C.g)}><${CIc} n="edit" s=${13}/>Groupe</button>`:html`<button className="czbtn sm" onClick=${()=>open(C.id)}><${CIc} n="user1" s=${13}/>Dossier</button>`}</header>
+   <header className="cimh">${mob&&html`<button className="cimbk" onClick=${()=>{if(mob&&window.__cmBackChat&&window.__cmBackChat())return;setCur(null)}} aria-label="Retour"><${CIc} n="chevL" s=${18}/></button>`}${C.k==='grp'?html`<${GrpIcon} g=${C.g} s=${40}/>`:html`<${Av} id=${C.id} name=${C.r.n} s=${40}/>`}<div><b>${C.n}</b><small>${C.k==='grp'?C.g.mem.map(czWho).join(', ')+(C.g.open?'':' · annonces'):(C.r.phase||'Coaché')}</small></div><span style=${{flex:1}}></span>${C.k==='grp'?html`<button className="czbtn sm" onClick=${()=>setGe(C.g)}><${CIc} n="edit" s=${13}/>Groupe</button>`:html`<${CallBtns} cid=${C.id} name=${C.n}/><button className="czbtn sm" onClick=${()=>open(C.id)}><${CIc} n="user1" s=${13}/>Dossier</button>`}</header>
    <div className="cimt" ref=${end}>${msgs.length?msgs.map((m,i)=>{const d=String(m.ts||'').slice(0,10);const sep=d!==lastDay;lastDay=d;return html`<${React.Fragment} key=${i}>${sep&&d&&html`<p className="cimday">${czDMY(d)}</p>`}<${CzBubble} m=${m} mine=${m.mine} who=${C.k==='grp'&&!m.mine?czWho(m.from):null} onZoom=${setZm} onMod=${m.mine?(p=>czMsgMod(C.k==='ath'?'coach':'grp',C.id,i,p)):null}/></${React.Fragment}>`}):html`<p className="cimempty sm">Pas encore de message.</p>`}</div>
    ${C.k==='ath'?html`<${PersoHint} cid=${C.id}/>`:''}<div className="cimcomp"><span className="cimjn"><button className=${'cimatt cimjb'+(att?' on':'')} aria-label="Joindre" title="Joindre" onClick=${()=>setAtt(!att)}><${CIc} n="plus" s=${18}/></button>${att&&html`<div className="cimjm"><div className="cimjh"><b>Joindre</b><button className="cimjx" aria-label="Fermer" onClick=${()=>setAtt(false)}><${CIc} n="x" s=${14}/></button></div><label className="cimjo"><${CIc} n="clip" s=${16}/><span><b>Photo, vidéo ou fichier</b><small>Depuis cet appareil</small></span><input type="file" multiple onChange=${e=>{setAtt(false);files(e)}}/></label><button className="cimjo" onClick=${()=>{setAtt(false);setShr(true)}}><${CIc} n="user1" s=${16}/><span><b>Élément du dossier</b><small>Bilan, semaine, mensurations, poids…</small></span></button></div>`}</span><textarea rows="1" placeholder=${busy?'Envoi…':'Écrire'+(C.k==='grp'?' au groupe':' à '+C.n.split(' ')[0])+'…'} value=${txt} onInput=${e=>{setTxt(e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'}} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}></textarea><button className="czsend" onClick=${()=>send()} aria-label="Envoyer"><${CIc} n="sendp" s=${16}/></button></div>`}</div></section>
   ${shr&&C&&html`<${CzShare} ids=${C.k==='grp'?C.g.mem:[C.id]} def=${C.k==='ath'?C.id:null} onSend=${card=>send({type:'card',card})} onClose=${()=>setShr(false)}/>`}
@@ -3433,7 +3433,7 @@ function SidePanel({id,r,open,setOpen}){useCS();const[t,setT]=useState('msg');co
  const act=id?czAthFeed(id):[];
  act.sort((a,b)=>b.ts-a.ts);
  if(!open)return html`<button className="czfab" onClick=${()=>setOpen(true)} title="Messages & activité"><${CIc} n="chat" s=${20}/>${id&&r?html`<${Av} id=${id} name=${r.n} s=${26}/>`:''}${unread>0&&html`<span>${unread}</span>`}</button>`;
- return html`<aside className="czside open"><div className="czsh">${id?html`<${Av} id=${id} name=${r.n} s=${36}/><div><b>${r.n}</b><small>${isMe?'relié à ton app athlète':'messagerie coach'}</small></div>`:html`<div><b>Activité</b><small>tous les athlètes</small></div>`}<button className="czx" onClick=${()=>setOpen(false)} aria-label="Replier"><${CIc} n="chevR"/></button></div>
+ return html`<aside className="czside open"><div className="czsh">${id?html`<${Av} id=${id} name=${r.n} s=${36}/><div><b>${r.n}</b><small>${isMe?'relié à ton app athlète':'messagerie coach'}</small></div>${!isMe&&html`<${CallBtns} cid=${id} name=${r.n} sm/>`}`:html`<div><b>Activité</b><small>tous les athlètes</small></div>`}<button className="czx" onClick=${()=>setOpen(false)} aria-label="Replier"><${CIc} n="chevR"/></button></div>
   ${id&&html`<${Seg2} small v=${t} set=${setT} opts=${[['msg','Messages'],['act','Activité']]}/>`}
   ${id&&t==='msg'?html`<div className="czthread" ref=${end}>${list.length?list.map((m,i)=>html`<div key=${i} className=${'czb '+(m.me?'them':'mine')}>${m.type==='card'&&m.card?html`<div className="czbc"><b>${m.card.t||'Élément partagé'}</b><small>${m.card.s||''}</small></div>`:m.type&&m.type!=='text'?html`<i>${m.type==='audio'?'Vocal':m.type==='image'?'Photo':m.type==='video'?'Vidéo':(m.name||'Fichier')}</i>`:m.t}<small>${m.src==='note'?'noté par toi · ':''}${(m.ts||'').slice(5,10).split('-').reverse().join('/')} ${(m.ts||'').slice(11,16)}</small></div>`):html`<p className="czempty">Pas encore de messages.</p>`}</div>
    <div className="czcomp"><textarea rows="2" placeholder=${'Écrire à '+r.n.split(' ')[0]+'…'} value=${txt} onInput=${e=>setTxt(e.target.value)} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}></textarea><button className="czsend" onClick=${send} aria-label="Envoyer"><${CIc} n="sendp" s=${16}/></button></div>`
@@ -6316,6 +6316,91 @@ function CoSelf(){useCS();const S=window.SOMA_SUPA;const E=S.env()||{};const[k,s
   <div className="cochips">${R.map(r=>html`<span key=${r.id} className="cochip">${r.full||r.n}</span>`)}</div>
   <div className="coinv"><small>Une nouvelle clé ?</small><input className="czin" placeholder="COACH-XXXX-XXXX" value=${k} onInput=${e=>setK(e.target.value)}/><button className="czbtn pri" disabled=${bz||!k.trim()} onClick=${async()=>{setBz(1);try{await S.redeem(k.trim());czToast('Fiche ajoutée');setTimeout(()=>location.reload(),600)}catch(e){czToast('Impossible : '+(e.message||e))}setBz(0)}}>Ajouter</button></div></section>
   <${IcalCfg}/>`}
+/* ═════ v627 · APPELS SŌMA (audio / vidéo) ═════
+   Signalisation : table call_sig (Supabase, temps réel) · média : WebRTC pair à pair · app fermée : notification push (call-push).
+   Seuls les liens coach ↔ athlète ↔ co-coach peuvent s'appeler (soma_call_ok côté serveur). */
+const CALL_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+let CALL_DIR=null;
+const callApi=()=>window.SOMA_SUPA&&window.SOMA_SUPA.call||null;
+async function callDir(){const A=callApi();if(!A)return[];if(CALL_DIR)return CALL_DIR;try{CALL_DIR=await A.dir()}catch(e){CALL_DIR=[]}return CALL_DIR}
+function callMyName(){try{if(SOMA_CO)return CO_NAME;if(SOMA_ATHONLY)return((ME.prenom||'')+' '+(ME.nom||'')).trim()||'Ton athlète';const me=czR(1).find(r=>r.me);return me?(me.full||me.n):'Ton coach'}catch(e){return 'Sōma'}}
+const callTs=()=>{const d=new Date();return czIso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const callDur=s=>s<60?s+' s':Math.floor(s/60)+' min'+(s%60?' '+String(s%60).padStart(2,'0'):'');
+/* journal dans le fil coach ↔ athlète (écrit par l'appelant uniquement) */
+function callLog(cid,txt){try{if(!cid)return;CZS.addMsg(cid,{me:SOMA_ATHONLY?1:0,ts:callTs(),t:txt,sys:1,call:1})}catch(e){}}
+/* sonnerie : deux notes douces, en boucle */
+function callRing(on){try{if(!on){if(window.__cring){clearInterval(window.__cring.iv);try{window.__cring.ctx.close()}catch(e){}window.__cring=null}try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}return}if(window.__cring)return;const ctx=new(window.AudioContext||window.webkitAudioContext)();
+ const beep=()=>{[0,.32].forEach((t,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=i?660:880;o.connect(g);g.connect(ctx.destination);const t0=ctx.currentTime+t;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.22,t0+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+.28);o.start(t0);o.stop(t0+.3)});try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}};
+ beep();window.__cring={ctx,iv:setInterval(beep,2200)};if(ctx.state==='suspended'){const r=()=>{try{ctx.resume()}catch(e){}};addEventListener('pointerdown',r,{once:true,capture:true});addEventListener('keydown',r,{once:true,capture:true})}}catch(e){}}
+/* API publique pour les boutons : somaCall({cid}) côté coach · somaCall({coach:1}) côté athlète */
+window.somaCall=async function(o){const A=callApi();if(!A)return czToast('Les appels marchent dans l\'app installée (pas dans l\'aperçu)');
+ const D=await callDir();let tgt=null,cid=null,name='';
+ if(o.uid){tgt=o.uid;cid=o.cid||null;name=o.name||''}
+ else if(o.coach){const r=D.find(x=>x.role==='coach')||(SOMA_ENV?{uid:SOMA_ENV.ws}:null);tgt=r&&r.uid;cid=SOMA_ATHONLY?SOMA_ENV.cid:null;try{name=czCoachP().nom}catch(e){name='Ton coach'}}
+ else if(o.cid){const r=D.find(x=>x.cid===o.cid&&(x.role==='athlete'||x.role==='cocoach'));tgt=r&&r.uid;cid=r&&r.role==='athlete'?o.cid:null;name=o.name||''}
+ if(!tgt)return czToast((name||'Cet athlète')+' n\'a pas encore de compte Sōma : appel impossible pour l\'instant');
+ dispatchEvent(new CustomEvent('soma-call',{detail:{to:tgt,cid,name,video:!!o.video}}))};
+function CallBtns({cid,name,sm}){if(!window.SOMA_SUPA)return null;return html`<span className=${'callbtns'+(sm?' sm':'')}><button className="czbtn sm" title=${'Appeler '+(name||'')} onClick=${()=>window.somaCall({cid,name})}><${CIc} n="phone" s=${13}/>Appeler</button><button className="czbtn sm" title="Appel vidéo" aria-label="Appel vidéo" onClick=${()=>window.somaCall({cid,name,video:1})}><${CIc} n="video" s=${13}/></button></span>`}
+function CallLayer(){const A=callApi();const[S,setS]=useState(null);const R=useRef({});const vL=useRef(),vR=useRef(),aR=useRef();const[sec,setSec]=useState(0);const[mute,setMute]=useState(false);const[cam,setCam]=useState(true);const[ask,setAsk]=useState(false);
+ const st=()=>R.current;const upd=p=>{st().s={...(st().s||{}),...p};setS(st().s)};
+ const send=(kind,data)=>{const s=st().s;if(!s)return;A.send(s.peer,s.id,kind,data||null).catch(()=>{})};
+ const cleanup=()=>{callRing(false);const x=st();clearInterval(x.ringIv);clearTimeout(x.tmo);clearInterval(x.clk);try{x.pc&&x.pc.close()}catch(e){}(x.loc?x.loc.getTracks():[]).forEach(t=>t.stop());R.current={};setS(null);setSec(0);setMute(false);setCam(true)};
+ const finish=(why)=>{const x=st();const s=x.s;if(!s)return;if(s.out&&s.cid){const d=x.t0?Math.round((Date.now()-x.t0)/1000):0;callLog(s.cid,why==='missed'?'📞 Appel manqué':why==='declined'?'📞 Appel refusé':why==='busy'?'📞 Déjà en ligne':(s.video?'🎥 Appel vidéo':'📞 Appel')+(d?' · '+callDur(d):''))}
+  if(why==='missed'&&s.out)A.push(s.peer,{title:'Appel manqué',body:callMyName()+' a essayé de t\'appeler',tag:'missed-'+s.id,data:{missed:s.id}});cleanup()};
+ const media=async video=>{const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:video?{facingMode:'user',width:{ideal:1280},height:{ideal:720}}:false});st().loc=m;if(vL.current)vL.current.srcObject=m;return m};
+ const mkPC=()=>{const x=st();const pc=new RTCPeerConnection({iceServers:CALL_ICE});x.pc=x.pc||pc;x.pend=x.pend||[];
+  pc.onicecandidate=e=>{if(e.candidate)send('ice',e.candidate.toJSON())};
+  pc.ontrack=e=>{const ms=e.streams[0];if(vR.current&&ms)vR.current.srcObject=ms;if(aR.current&&ms)aR.current.srcObject=ms};
+  pc.onconnectionstatechange=()=>{const c=pc.connectionState;if(c==='connected'){if(!st().t0){st().t0=Date.now();st().clk=setInterval(()=>setSec(Math.round((Date.now()-st().t0)/1000)),1000)}upd({phase:'live'})}else if(c==='failed'){czToast('Connexion impossible : réseau trop restrictif');send('bye');finish('fail')}else if(c==='disconnected')upd({phase:'reco'})};
+  (st().loc?st().loc.getTracks():[]).forEach(t=>pc.addTrack(t,st().loc));x.pc=pc;return pc};
+ const flushIce=async()=>{const x=st();const L=x.pend||[];x.pend=[];for(const c of L){try{await x.pc.addIceCandidate(c)}catch(e){}}};
+ /* appel sortant */
+ const start=async d=>{if(st().s)return czToast('Un appel est déjà en cours');const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  R.current={s:{id,peer:d.to,cid:d.cid,name:d.name||'',video:d.video,out:1,phase:'ring'}};setS(R.current.s);
+  try{await media(d.video)}catch(e){czToast('Micro'+(d.video?' / caméra':'')+' refusé : autorise-le dans les réglages du navigateur');cleanup();return}
+  const me=callMyName();const ring=()=>send('ring',{name:me,video:!!d.video});ring();st().ringIv=setInterval(ring,3000);
+  A.push(d.to,{title:(d.video?'Appel vidéo':'Appel')+' · '+me,body:'Touche pour décrocher',tag:'call-'+id,data:{call:id}});
+  st().tmo=setTimeout(()=>{if(st().s&&st().s.phase==='ring'){send('bye',{why:'missed'});finish('missed')}},40000)};
+ /* signaux reçus */
+ const onSig=async r=>{const x=st();const s=x.s;const d=r.data||{};
+  if(r.kind==='ring'){if(s&&s.id===r.call_id)return;if(s){A.send(r.from_uid,r.call_id,'busy',null).catch(()=>{});return}
+   if(Date.now()-new Date(r.at).getTime()>45000)return;R.current={s:{id:r.call_id,peer:r.from_uid,name:d.name||'Appel',video:!!d.video,out:0,phase:'incoming'},seen:Date.now()};setS(R.current.s);callRing(true);
+   R.current.tmo=setTimeout(function chk(){if(st().s&&st().s.phase==='incoming'){if(Date.now()-(st().seen||0)>9000){cleanup();return}st().tmo=setTimeout(chk,3000)}},3000);
+   if(document.hidden){try{navigator.serviceWorker.ready.then(g=>g.showNotification((d.video?'Appel vidéo':'Appel')+' · '+(d.name||''),{body:'Touche pour décrocher',tag:'call-'+r.call_id,requireInteraction:true,data:{call:r.call_id}}))}catch(e){}}return}
+  if(!s||s.id!==r.call_id){return}
+  if(r.kind==='ring'){x.seen=Date.now();return}
+  if(r.kind==='accept'&&s.out){clearInterval(x.ringIv);clearTimeout(x.tmo);upd({phase:'conn'});const pc=mkPC();const of=await pc.createOffer();await pc.setLocalDescription(of);send('offer',{sdp:of.sdp,type:of.type});return}
+  if(r.kind==='offer'&&!s.out){const pc=x.pc||mkPC();await pc.setRemoteDescription(d);await flushIce();const an=await pc.createAnswer();await pc.setLocalDescription(an);send('answer',{sdp:an.sdp,type:an.type});return}
+  if(r.kind==='answer'&&s.out&&x.pc){await x.pc.setRemoteDescription(d);await flushIce();return}
+  if(r.kind==='ice'){if(x.pc&&x.pc.remoteDescription){try{await x.pc.addIceCandidate(d)}catch(e){}}else(x.pend=x.pend||[]).push(d);return}
+  if(r.kind==='decline'){czToast((s.name||'')+' ne peut pas répondre');finish('declined');return}
+  if(r.kind==='busy'){czToast((s.name||'')+' est déjà en ligne');finish('busy');return}
+  if(r.kind==='bye'){finish(d&&d.why==='missed'?'missed':'end');return}};
+ const accept=async()=>{callRing(false);clearTimeout(st().tmo);const s=st().s;try{await media(s.video)}catch(e){try{await media(false);upd({video:false})}catch(e2){czToast('Micro refusé');send('decline');cleanup();return}}upd({phase:'conn'});mkPC();send('accept')};
+ const decline=()=>{send('decline');cleanup()};
+ const hang=()=>{const s=st().s;if(!s)return;send('bye',{why:s.phase==='ring'?'missed':'end'});finish(s.phase==='ring'?'missed':'end')};
+ useEffect(()=>{if(!A)return;const off=A.listen(r=>{onSig(r).catch(e=>console.warn('call',e))});
+  /* ouvert depuis une notification : on rattrape la sonnerie en cours */
+  A.recent(20).then(L=>{const last=L.filter(r=>r.kind==='ring').at(-1);if(last&&!L.some(r=>r.call_id===last.call_id&&(r.kind==='bye')))onSig(last)}).catch(()=>{});
+  const h=e=>start(e.detail);addEventListener('soma-call',h);
+  const sw=e=>{if(e.data&&e.data.t==='call-open')A.recent(20).then(L=>{const l=L.filter(r=>r.kind==='ring').at(-1);if(l)onSig(l)})};try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',sw)}catch(e){}
+  /* notifications : déjà autorisées → abonnement silencieux ; sinon on propose une fois */
+  A.pushOn(false).then(p=>{if(p==='default'&&!store.get('call-ask-off',false))setTimeout(()=>setAsk(true),4000)}).catch(()=>{});
+  const bye=()=>{if(st().s)try{send('bye',{why:'end'})}catch(e){}};addEventListener('pagehide',bye);
+  return()=>{off();removeEventListener('soma-call',h);removeEventListener('pagehide',bye);try{navigator.serviceWorker.removeEventListener('message',sw)}catch(e){}}},[]);
+ useEffect(()=>{if(S&&vL.current&&st().loc)vL.current.srcObject=st().loc},[S&&S.phase]);
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const askBox=ask&&!S&&html`<div className="callask"><span className="callaskic"><${CIc} n="phone" s=${18}/></span><div><b>Recevoir les appels</b><small>${ios&&!standalone?'Sur iPhone : Partager › « Sur l\'écran d\'accueil », puis ouvre Sōma depuis l\'icône pour être prévenu.':'Autorise les notifications pour être prévenu même quand Sōma est fermée.'}</small></div>${!(ios&&!standalone)&&html`<button className="czbtn sm pri" onClick=${async()=>{const r=await A.pushOn(true);setAsk(false);czToast(r==='granted'?'Appels activés sur cet appareil':'Notifications refusées : réactive-les dans les réglages du navigateur')}}>Activer</button>`}<button className="callaskx" aria-label="Plus tard" onClick=${()=>{store.set('call-ask-off',true);setAsk(false)}}><${CIc} n="x" s=${14}/></button></div>`;
+ if(!S)return askBox||null;
+ const live=S.phase==='live'||S.phase==='reco';const vid=S.video;const ini=String(S.name||'?').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+ const tgl=(k)=>{const L=st().loc;if(!L)return;if(k==='mic'){L.getAudioTracks().forEach(t=>t.enabled=mute);setMute(!mute)}else{L.getVideoTracks().forEach(t=>t.enabled=!cam);setCam(!cam)}};
+ return html`<div className=${'callov'+(vid?' vid':'')+(live?' live':'')}>
+  ${vid&&html`<video ref=${vR} className="callrv" autoplay playsinline></video>`}<audio ref=${aR} autoplay></audio>
+  <div className="callhd"><span className="callav">${ini}</span><b>${S.name||'Appel'}</b><small>${S.phase==='incoming'?(vid?'Appel vidéo entrant…':'Appel entrant…'):S.phase==='ring'?'Ça sonne…':S.phase==='conn'?'Connexion…':S.phase==='reco'?'Reconnexion…':callDur(sec)}</small></div>
+  ${vid&&S.phase!=='incoming'&&html`<video ref=${vL} className="calllv" autoplay muted playsinline></video>`}
+  <div className="callbar">${S.phase==='incoming'?html`<button className="callb no" onClick=${decline} aria-label="Refuser"><${CIc} n="phone" s=${24}/></button><button className="callb ok" onClick=${accept} aria-label="Décrocher"><${CIc} n=${vid?'video':'phone'} s=${24}/></button>`:html`<button className=${'callb sm'+(mute?' on':'')} onClick=${()=>tgl('mic')} aria-label=${mute?'Réactiver le micro':'Couper le micro'}><${CIc} n="mic" s=${20}/></button>${vid&&html`<button className=${'callb sm'+(!cam?' on':'')} onClick=${()=>tgl('cam')} aria-label="Caméra"><${CIc} n="video" s=${20}/></button>`}<button className="callb no" onClick=${hang} aria-label="Raccrocher"><${CIc} n="phone" s=${24}/></button>`}</div></div>`}
+setTimeout(()=>{try{if(!window.SOMA_SUPA||!window.SOMA_SUPA.call||document.getElementById('soma-call'))return;const d=document.createElement('div');d.id='soma-call';document.body.appendChild(d);ReactDOM.createRoot(d).render(html`<${CallLayer}/>`)}catch(e){console.warn('call layer',e)}},1200);
+
 function czEvAnchor(c,y,p,it,s,pd,_dep){_dep=_dep||0;if(_dep>12||!pd)return pd;const n=czNum(s.n)||1;let best=null;
  czCycles(c).forEach(y2=>y2.phases.forEach(p2=>{if(p2===p)return;const d2=p2.deb||y2.deb,e2=p2.fin||y2.fin;if(!d2||!e2||e2>=pd||d2>=pd)return;const gap=Math.round((czD(pd)-czD(e2))/864e5);if(gap<1||gap>Math.max(n,(czNum((czSchOf(it)||{}).n)||1))+1)return;
   p2.items.forEach((it2,k2)=>{if(!it2.m||String(it2.m).trim().toLowerCase()!==String(it.m).trim().toLowerCase())return;const s2=czSchOf(it2);if(!s2||s2.t!=='ev')return;if(!best||e2>best.e)best={y:y2,p:p2,it:it2,s:s2,d:d2,e:e2,ik:y2.id+'.'+p2.id+'.'+k2}})}));
