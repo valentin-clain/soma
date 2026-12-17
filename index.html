@@ -6822,12 +6822,12 @@ html:root:not(#n) .wrap>.stage{display:block!important;padding:0!important;margi
 html:root:not(#n) .wrap>.stage>.phone{width:100vw!important;max-width:none!important;height:100dvh!important;min-height:0!important;border-radius:0!important;border:0!important;margin:0!important;box-shadow:none!important}}html:root:not(#n) .gphone>.tabs{position:absolute!important;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0 14px!important;z-index:5}
 html:root:not(#n) .gphone>.scroll{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}@keyframes tabin2{from{opacity:0;transform:translate3d(var(--tx2,0),0,0)}to{opacity:1;transform:none}}
 .tabv{animation:.26s cubic-bezier(.2,.8,.2,1) both tabin2!important;--tx2:0px}.tabv.r{--tx2:14px}.tabv.l{--tx2:-14px}
-@media (prefers-reduced-motion:reduce){.tabv{animation:none!important}}html:root:not(#n) .gphone:has(>.scroll.msgv)>.tabs{display:none!important}
-html:root:not(#n) .gphone>.scroll.msgv{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+@media (prefers-reduced-motion:reduce){.tabv{animation:none!important}}html:root:not(#n) .gphone:has(>.scroll.msgv .mcomp)>.tabs{display:none!important}
+html:root:not(#n) .gphone>.scroll.msgv:has(.mcomp){padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
 html:root:not(#n) .gphone>.scroll.msgv>.tabv{flex:1 0 auto;min-height:100%;display:flex;flex-direction:column}
 html:root:not(#n) .gphone>.scroll.msgv>.tabv>.gwrap{flex:1 0 auto;display:flex;flex-direction:column}
-html:root:not(#n) .gphone>.scroll.msgv .mcomp{margin-top:auto;bottom:0}html:root:not(#n) .czm:has(.cmscr.msgv) .cmnav{display:none!important}
-html:root:not(#n) .czm .cmscr.msgv{padding-bottom:env(safe-area-inset-bottom,0px)!important;bottom:0!important}
+html:root:not(#n) .gphone>.scroll.msgv .mcomp{margin-top:auto;bottom:0}html:root:not(#n) .czm:has(.cmscr.msgv .cimcomp) .cmnav{display:none!important}
+html:root:not(#n) .czm .cmscr.msgv:has(.cimcomp){padding-bottom:env(safe-area-inset-bottom,0px)!important;bottom:0!important}
 html:root:not(#n) .czm .cmscr.msgv .czpage.cim,html:root:not(#n) .czm .cmscr.msgv .cimw{height:100%!important;min-height:100%!important}</style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon-512.png"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
