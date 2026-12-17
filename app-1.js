@@ -468,7 +468,7 @@ const hm=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
 
 /* ───────── LIQUID GLASS · fenêtre de détail (fond flouté, on reste sur la page) ───────── */
 /* v222 · transitions entre écrans : fondu + léger zoom depuis le point touché (Apple §7) */
-function somaVT(f){try{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.startViewTransition(()=>{ReactDOM.flushSync(f)});return}}catch(e){}f()}
+function somaVT(f){f()}/* v573 : une seule animation par changement de page (la capture plein écran se superposait à l'entrée de page → saut) */
 try{if(!window.__somaVTL){window.__somaVTL=1;document.addEventListener('pointerdown',e=>{const r=document.documentElement.style;r.setProperty('--vtx',e.clientX+'px');r.setProperty('--vty',e.clientY+'px')},true)}}catch(e){}
 const somaHap=(ms=12)=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 try{if(!window.__somaHapL){window.__somaHapL=1;document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('.gmc,.aicgo,.abgo');if(t)somaHap(10)},true)}}catch(e){}
