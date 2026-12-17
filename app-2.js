@@ -1401,7 +1401,7 @@ function AthleteIn({asId,setAsId}){
    <nav className="adknav">${T.map(([k,l,ic])=>html`<button key=${k} aria-current=${tab===k?'page':undefined} onClick=${()=>tapTab(k)}>${ic}<span>${l}</span>${(k==='moi'&&athBNUnread().length)||(k==='proto'&&AC&&czChemDue(AC))?html`<i className="tbdot"></i>`:''}</button>`)}</nav>
    <span className="adksp"></span>
    ${!SOMA_ATHONLY&&html`<details className="adkps"><summary>Voir en tant que…</summary><${ProfSwitch} v=${asId} set=${setAsId}/></details>`}
-   <button className="adkvw" onClick=${()=>setAvw('phone')}>Vue téléphone</button>${!SOMA_ATHONLY&&html`<button className="adkvw" onClick=${()=>store.set('role','coach')}>Espace coach</button>`}
+   <button className="adkvw" title="Vue téléphone" onClick=${()=>setAvw('phone')}><${Ic} n="phone" s=${16}/><span>Vue téléphone</span></button>${!SOMA_ATHONLY&&html`<button className="adkvw co" title="Espace coach" onClick=${()=>store.set('role','coach')}><${Ic} n="users" s=${16}/><span>Espace coach</span></button>`}
   </aside>
   <div className=${"phone gphone adkm"+(ent?' entering':'')+(tab==='msg'?' wide':'')}><${MountainBg}/><div className=${"scroll"+(tab==="msg"?" msgv":"")} ref=${sc} onScroll=${onSc}>
    <div className=${'tabv '+(rn&&prev.current===tab?'l':dir)} key=${tab+'|'+rn}>${TABC}</div></div><nav className="tabs adkhide" ref=${navR}></nav></div>
