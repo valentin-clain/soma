@@ -877,7 +877,7 @@ function SeanceRecap({si0,onBack}){const[wk,setWk]=useState(false);const[si,setS
  </div>`}
 
 /* v546 · détail du chargement : barre ou machine à disques → disques par côté + schéma */
-const PL_SET=[25,20,15,10,5,2.5,1.25,1,.75,.5,.25];
+const PL_SET=[20,15,10,5,2.5,1.25,1,.75,.5,.25]/* v588 : pas de disque de 25 kg dans les salles, 20 kg maximum */;
 const PL_COL={25:'#E5484D',20:'#3E7BFA',15:'#F5C542',10:'#3DBE6B',5:'#EDEDED',2.5:'#D64550',1.25:'#B8B8B8',1:'#8E8E93',.75:'#6E6E73',.5:'#C9A227',.25:'#A0A0A5'};
 const PL_H={25:118,20:118,15:104,10:88,5:64,2.5:52,1.25:42,1:38,.75:34,.5:30,.25:26},PL_W={25:15,20:13,15:12,10:10,5:8,2.5:7,1.25:6,1:6,.75:5,.5:5,.25:4};
 function plSplit(x){const out=[];let r=Math.round(x*100)/100;for(const p of PL_SET){while(r>=p-1e-6){out.push(p);r=Math.round((r-p)*100)/100}}return{pl:out,rest:r}}
