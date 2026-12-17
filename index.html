@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797512502"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797512829"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -6927,8 +6927,27 @@ html:root:not(#n) .sfmus button.on span{color:#fff;font-weight:800}/* v590 · me
 .sfbi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--gtrack);font:600 12.5px var(--fb)}
 .sfbi span{min-width:0;display:flex;flex-direction:column;gap:2px}.sfbi span i{font-style:normal;color:var(--gm);font-weight:500}
 .sfbi em{font-style:normal;color:#D8C29A;font-size:12px;text-align:right}
-.sfbi button{border:0;background:none;color:var(--gm);cursor:pointer;font-size:13px;padding:4px}</style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797512502"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+.sfbi button{border:0;background:none;color:var(--gm);cursor:pointer;font-size:13px;padding:4px}/* v591 · ressentis : seule la lumière du rond s'allume + le texte, aucun cadre (bat la règle générique button.on) */
+html:root:not(#n):not(#m) .sdfeel button,html:root:not(#n):not(#m) .sdfeel button.on,html:root:not(#n):not(#m) .sfmus button,html:root:not(#n):not(#m) .sfmus button.on{border:0!important;background:none!important;background-image:none!important;box-shadow:none!important;outline:none!important}
+html:root:not(#n):not(#m) .sdfeel button.on i{box-shadow:0 0 18px 2px color-mix(in srgb,var(--c) 65%,transparent),inset 0 1px 0 #fff!important}
+html:root:not(#n):not(#m) .sdfeel button.on span{color:#fff;font-weight:800}
+html:root:not(#n):not(#m) .sfmus button.on i{box-shadow:0 0 16px 2px rgba(255,154,31,.55),inset 0 0 0 2px #fff!important}/* v591 · repas mangé : la coche redevient verte */
+html:root:not(#n):not(#m) .mcheck.on{background:linear-gradient(135deg,#2BEA8A,#1FCB6B)!important;border-color:#1FCB6B!important;color:#fff!important;box-shadow:0 0 14px #2BEA8A66!important}
+/* journal bibliothèque : bat aussi la règle générique */
+html:root:not(#n):not(#m) .jrmr.add.on{box-shadow:none!important;background:var(--gcard,rgba(255,255,255,.04))!important;background-image:none!important;border-color:rgba(216,194,154,.28)!important}
+/* lignes de séries : place gagnée */
+html:root:not(#n):not(#m) .sline p .dlt{font-size:8.5px!important;margin:0 2px 0 1px!important}
+html:root:not(#n):not(#m) .sline p small{font-size:9.5px!important;margin:0 2px 0 1px!important}
+html:root:not(#n):not(#m) .sline p small.sa{margin:0 3px!important}
+html:root:not(#n):not(#m) .sline .sxtra{font-size:10px!important}
+html:root:not(#n):not(#m) .sline .sxtra i{padding:1px 3px 1px 6px!important;gap:3px!important;font-size:10px!important}
+html:root:not(#n):not(#m) .sline .sxtra i svg{width:10px;height:10px}
+html:root:not(#n):not(#m) .sline .rplay{width:16px!important;height:16px!important;margin-left:3px!important}
+html:root:not(#n):not(#m) .sline .rplay svg{width:7px;height:7px}/* v591 · mode guidé : en-tête collé tout en haut (sous la barre d'état), rien ne passe derrière */
+html:root:not(#n) .gphone .ghead{top:calc(-1 * (env(safe-area-inset-top,0px) + 16px))!important;margin-top:calc(-1 * (env(safe-area-inset-top,0px) + 16px))!important;padding-top:calc(env(safe-area-inset-top,0px) + 12px)!important;background:linear-gradient(var(--sky1,#0d0a0b) 88%,rgba(13,10,11,0))!important;z-index:7}
+/* icône ressenti de série cochée : pas de pastille carrée */
+html:root:not(#n):not(#m) .sline .sflag.on{background:none!important;box-shadow:none!important;border:0!important;color:#FF5A6E!important}</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797512829"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>
