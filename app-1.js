@@ -133,6 +133,13 @@ const nf=v=>v==null?'—':Number(v).toLocaleString('fr-FR',{maximumFractionDigit
 const D=s=>new Date(s+'T00:00:00');
 const dmy=s=>{const d=typeof s==='string'?D(s):s;return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
 const aSet=k=>{try{return({...athSet0(typeof ATHP!=='undefined'?ATHP:null),...(store.get('settings',{})||{})})[k]}catch(e){return null}};
+/* chrono qui survit à la mise en veille / fermeture de l'app : on stocke l'heure de fin, pas un décompte */
+function ptRead(k){const r=store.get(k,null);if(!r||!r.end)return null;if(r.end<Date.now()-10*60000){store.set(k,null);return null}return{...r,left:Math.max(0,Math.ceil((r.end-Date.now())/1000))}}
+function usePTimer(k){const[,tick]=useState(0);const val=ptRead(k);
+ const set=v=>{const cur=ptRead(k);const n=typeof v==='function'?v(cur):v;if(!n)store.set(k,null);else{const{left,...o}=n;store.set(k,{...o,end:Date.now()+Math.max(0,+left||0)*1000})}tick(x=>x+1)};
+ useEffect(()=>{if(!val)return;const iv=setInterval(()=>tick(x=>x+1),500);const re=()=>tick(x=>x+1);document.addEventListener('visibilitychange',re);addEventListener('focus',re);return()=>{clearInterval(iv);document.removeEventListener('visibilitychange',re);removeEventListener('focus',re)}},[!!val,k]);
+ useEffect(()=>{if(val&&val.left<=0&&!val.done){restEnd();set(x=>x&&{...x,done:1})}});
+ return[val,set]}
 function restEnd(){try{if(aSet('restVib')&&navigator.vibrate)navigator.vibrate([180,90,180])}catch(e){}try{if(aSet('restSon')){const A=new(window.AudioContext||window.webkitAudioContext)();[0,.22].forEach(t=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=880;o.connect(g);g.connect(A.destination);g.gain.setValueAtTime(.0001,A.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,A.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+t+.18);o.start(A.currentTime+t);o.stop(A.currentTime+t+.2)})}}catch(e){}}
 let ATHP=null;const STORE_G=/^(cz-|cm-|role$|theme$|ath-as$|ath-view$|lastError$|coach)/;const skey=k=>'soma.'+(ATHP&&ATHP!=='valentin-clain'&&!STORE_G.test(k)?'p.'+ATHP+'.':'')+k;
 const store={get(k,d){try{const v=localStorage.getItem(skey(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(skey(k),JSON.stringify(v))}catch(e){}try{window.dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(e){}}};
@@ -912,7 +919,7 @@ function FicheSeance({demo,onStart,onBack,onRecap}){useCS();
  const[pb,setPb]=useState(null);const PL=((CZS.ov(ATHP||'valentin-clain','perf')||{})[czIso(czMon())+'|'+si])||null;const[reports,setReports]=usePersist('reports',[]);const[sok,setSok]=usePersistDay('setok',{});
  /* format court (15/b · kg/b) seulement si la ligne déborde */
  useEffect(()=>{const fit=()=>document.querySelectorAll('.sline').forEach(l=>{l.classList.remove('cmp');const p=l.querySelector('p');if(p&&p.scrollWidth>p.clientWidth+1)l.classList.add('cmp')});fit();addEventListener('resize',fit);return()=>removeEventListener('resize',fit)});
- const[tm,setTm]=useState(null);useEffect(()=>{if(!tm)return;if(tm.left<=0){if(!tm.done){restEnd();setTm(x=>x&&{...x,done:1})}return}const t=setTimeout(()=>setTm(x=>x&&{...x,left:x.left-1}),1000);return()=>clearTimeout(t)},[tm]);
+ const[tm,setTm]=usePTimer('chrono-tm');
  const kc=kcalSeance(min,58,s.int),kcp=kcalSeance(PREV22.min[si],58,PREV22.int[si]);
  const send=r=>{const ei=+String(r.key||'').split('-')[1];const ex=((s.ex[ei])||{}).n;if(r.set!=null&&(r.rpe!=null||r.rir!=null||r.mus))athPerfSet(si,ei,r.set,(z,P)=>({...P,...(z||{}),rpe:r.rpe??null,rir:r.rir??null,mus:r.mus??null,musN:r.musN||''}));setReports([{...r,ts:Date.now(),d:czIso(new Date()),sess:sessNom(s),ex},...reports]);setPb(null)};
  return html`<div className="gwrap" style=${{gap:12}}>
@@ -989,9 +996,9 @@ function GuidedSeance({demo,onExit}){
  const EXS=useMemo(()=>s.ex.filter(e=>e&&Array.isArray(e.sets)&&e.sets.length).map(e=>{let pf='e';const sets=e.sets.map(x=>{const p=parseSet(x,pf);pf=p.pfx;return p});return{...e,sets,pv:PREVSETS['Séance '+(si+1)+'|'+e.n.trim()]}}),[si]);
  const total=EXS.reduce((a,e)=>a+e.sets.length,0);
  const[step,setStep]=usePersist('g-step'+si,'pre');const[cur0,setCur]=usePersist('g-cur'+si,{e:0,s:0});const[log0,setLog]=usePersist('g-log'+si,{});const cur=(cur0&&EXS[cur0.e]&&EXS[cur0.e].sets[cur0.s])?cur0:{e:0,s:0};const log=useMemo(()=>{const o={};for(const k in (log0||{})){const[e,ss]=k.split('-').map(Number);if(EXS[e]&&EXS[e].sets[ss])o[k]=log0[k]}return o},[log0,EXS]);
- const[rest,setRest]=useState(null);const[pb,setPb]=useState(null);const[fz,setFz]=useState(null);const[reports,setReports]=usePersist('reports',[]);const[mode,setMode]=usePersist('g-mode','Série par série');
- const[rir,setRir]=useState(null);const[rpe,setRpe]=useState(null);const[mus,setMus]=useState(null);const[parts,setParts]=useState(null);const[tm,setTm]=useState(null);useEffect(()=>{if(!tm)return;if(tm.left<=0){if(!tm.done){restEnd();setTm(x=>x&&{...x,done:1})}return}const t=setTimeout(()=>setTm(x=>x&&{...x,left:x.left-1}),1000);return()=>clearTimeout(t)},[tm]);const t0=useRef(Date.now());
- useEffect(()=>{if(!rest)return;if(rest.left<=0){if(!rest.done){restEnd();setRest(r=>r&&{...r,done:1})}return}const t=setTimeout(()=>setRest(r=>r&&{...r,left:r.left-1}),1000);return()=>clearTimeout(t)},[rest]);
+ const[rest,setRest]=usePTimer('chrono-rest'+si);const[pb,setPb]=useState(null);const[fz,setFz]=useState(null);const[reports,setReports]=usePersist('reports',[]);const[mode,setMode]=usePersist('g-mode','Série par série');
+ const[rir,setRir]=useState(null);const[rpe,setRpe]=useState(null);const[mus,setMus]=useState(null);const[parts,setParts]=useState(null);const[tm,setTm]=usePTimer('chrono-tm');const t0=useRef(store.get('g-t0'+si,Date.now()));
+
  const GG=useMemo(()=>grpInfo(EXS),[si]);const ex=EXS[cur.e];const p=ex&&ex.sets[cur.s];
  const[reps,setReps]=useState(0);const[kg,setKg]=useState(0);
  useEffect(()=>{if(p){const l=log[cur.e+'-'+cur.s];setReps(l?l.r:parseInt(p.reps));setKg(l?l.k:numKg(p.kgTxt));setRir(l?l.rir:null);setRpe(l?l.rpe??null:null);setMus(l?l.mus??null:null);setParts(null)}},[cur.e,cur.s,step]);
@@ -1026,7 +1033,7 @@ function GuidedSeance({demo,onExit}){
     <p className="sl" style=${{marginTop:4}}>${EXS.length} exercices · ${total} séries · ${s.dur.slice(0,4).replace(':',' h ')} min estimées</p></div>
    <${PeriCard} kind="pre" id=${si}/>
    <div className="seg" style=${{alignSelf:'center'}}>${['Série par série','Exo par exo'].map(m=>html`<button key=${m} aria-pressed=${mode===m} onClick=${()=>setMode(m)}>${m}</button>`)}</div>
-   <button className="btn pri gbig" onClick=${()=>{t0.current=Date.now();setStep('go')}}>Commencer la séance</button>`}
+   <button className="btn pri gbig" onClick=${()=>{t0.current=Date.now();store.set('g-t0'+si,t0.current);setStep('go')}}>Commencer la séance</button>`}
 
   ${step==='go'&&rest&&html`<div className="glass grest">
     <${RestRing} total=${rest.total} left=${Math.max(0,rest.left)}/>
