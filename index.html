@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797519824"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797520299"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -7005,8 +7005,31 @@ html:root:not(#n) .wrap>.top,html:root:not(#n) .wrap>.stage>.side{display:none!i
 html:root:not(#n) .wrap>.stage{display:flex!important;justify-content:center}/* v605 · bilan : barre Mensurations / poses qui ne déborde plus */
 html:root:not(#n) .bcnav{flex-wrap:wrap!important;row-gap:6px;max-width:100%;min-width:0}
 html:root:not(#n) .bcnav .pbc{white-space:nowrap;flex:0 0 auto}
-html:root:not(#n) .bcnav>span[style]{min-width:0}</style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797519824"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+html:root:not(#n) .bcnav>span[style]{min-width:0}/* v607 · repas : signaler un problème */
+html:root:not(#m) .mmiss{display:flex;align-items:center;gap:5px;margin:3px 0 0;font-size:11px;font-weight:600;color:#E8A34A}
+html:root:not(#m) .mpbtns{display:flex;gap:8px;margin-top:12px}html:root:not(#m) .mpbtns .gbtn{flex:1;margin:0}
+html:root:not(#m) .gbtn.mpb{background:rgba(255,255,255,.05)!important;color:var(--txt,#F3E9D6)!important;box-shadow:none!important}
+html:root:not(#m) .mshl .mpx b s{opacity:.45;margin-right:4px}html:root:not(#m) .mshl .mpx b{color:#E8A34A}
+html:root:not(#m) .mpsum{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(232,163,74,.09);color:#E8A34A}
+html:root:not(#m) .mpsum div{flex:1;min-width:0}html:root:not(#m) .mpsum b{display:block;font-size:13px}html:root:not(#m) .mpsum small{display:block;font-size:11px;opacity:.85;color:var(--mut,#b9ad97)}
+html:root:not(#m) .mpseg{display:flex;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);gap:3px}
+html:root:not(#m) .mpseg button{flex:1;padding:9px 6px;border:0;border-radius:9px;background:none;color:var(--mut,#b9ad97);font:600 12.5px inherit;font-family:inherit;box-shadow:none!important}
+html:root:not(#m) .mpseg button.on{background:rgba(232,163,74,.16);color:#F3E9D6}
+html:root:not(#m) .mpsub{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+html:root:not(#m) .mpq{margin:14px 0 6px;font-size:12px;color:var(--mut,#b9ad97)}
+html:root:not(#m) .msxl{display:flex;flex-direction:column;gap:4px}
+html:root:not(#m) .msxr{border-radius:12px;background:rgba(255,255,255,.03);padding:2px 4px}html:root:not(#m) .msxr.on{background:rgba(232,163,74,.08)}
+html:root:not(#m) .msxn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 6px;border:0;background:none;color:inherit;text-align:left;font:inherit;box-shadow:none!important}
+html:root:not(#m) .msxn small{display:block;font-size:10.5px;color:var(--mut,#b9ad97)}
+html:root:not(#m) .msxc{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#1a1208}
+html:root:not(#m) .msxr.on .msxc{background:#E8A34A}
+html:root:not(#m) .msxs{display:flex;align-items:center;gap:6px;padding:0 6px 8px 36px}
+html:root:not(#m) .msxs button{width:30px;height:28px;border:0;border-radius:8px;background:rgba(255,255,255,.07);color:inherit;font:700 15px inherit;box-shadow:none!important}
+html:root:not(#m) .msxs b{min-width:64px;text-align:center;font-size:13px}html:root:not(#m) .msxs .msxa{width:auto;padding:0 10px;font-size:11px;margin-left:auto}
+html:root:not(#m) .mptot{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+html:root:not(#m) .mptot span{font-size:12px;color:var(--mut,#b9ad97)}html:root:not(#m) .mptot b{font-size:16px;color:#E8A34A}html:root:not(#m) .mptot small{width:100%;font-size:11px;color:var(--mut,#b9ad97)}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797520299"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>

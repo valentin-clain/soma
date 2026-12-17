@@ -1540,7 +1540,7 @@ function useCS(){const[,f]=useState(0);useEffect(()=>CZS.sub(()=>f(x=>x+1)),[]);
 /* ═════════ v114 · DONNÉES ATHLÈTE → COACH (une seule source : CZS '<cid>','ath') ═════════
    Tout ce que l'athlète saisit dans son app est poussé ici (sans entrée d'historique) et relu par la fiche coach.
    Valentin garde en plus sa copie privée (SYNC). Le coach lit toujours via athGet(). */
-const ATH_SYNC=['rec-fb','bilans-user','weights','bilans-ovr','evals','quest','objectifs','profile','settings','offdays','reports','done2','eaten2','fb2','eau','pas','pasjeun','cardio-ok','cnote-seen','bnotes-seen','gym-now','tickets','compl-ok'];
+const ATH_SYNC=['rec-fb','miss2','bilans-user','weights','bilans-ovr','evals','quest','objectifs','profile','settings','offdays','reports','done2','eaten2','fb2','eau','pas','pasjeun','cardio-ok','cnote-seen','bnotes-seen','gym-now','tickets','compl-ok'];
 const _amT={};
 const athCid=()=>ATHP||'valentin-clain';
 function athGet(cid,k,d){if(cid==='valentin-clain'){try{const v=localStorage.getItem('soma.'+k);if(v!=null)return JSON.parse(v)}catch(e){}}const r=(CZS.ov(cid,'ath')||{})[k];if(r&&r.v!==undefined)return r.v;try{const v=localStorage.getItem('soma.p.'+cid+'.'+k);if(v!=null)return JSON.parse(v)}catch(e){}return d}
@@ -6498,6 +6498,7 @@ function czAthFeed(cid){const A=[];const ts=d=>czD(d).getTime();const g=(k,d)=>a
  try{const Q=g('quest',{})||{};Object.entries(Q).forEach(([k,v])=>v&&QZ[k]&&qzStat(QZ[k],v).done&&A.push({ts:v.__at||0,fid:k,ic:'note',t:'Questionnaire rempli · '+((typeof QZ!=='undefined'&&QZ[k]&&QZ[k].t)||k),s:'',k:'quest',tab:'cfg'}))}catch(e){}
  try{const E=g('evals',{})||{};Object.entries(E).forEach(([d,L])=>(L||[]).slice(-2).forEach(e=>e&&A.push({ts:e.d?ts(e.d):0,ic:'spark',t:'Bilan ressenti · '+d,s:e.d?czDM(e.d):'',k:'eval',tab:'suc'})))}catch(e){}
  try{CZS.msgs(cid).filter(m=>m.me&&m.t&&m.src!=='note').slice(-4).forEach(m=>A.push({ts:new Date(String(m.ts||'').length>10?m.ts:String(m.ts)+'T12:00').getTime(),ic:'chat',t:'Message',s:String(m.t).slice(0,80),k:'msg',tab:'msg'}))}catch(e){}
+ try{const o=g('miss2',null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;Object.values(H).forEach(V=>Object.values(V||{}).forEach(x=>{if(!x||!x.items)return;A.push({ts:x.at||0,ic:'food',t:(x.why==='fin'?'Repas pas fini':'Repas pas mangé')+(x.sub?' · '+x.sub:''),s:(x.t||'')+' · −'+(x.k||0)+' kcal · '+x.items.map(i=>i[0]).join(', '),k:'miss',tab:'diet',warn:true})}))}catch(e){}
  try{const o=g('fb2',null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;Object.entries(H).forEach(([wk,V])=>Object.entries(V||{}).forEach(([k,x])=>{if(!x||typeof x!=='object')return;A.push({ts:x.at||0,ic:x.l==='Rassasié'?'check':'spark',t:'Ressenti repas · '+x.l,s:(x.t||'')+(x.n?' · '+x.n:''),k:'fb',tab:'diet',warn:x.l!=='Rassasié'})}))}catch(e){}
  return A.filter(x=>x.ts).sort((a,b)=>b.ts-a.ts)}
 /* aujourd'hui côté athlète : missions, eau, pas, repas */
@@ -8206,7 +8207,7 @@ function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date()
   const craq=ev.filter(x=>x.k==='food');const wb=WB.find(x=>x.d===d);const nut=wb&&wb.wb&&wb.wb.nutri!=null?+wb.wb.nutri:null;
   let di='none';if(nM||craq.length||nut!=null){if(fut)di='fut';else if(craq.some(x=>x.warn)||(nut!=null&&nut<70)||(nM&&ck&&ck/nM<.5))di='bad';else if(nM&&ck>=Math.ceil(nM*.8)||(nut!=null&&nut>=85&&!ck))di='ok';else if(isT)di='fut';else if(!ck&&nut==null)di='unk';else di='warn';if(craq.length&&di==='ok')di='warn'}
   /* journal */
-  const ja=J.days[d]||{};const jn=Object.keys(ja).filter(k=>ja[k]&&ja[k].v!=null&&ja[k].v!=='').length;const jr=jn?'ok':fut||isT?'fut':'unk';
+  const ja=J.days[d]||{};const jn=Object.keys(ja).filter(k=>ja[k]&&ja[k].v!=null&&ja[k].v!=='').length;const jr=jn?'ok':fut||isT?'fut':'none';
   const xtra=ev.filter(x=>!['sess','cardio','food'].includes(x.k)).concat(Q.filter(q=>q.d===d).map(q=>({k:'quest',ic:'note',t:'Questionnaire · '+q.t,sub:q.lv?'niveau '+q.lv+' terminé':'terminé'})));
   return{d,i,past,isT,fut,tr,di,jr,S,card,craq,nM,ck,nut,ja,jn,xtra}})}
 /* vigilance sur 21 jours */

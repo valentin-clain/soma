@@ -1560,24 +1560,40 @@ function NutriWeekSheet({onClose}){const wk=weekNow();const offd=offN()?store.ge
   <p className="nwvs">variations vs la veille · touche un jour</p></${GSheet}>`}
 
 /* ───────── fenêtre détail d'un repas (compacte) ───────── */
-function MealSheet({m,ok,onToggle,onClose}){const cru=m.items.some(i=>i[1]==='Cru');
+function MealSheet({m,ok,miss,onMiss,onToggle,onClose}){const[pb,setPb]=useState(false);const[why,setWhy]=useState((miss&&miss.why)||'fin');const[sub,setSub]=useState((miss&&miss.sub)||'');const[sel,setSel]=useState(()=>{const o={};((miss&&miss.items)||[]).forEach(([n,,q])=>o[n]=q);return o});
+ const IT=m.items.filter(([n])=>n);const stp=(n,q)=>isUnit(n)?Math.max(1,Math.round(q/Math.max(1,uPer(n,q)))):5;
+ const lst=IT.filter(([n])=>sel[n]>0).map(([n,st2,q])=>[n,st2,Math.min(q,sel[n])]);const lk=lst.length?mealMacro(lst):{k:0,p:0,g:0,l:0};
+ const qtxt=(n,q)=>isUnit(n)?QU(n,q).replace(/ \(.*\)/,''):q+' g';const SUBS=['Plus faim','Plus de stock','Autre'];
+ const send=()=>{if(!lst.length)return;onMiss({why,sub:why==='pas'?sub:'',items:lst,k:Math.round(lk.k),p:Math.round(lk.p),g:Math.round(lk.g),l:Math.round(lk.l)});setPb(false)};
  return html`<${GSheet} title=${m.n} eyebrow=${[m.t,m.h].filter(Boolean).join(' · ')} onClose=${onClose}>
   <div className="msh"><${MealArt} meal=${m} size=${76}/><div><p className="mshk"><b className="num">${fmt(m.mac.k)}</b> kcal</p><div className="mshm"><span>P <b>${fmt(m.mac.p)}</b></span><span>G <b>${fmt(m.mac.g)}</b></span><span>L <b>${fmt(m.mac.l)}</b></span></div></div></div>
-  <div className="mshl">${m.items.map(([n,st2,q])=>html`<div key=${n}><span>${n.replace(' / bœuf / poisson','')}<i>${st2.toLowerCase()}</i></span><b className="num">${isUnit(n)?QU(n,q).replace(/ \(.*\)/,''):q+' g'}</b></div>`)}</div>
-  
-  <button className=${'gbtn'+(ok?' ok':'')} onClick=${onToggle}><${Ic} n="check" s=${14} w=${2.4}/>${ok?'Mangé':'Valider le repas'}</button></${GSheet}>`}
+  ${!pb&&html`<div className="mshl">${m.items.map(([n,st2,q])=>{const x=miss&&(miss.items||[]).find(i=>i[0]===n);return html`<div key=${n} className=${x?'mpx':''}><span>${n.replace(' / bœuf / poisson','')}<i>${String(st2||'').toLowerCase()}</i></span><b className="num">${x?html`<s>${qtxt(n,q)}</s> −${qtxt(n,x[2])}`:qtxt(n,q)}</b></div>`})}</div>
+  ${miss&&miss.items&&miss.items.length?html`<div className="mpsum"><${Ic} n="warn" s=${14}/><div><b>${miss.why==='fin'?'Pas réussi à finir':'Pas pu manger'}${miss.sub?' · '+miss.sub:''}</b><small>−${fmt(miss.k)} kcal · P −${fmt(miss.p)} · G −${fmt(miss.g)} · L −${fmt(miss.l)} · coach prévenu</small></div><button className="pbc" onClick=${()=>setPb(true)}>Modifier</button></div>`:''}
+  <div className="mpbtns"><button className=${'gbtn'+(ok?' ok':'')} onClick=${onToggle}><${Ic} n="check" s=${14} w=${2.4}/>${ok?'Mangé':'Valider le repas'}</button><button className="gbtn mpb" onClick=${()=>setPb(true)}><${Ic} n="warn" s=${14}/>${miss?'Modifier le signalement':'Signaler un problème'}</button></div>`}
+  ${pb&&html`<div className="mpf">
+   <div className="mpseg">${[['fin','Pas réussi à finir'],['pas','Pas pu manger']].map(([k,l])=>html`<button key=${k} className=${why===k?'on':''} onClick=${()=>setWhy(k)}>${l}</button>`)}</div>
+   ${why==='pas'&&html`<div className="mpsub">${SUBS.map(l=>html`<button key=${l} className=${'pbc'+(sub===l?' on':'')} onClick=${()=>setSub(sub===l?'':l)}>${l}</button>`)}</div>`}
+   <p className="mpq">${why==='fin'?'Qu’est-ce qui est resté dans l’assiette ?':'Qu’est-ce que tu n’as pas pu manger ?'}</p>
+   <div className="msxl">${IT.map(([n,st2,q])=>{const v=sel[n]||0,on=v>0,s1=stp(n,q);return html`<div key=${n} className=${'msxr'+(on?' on':'')}>
+    <button className="msxn" onClick=${()=>setSel({...sel,[n]:on?0:(why==='fin'?Math.max(s1,Math.round(q/2/s1)*s1):q)})}><span className="msxc">${on?html`<${Ic} n="check" s=${11} w=${2.6}/>`:''}</span><span>${n.replace(' / bœuf / poisson','')}<small>prévu ${qtxt(n,q)}</small></span></button>
+    ${on&&html`<div className="msxs"><button onClick=${()=>setSel({...sel,[n]:Math.max(0,v-s1)})}>−</button><b className="num">${qtxt(n,Math.min(v,q))}</b><button onClick=${()=>setSel({...sel,[n]:Math.min(q,v+s1)})}>+</button><button className="msxa" onClick=${()=>setSel({...sel,[n]:q})}>tout</button></div>`}
+   </div>`})}</div>
+   <div className="mptot"><span>Manque</span><b className="num">−${fmt(lk.k)} kcal</b><small>P −${fmt(lk.p)} · G −${fmt(lk.g)} · L −${fmt(lk.l)}</small></div>
+   <div className="mpbtns"><button className="gbtn" disabled=${!lst.length} onClick=${send}><${Ic} n="send" s=${14}/>Envoyer au coach</button><button className="gbtn mpb" onClick=${()=>{if(miss){onMiss(null);setSel({})}setPb(false)}}>${miss?'Retirer le signalement':'Annuler'}</button></div>
+  </div>`}
+ </${GSheet}>`}
 function NutriMain({onPrep,onRecap,onCraq,onShop}){const[xo,setXo]=useState({});const DK=!!window.__ADK;const[ext,setExt]=useState(false);const[ofo,setOfo]=useState(false);const[wo,setWo]=useState(false);const[addF,setAddF]=useState(null);const[asx,setAsx]=useState(null);const[wk,setWk]=useState(false);const[wof,setWof]=useState(0);const swp=useWeekSwipe(k=>setWof(k));const[sk,setSk]=useState(false);
- const TD=(new Date().getDay()+6)%7;const[day0,setDay0]=usePersistDay('nday3',null);const day=day0==null?TD:day0;const setDay=i=>setDay0(i===TD?null:i);const[eaten,setEaten]=usePersistDay('eaten2',{},1);const[open,setOpen]=useState(null);const[fb,setFb]=usePersistDay('fb2',{},1);const ek=id=>day+'|'+id;const fbL=x=>x&&typeof x==='object'?x.l:x;const[shO,setShO]=useState(false);const[days,setDays]=useState(3);const[offd0,setOffd]=usePersist('offdays',{});const ON=offN();const offd=ON?offd0:{};const used=Object.values(offd).filter(Boolean).length;const isOff=!!offd[day];const DD=7-ON;
+ const TD=(new Date().getDay()+6)%7;const[day0,setDay0]=usePersistDay('nday3',null);const day=day0==null?TD:day0;const setDay=i=>setDay0(i===TD?null:i);const[eaten,setEaten]=usePersistDay('eaten2',{},1);const[open,setOpen]=useState(null);const[fb,setFb]=usePersistDay('fb2',{},1);const[miss,setMiss]=usePersistDay('miss2',{},1);const mm=m=>{const x=miss[day+'|'+m.id];return x&&x.items&&x.items.length?mealMacro(x.items):{k:0,p:0,g:0,l:0}};const ek=id=>day+'|'+id;const fbL=x=>x&&typeof x==='object'?x.l:x;const[shO,setShO]=useState(false);const[days,setDays]=useState(3);const[offd0,setOffd]=usePersist('offdays',{});const ON=offN();const offd=ON?offd0:{};const used=Object.values(offd).filter(Boolean).length;const isOff=!!offd[day];const DD=7-ON;
  const M=(_ab.id?ATH_DAYS[day]||[]:MMEALS).map(m=>({...m,mac:mealMacro(m.items)}));
  const tot=M.reduce((a,m)=>({k:a.k+m.mac.k,p:a.p+m.mac.p,g:a.g+m.mac.g,l:a.l+m.mac.l}),{k:0,p:0,g:0,l:0});
- const eat=M.filter(m=>eaten[ek(m.id)]).reduce((a,m)=>({k:a.k+m.mac.k,p:a.p+m.mac.p,g:a.g+m.mac.g,l:a.l+m.mac.l}),{k:0,p:0,g:0,l:0});
+ const eat=M.filter(m=>eaten[ek(m.id)]).reduce((a,m)=>{const z=mm(m);return{k:a.k+m.mac.k-z.k,p:a.p+m.mac.p-z.p,g:a.g+m.mac.g-z.g,l:a.l+m.mac.l-z.l}},{k:0,p:0,g:0,l:0});
  const FULLD=['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI','DIMANCHE'];const DAYS=(()=>{const t=new Date();const mon=new Date(t);mon.setDate(t.getDate()-(t.getDay()+6)%7);return['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map((d,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);return[d,x.getDate()]})})();
  const s=150,st=9,r=(s-st)/2,C=2*Math.PI*r;
  const Card=({m})=>{const isOpen=open===m.id,ok=!!eaten[ek(m.id)];return html`<div className=${'glass meal'+(ok?' ok':'')+(xo[m.id]?' xo':'')}>
    <div className="mrow" onClick=${()=>setOpen(m.id)} role="button" tabIndex="0">
     <div className="mart"><${MealArt} meal=${m}/></div>
     <div style=${{flex:1,minWidth:0}}><p className="mtt">${m.t.toUpperCase()}${m.h?' · '+m.h:''}</p><p className="mnm">${m.n}</p>
-     <p className="mk"><b className="num">${fmt(m.mac.k)}</b> kcal</p>
+     <p className="mk"><b className="num">${fmt(m.mac.k)}</b> kcal</p>${(()=>{const x=miss[ek(m.id)];return x&&x.items&&x.items.length?html`<p className="mmiss"><${Ic} n="warn" s=${11}/>−${fmt(mm(m).k)} kcal · ${x.why==='fin'?'pas fini':'pas mangé'}${x.sub?' · '+x.sub.toLowerCase():''}</p>`:''})()}
      <div className="mmac"><span><i style=${{background:'var(--gacc)'}}></i>${fmt(m.mac.p)} g</span><span><i style=${{background:'var(--glow)'}}></i>${fmt(m.mac.g)} g</span><span><i style=${{background:'var(--leather)'}}></i>${fmt(m.mac.l)} g</span></div>
      <button className="mexp" onClick=${e=>{e.stopPropagation();setXo({...xo,[m.id]:!xo[m.id]})}}><${Ic} n="chev" s=${11}/>${xo[m.id]?'Masquer':'Voir'} les ${(m.items||[]).length} aliments</button><div className="mitems">${(m.items||[]).map(([n,st2,q])=>html`<div key=${n}><span>${n.replace(' / bœuf / poisson','')}${st2?html`<i>${String(st2).toLowerCase()}</i>`:''}</span><b className="num">${isUnit(n)?QU(n,q).replace(/ \(.*\)/,''):q+' g'}</b></div>`)}</div></div>
     <button className=${'mcheck'+(ok?' on':'')} aria-label=${ok?'Repas validé':'Valider le repas'} onClick=${e=>{e.stopPropagation();setEaten({...eaten,[ek(m.id)]:!ok})}}><${Ic} n="check2" s=${18} w=${2.4}/></button>
@@ -1625,7 +1641,7 @@ function NutriMain({onPrep,onRecap,onCraq,onShop}){const[xo,setXo]=useState({});
    ${!FREE&&html`<button className="glass ntl" onClick=${onPrep}><span className="ntli" style=${{background:'linear-gradient(135deg,#FF6683,#7A1F2E)'}}><${Ic} n="food" s=${17} c="#fff"/></span><b>Préparer</b><small>sac · batch</small></button>`}
    ${!FREE&&STK}
   </div>
-  ${open&&(()=>{const m=M.find(x=>x.id===open);return m&&html`<${MealSheet} m=${m} ok=${!!eaten[ek(m.id)]} onToggle=${()=>setEaten({...eaten,[ek(m.id)]:!eaten[ek(m.id)]})} onClose=${()=>setOpen(null)}/>`})()}
+  ${open&&(()=>{const m=M.find(x=>x.id===open);return m&&html`<${MealSheet} m=${m} ok=${!!eaten[ek(m.id)]} miss=${miss[ek(m.id)]} onMiss=${r=>{const k=ek(m.id);const n={...miss};if(r)n[k]={...r,t:m.t,n:m.n,d:czToday(),at:Date.now()};else delete n[k];setMiss(n);if(r&&!eaten[k])setEaten({...eaten,[k]:true})}} onToggle=${()=>setEaten({...eaten,[ek(m.id)]:!eaten[ek(m.id)]})} onClose=${()=>setOpen(null)}/>`})()}
   ${wk&&html`<${NutriWeekSheet} onClose=${()=>setWk(false)}/>`}${sk&&html`<${StockSheet} onClose=${()=>setSk(false)}/>`}
   ${wo&&html`<${GSheet} title="Eau" icon="drop" eyebrow=${fmt(WATER.reduce((a,w)=>a+w[2],0),1)+' L'} onClose=${()=>setWo(false)}><div className="mshl">${WATER.map(([w,t,q])=>html`<div key=${w}><span>${w}<i>${t.toLowerCase()}</i></span><b className="num">${wL(q)}</b></div>`)}</div></${GSheet}>`}
   <div className="nkcp"><${ComplCard}/>${DK&&html`<${NutNextCard}/>`}</div>
