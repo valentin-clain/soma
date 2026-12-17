@@ -3153,8 +3153,8 @@ function CallScreen({kind,onEnd}){
  const[sec,setSec]=useState(0);const[mute,setMute]=useState(false);const[cam,setCam]=useState(kind==='video');const[share,setShare]=useState(false);const[spk,setSpk]=useState(false);const[note,setNote]=useState('');
  const vSelf=useRef(),vShare=useRef(),streams=useRef([]);
  useEffect(()=>{const t=setInterval(()=>setSec(s=>s+1),1000);return()=>{clearInterval(t);streams.current.forEach(s=>s.getTracks().forEach(x=>x.stop()))}},[]);
- useEffect(()=>{if(!cam){if(vSelf.current)vSelf.current.srcObject=null;return}(async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:false});streams.current.push(s);if(vSelf.current)vSelf.current.srcObject=s}catch(_){setNote('Caméra non autorisée dans cet aperçu.')}})()},[cam]);
- const doShare=async()=>{if(share){setShare(false);return}try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});streams.current.push(s);setShare(true);setTimeout(()=>{if(vShare.current)vShare.current.srcObject=s},50);s.getVideoTracks()[0].onended=()=>setShare(false)}catch(_){setNote('Partage d\'écran non autorisé dans cet aperçu.')}};
+ useEffect(()=>{if(!cam){if(vSelf.current)vSelf.current.srcObject=null;return}(async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});streams.current.push(s);const att=(n)=>{const v=vSelf.current;if(!v){if(n<20)setTimeout(()=>att(n+1),50);return}v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=s;const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})};att(0)}catch(_){setNote('Caméra non autorisée dans cet aperçu.')}})()},[cam]);
+ const doShare=async()=>{if(share){setShare(false);return}try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});streams.current.push(s);setShare(true);setTimeout(()=>{const v=vShare.current;if(v){v.muted=true;v.srcObject=s;const p=v.play&&v.play();p&&p.catch&&p.catch(()=>{})}},50);s.getVideoTracks()[0].onended=()=>setShare(false)}catch(_){setNote('Partage d\'écran non autorisé dans cet aperçu.')}};
  const mm=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  return ReactDOM.createPortal(html`<div className="call">
   ${share?html`<video ref=${vShare} className="callshare" autoplay muted playsinline></video>`:html`<div className="callbg"><div className="mav callav"><span>${czCoachIni()}</span></div><p className="calln">${czCoachP().nom}</p><p className="callt">${sec<3?(kind==='video'?'Appel vidéo…':'Appel…'):mm}</p></div>`}
@@ -3164,8 +3164,8 @@ function CallScreen({kind,onEnd}){
    <button className=${mute?'on':''} onClick=${()=>setMute(!mute)} aria-label="Micro"><${Ic} n="mic" s=${20}/><small>${mute?'Muet':'Micro'}</small></button>
    <button className=${cam?'on':''} onClick=${()=>setCam(!cam)} aria-label="Caméra"><${Ic} n="video" s=${20}/><small>Caméra</small></button>
    <button className=${share?'on':''} onClick=${doShare} aria-label="Partager l'écran"><${Ic} n="screen" s=${20}/><small>Écran</small></button>
-   <button className=${spk?'on':''} onClick=${()=>setSpk(!spk)} aria-label="Haut-parleur"><${Ic} n="bolt" s=${20}/><small>HP</small></button>
-   <button className="end" onClick=${onEnd} aria-label="Raccrocher"><${Ic} n="stop" s=${22} c="#fff"/><small>Fin</small></button></div>
+   <button className=${spk?'on':''} onClick=${()=>setSpk(!spk)} aria-label="Haut-parleur"><${Ic} n="pulse" s=${20}/><small>Son</small></button>
+   <button className="end" onClick=${onEnd} aria-label="Raccrocher"><${Ic} n="phone" s=${22} c="#fff"/><small>Raccrocher</small></button></div>
   <p className="callproto">Prototype · les appels réels passeront par un serveur temps réel</p>
  </div>`,document.querySelector('.phone')||document.body)}
 
