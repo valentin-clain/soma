@@ -132,7 +132,7 @@ function ZSpark({pts,h=110,c='var(--glow)',f=v=>fmt(v),ref0}){const[i,setI]=useS
     <line x1=${X(i)} x2=${X(i)} y1="0" y2=${h} stroke="var(--gm)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg>
    <i className="spkd" style=${{left:X(i)/W*100+'%',top:Y(pts[i][1]),background:c}}></i></div>
   <div className="spkx"><span>${pts[0][0]}</span><span>${pts[pts.length-1][0]}</span></div></div>`}
-const Mini=({vs,c='var(--glow)',h=30})=>{const mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1;const d=vs.map((v,k)=>(k?'L':'M')+(k/(vs.length-1)*100).toFixed(1)+' '+(h-3-(v-mn)/r*(h-6)).toFixed(1)).join('');
+const Mini=({vs:vs0,c='var(--glow)',h=30})=>{let vs=(vs0||[]).map(Number).filter(Number.isFinite);if(!vs.length)vs=[0,0];else if(vs.length<2)vs=[vs[0],vs[0]];const mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1;const d=vs.map((v,k)=>(k?'L':'M')+(k/(vs.length-1)*100).toFixed(1)+' '+(h-3-(v-mn)/r*(h-6)).toFixed(1)).join('');
  return html`<svg className="mini" viewBox=${`0 0 100 ${h}`} preserveAspectRatio="none" height=${h}><path d=${d} fill="none" stroke=${c} stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`};
 const Hero=({ic,eb,t,c1='#FFC53D',c2='var(--gacc)',children})=>html`<div className="zhero"><span className="zhi" style=${{background:`linear-gradient(135deg,${c1},${c2})`}}><${Ic} n=${ic} s=${26} c="#fff" w=${1.9}/></span><p className="gdate">${eb}</p><h2 className="zht">${t}</h2>${children}</div>`;
 const Zin=({children})=>html`<div className="gwrap zin" style=${{gap:12}}>${children}</div>`;
@@ -176,7 +176,7 @@ function VisionCard({go}){const nx0=nextComp();const cw=curWeight().v;const P=po
  </div>`}
 
 /* ── EXPLORER · grille d'entrée ── */
-function Explorer({go,demo}){try{syncAnat()}catch(e){}const P=points();const last=SBDH[SBDH.length-1],ratio=sbdRatio(last),tier=tierOf(ratio);const hs=Math.round(HARM.reduce((a,r)=>a+harmScore(r),0)/HARM.length*100);
+function Explorer({go,demo}){try{syncAnat()}catch(e){}const P=points();const last=SBDH[SBDH.length-1],ratio=sbdRatio(last),tier=tierOf(ratio);const hs=(harmAvg()??0);
  const m1=mergedMens(),m0=m1&&mergedMens(m1.d);const g=m0&&m1?Object.keys(m1.mens).filter(n=>m0.mens[n]!=null).map(n=>[n,(+m1.mens[n]||0)-(+m0.mens[n]||0)]).filter(x=>!x[0].startsWith('Taille')).sort((a,b)=>b[1]-a[1])[0]:null;const B=badges();const nb=SKT().tot;
  return html`<div className="zexp"><p className="mtt" style=${{margin:'4px 2px 0'}}>EXPLORER</p>
   <div className="zgrid">
@@ -5639,9 +5639,15 @@ const ATH_DEMO={};
 
 /* profil (Moi / Progrès) : Valentin garde ses données ; les autres repartent de leur fiche coach */
 const ATH_ORIG={};
+const SEGS0={...SEGS},VITRU0=VITRU.map(r=>r.slice());let ANAT_SEG=true;
+function anatSegs(C){Object.assign(SEGS,SEGS0);VITRU.splice(0,VITRU.length,...VITRU0.map(r=>r.slice()));ANAT_SEG=true;if(!C||C.id==='valentin-clain')return;
+ const sg=C.seg||{};const n=k=>+sg[k]||null;const H=n('Taille');const E={tete:n('Tête'),clav:n('Clavicules'),hum:n('Humérus'),avb:n('Avant-bras'),main:n('Main'),fem:n('Fémur'),tib:n('Tibia/pied')||n('Tibia'),buste:n('Buste'),ili:n('Iliaques'),env:n('Envergure')};
+ const nb=Object.values(E).filter(Boolean).length;if(!H||nb<4){ANAT_SEG=false;return}
+ const k=H/176;Object.keys(SEGS0).forEach(x=>{SEGS[x]=E[x]?E[x]/k:SEGS0[x]});
+ const V=[['Tête','1/8 de la taille',H/8,E.tete],['Envergure','= la taille',H,E.env],['Largeur d\'épaules','1/4 de la taille',H/4,E.clav],['Humérus','0,186 × taille',.186*H,E.hum],['Avant-bras','0,146 × taille',.146*H,E.avb],['Main','0,108 × taille',.108*H,E.main],['Fémur','0,245 × taille',.245*H,E.fem],['Tibia','0,246 × taille',.246*H,E.tib]].filter(r=>r[3]).map(r=>[r[0],r[1],Math.round(r[2]*10)/10,r[3]]);VITRU.splice(0,VITRU.length,...V)}
 function athProfile(C){const A=[['INSER',INSER],['HIST',HIST],['SBDH',SBDH],['COMPS',COMPS],['PHASES',PHASES],['YEAR',YEAR],['CHECK',CHECK],['BIO',BIO],['SBD',SBD],['MENS',MENS]];
  if(!ATH_ORIG.ME){ATH_ORIG.ME={...ME};ATH_ORIG.ATH={...ATH};A.forEach(([k,v])=>ATH_ORIG[k]=v.slice())}
- const me=C.id==='valentin-clain';
+ const me=C.id==='valentin-clain';if(me)try{anatSegs(C)}catch(e){}
  Object.keys(ME).forEach(k=>delete ME[k]);Object.assign(ME,ATH_ORIG.ME);Object.keys(ATH).forEach(k=>delete ATH[k]);Object.assign(ATH,ATH_ORIG.ATH);
  A.forEach(([k,v])=>v.splice(0,v.length,...ATH_ORIG[k]));
  if(!ATH_ORIG.LBF)ATH_ORIG.LBF={...LAST_BF,ff:FFMI_NOW};Object.assign(LAST_BF,ATH_ORIG.LBF);FFMI_NOW=ATH_ORIG.LBF.ff;
@@ -5649,7 +5655,8 @@ function athProfile(C){const A=[['INSER',INSER],['HIST',HIST],['SBDH',SBDH],['CO
  if(!CZ_COMP_BASE.v)CZ_COMP_BASE.v=(ATH_ORIG.COMPS||[]).filter(x=>!x.user);
  if(me){try{athCompsSync()}catch(e){}try{const R=(C.rm||[]).filter(x=>x&&(x.s||x.b||x.dl));if(R.length){const O=ATH_ORIG.SBDH||[];SBDH.splice(0,SBDH.length,...R.map((x,i)=>{const o=O[i];const same=o&&o.s===+x.s&&o.b===+x.b&&o.dl===+x.dl;return same?{...o,pdc:+x.pdc||o.pdc,n:x.n||o.n}:{l:x.l||'',d:x.l||'',pdc:+x.pdc||null,s:+x.s||0,b:+x.b||0,dl:+x.dl||0,n:x.n||''}}))}}catch(e){}return}
  const T=+(C.seg&&C.seg.Taille)||null;
- Object.assign(ME,{prenom:C.prenom,nom:C.nom||'',sexe:C.sexe==='Femme'?'F':'H',taille:T||ME.taille});
+ Object.assign(ME,{prenom:C.prenom,nom:C.nom||'',sexe:C.sexe==='Femme'?'F':'H',taille:T||ME.taille,poignet:+((C.seg||{}).Poignet||(C.seg||{}).poignet)||null});
+ try{anatSegs(C)}catch(e){}
  Object.assign(ATH,{prenom:C.prenom,nom:String(C.nom||'').toUpperCase(),naiss:C.naissance?czDMY(C.naissance):'—',age:czAge(C.naissance),taille:T,debut:C.debut?czDMY(C.debut):'—',cat:C.categorie||C.objectif||''});
  const today=czIso(new Date());
  HIST.splice(0,HIST.length,...C.weeks.filter(w=>w.poids!=null&&w.d<=today).map(w=>[w.d,+w.poids,w.bf!=null?+w.bf:null,'',w.ph||'',w.th||w.etat||'',null,null,null,w.note||'']));
