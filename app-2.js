@@ -4469,13 +4469,19 @@ function czIcsEvents(txt,from,to){const L=String(txt||'').replace(/\r\n[ \t]/g,'
   else push(e,s0,du)});
  return res.sort((a,b)=>(a.start.dateTime||a.start.date)<(b.start.dateTime||b.start.date)?-1:1)}
 let _icsC=null;async function czIcsGet(){const S=window.SOMA_SUPA;if(!S||!S.ical)return null;if(_icsC&&Date.now()-_icsC.t<5*6e4)return _icsC.v;const v=await S.ical.get();_icsC={t:Date.now(),v};return v}
-function IcalCfg(){const S=window.SOMA_SUPA;const[has,setHas]=useState(null);const[u,setU]=useState('');const[bz,setBz]=useState(0);const[msg,setMsg]=useState('');
- useEffect(()=>{S&&S.ical&&S.ical.has().then(setHas).catch(()=>setHas(false))},[]);
- const save=async()=>{setBz(1);setMsg('');try{await S.ical.set(u);_icsC=null;if(u.trim()){const t=await czIcsGet();const n=t?czIcsEvents(t,new Date(Date.now()-30*864e5),new Date(Date.now()+60*864e5)).length:0;setMsg('Agenda relié · '+n+' rendez-vous trouvés sur 3 mois')}else setMsg('Agenda déconnecté');setHas(!!u.trim());setU('')}catch(e){setMsg('Impossible : '+(e.message||e))}setBz(0)};
- if(!S||!S.ical)return null;
- return html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="calendar" s=${16}/></span><div><h3>Mon agenda</h3><small>${has?'relié · tes rendez-vous s\'affichent dans « Aujourd\'hui »':'pas encore relié'}</small></div></div>
-  <p className="czmut" style=${{margin:'0 0 10px'}}>Google Agenda sur ordinateur : Paramètres › clique sur ton agenda › Intégrer l'agenda › <b>Adresse secrète au format iCal</b>. Copie-la ici. Elle reste privée : seul ton compte peut la lire.</p>
-  <div className="czbtns" style=${{flexWrap:'nowrap'}}><input className="czin" style=${{flex:1,minWidth:0}} placeholder=${has?'Nouvelle adresse (laisser vide pour déconnecter)':'https://calendar.google.com/calendar/ical/…/basic.ics'} value=${u} onInput=${e=>setU(e.target.value)} onKeyDown=${e=>e.stopPropagation()}/><button className="czbtn pri" disabled=${bz} onClick=${save}>${bz?'…':has&&!u.trim()?'Déconnecter':'Relier'}</button></div>
+function IcalCfg(){const S=window.SOMA_SUPA;const[L,setL]=useState(null);const[u,setU]=useState('');const[bz,setBz]=useState(0);const[msg,setMsg]=useState('');
+ const load=()=>S&&S.ical&&(S.ical.list?S.ical.list():S.ical.has().then(h=>h?['?']:[])).then(setL).catch(()=>setL([]));useEffect(()=>{load()},[]);
+ const test=async()=>{_icsC=null;const t=await czIcsGet();return t?czIcsEvents(t,new Date(Date.now()-30*864e5),new Date(Date.now()+60*864e5)).length:0};
+ const save=async(list,okMsg)=>{setBz(1);setMsg('');try{await S.ical.set(list.join('\n'));let n=0;if(list.length)n=await test();setMsg(list.length?okMsg+' · '+n+' rendez-vous trouvés sur 3 mois':'Agendas déconnectés');setU('');await load()}catch(e){setMsg('Impossible : '+(e.message||e))}setBz(0)};
+ const add=()=>{const nw=u.split(/[\s,;]+/).map(x=>x.trim()).filter(x=>/^(https|webcal):\/\//i.test(x));if(!nw.length){setMsg('Colle une ou plusieurs adresses iCal (une par ligne).');return}const all=[...new Set([...(L||[]).filter(x=>x!=='?'),...nw])];save(all,nw.length+' agenda'+(nw.length>1?'s':'')+' ajouté'+(nw.length>1?'s':''))};
+ const rm=i=>save((L||[]).filter((_,j)=>j!==i),'Agenda retiré');
+ const lab=x=>{try{const m=decodeURIComponent(x).match(/ical\/([^/]+)\//);const id=m?m[1]:x;return /@gmail\.com$/.test(id)?'Agenda principal ('+id+')':/@group\.calendar\.google\.com$/.test(id)?'Agenda secondaire …'+id.split('@')[0].slice(-6):/holiday/.test(id)?'Jours fériés':'Agenda …'+id.slice(-10)}catch(e){return'Agenda'}};
+ if(!S||!S.ical)return null;const n=(L||[]).filter(x=>x!=='?').length;
+ return html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="calendar" s=${16}/></span><div><h3>Mes agendas</h3><small>${n?n+' agenda'+(n>1?'s':'')+' relié'+(n>1?'s':'')+' · affichés dans « Aujourd\'hui »':'aucun agenda relié'}</small></div></div>
+  ${n?html`<div className="icl">${L.map((x,i)=>x==='?'?null:html`<div key=${i} className="icli"><${CIc} n="calendar" s=${13}/><span>${lab(x)}</span><button className="czlink" onClick=${()=>rm(i)}>retirer</button></div>`)}</div>`:''}
+  <p className="czmut" style=${{margin:'8px 0 10px'}}>Google Agenda donne <b>une adresse par agenda</b>. Pour chacun (colonne de gauche, sous « Paramètres de mes agendas ») : clique sur l'agenda › <b>Intégrer l'agenda</b> › copie l'<b>adresse secrète au format iCal</b>. Colle-les ici, une par ligne : tous tes agendas s'afficheront ensemble.</p>
+  <textarea className="czin" rows="3" style=${{width:'100%',boxSizing:'border-box',resize:'vertical'}} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value=${u} onInput=${e=>setU(e.target.value)} onKeyDown=${e=>e.stopPropagation()}></textarea>
+  <div className="czbtns" style=${{marginTop:8}}><button className="czbtn pri" disabled=${bz||!u.trim()} onClick=${add}>${bz?'…':'Ajouter'}</button>${n?html`<button className="czbtn" disabled=${bz} onClick=${()=>save([],'')}>Tout déconnecter</button>`:''}</div>
   ${msg&&html`<p className="czmut" style=${{margin:'8px 0 0'}}>${msg}</p>`}</section>`}
 function SomaAccess(){useCS();const E=window.SOMA_SUPA.env()||{};const[L,setL]=useState(null);const[err,setErr]=useState('');const[bz,setBz]=useState(null);
  const load=()=>window.SOMA_SUPA.accessList().then(setL).catch(e=>setErr(String(e.message||e)));useEffect(()=>{load()},[]);
