@@ -310,6 +310,7 @@
     signOut: signOut,
     invite: async function (cid, note) { var r = await sb.rpc('soma_invite', { p_cid: cid, p_note: note || null }); if (r.error) throw r.error; return r.data; },
     revoke: async function (cid) { var r = await sb.rpc('soma_revoke', { p_cid: cid }); if (r.error) throw r.error; },
+    presence: async function () { var r = await sb.rpc('soma_presence'); if (r.error) throw r.error; return r.data; },
     accessList: async function () { var r = await sb.rpc('soma_access_list'); if (r.error) throw r.error; return r.data; },
     importZip: function () { importView(true); },
     ical: {
