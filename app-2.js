@@ -1467,7 +1467,7 @@ const N1=v=>v==null||isNaN(v)?'—':fmt(v,Math.abs(v%1)>1e-9?(Math.abs(v*10%1)>1
 const sgn=(v,d=1)=>v==null||isNaN(v)?'—':(v>0?'+':v<0?'−':'±')+fmt(Math.abs(v),d);
 
 /* ───────── STOCKAGE : surcouches + historique, local + cloud privé ───────── */
-window.addEventListener('error',e=>{try{CZS.dbg('onerror',{m:e.message,s:(e.error&&e.error.stack||'').slice(0,400)})}catch(_){}});
+window.addEventListener('error',e=>{try{const m=String(e.message||'');if(/ResizeObserver loop/.test(m))return;const t=Date.now();window.__dbgN=(window.__dbgT&&t-window.__dbgT<60000)?(window.__dbgN||0)+1:1;if(window.__dbgN===1)window.__dbgT=t;if(window.__dbgN>5)return;CZS.dbg('onerror',{m,s:(e.error&&e.error.stack||'').slice(0,400)})}catch(_){}});
 /* v315 · les données reçues du cloud arrivent figées (lecture seule) : toute écriture dessus était ignorée sans erreur. On les dégèle à la réception. */
 const czThaw=x=>{try{return JSON.parse(JSON.stringify(x))}catch(e){return x}};
 const CZS=(()=>{
@@ -3463,7 +3463,8 @@ function NotImported({r,onImport}){const pend=!!((CZS.imp&&CZS.imp())||{})[r.id]
  <section className="czcard czcta"><span className="czbigem"><${CIc} n="note" s=${26}/></span><div><h3>Pas de dossier pour ${r.n.split(' ')[0]}</h3><p className="czmut">Importe son FICHIER BODYBUILDING ou démarre un dossier vierge.</p></div><div className="czbtns"><button className="czbtn" onClick=${()=>CZS.set('_ath','list',r.id,{...(CZS.ov('_ath','list')[r.id]||{}),blank:czIso(new Date())},'Dossier vierge créé : '+r.n)}>Dossier vierge</button><button className="czbtn pri" onClick=${onImport}>Importer</button></div></section></div>`}
 
 /* ───────── BIBLIOTHÈQUE (modifiable + Jarvis) ───────── */
-function Library(){useCS();const[t,setT]=useState('a');const[q,setQ]=useState('');const[ai,setAi]=useState({txt:'',s:null});const ql=q.toLowerCase();const L=czLib();
+function Library(p){const[r,setR]=useState(false);useEffect(()=>{let a=requestAnimationFrame(()=>{a=requestAnimationFrame(()=>setR(true))});return()=>cancelAnimationFrame(a)},[]);return r?html`<${LibraryIn} ...${p}/>`:html`<div className="czpage czdefer"><div className="czdfh"></div><div className="czdfb"></div></div>`}
+function LibraryIn(){useCS();const[t,setT]=useState('a');const[q,setQ]=useState('');const[ai,setAi]=useState({txt:'',s:null});const ql=q.toLowerCase();const L=czLib();
  const F=L.foods.filter(f=>!ql||czFold(f[0]).includes(czFold(ql))||czFold(f[2]).includes(czFold(ql)));const E=L.exos.filter(e=>!ql||czFold(e[0]).includes(czFold(ql))||czFold(e[1]).includes(czFold(ql)));
  const setF=(f,i,v,l)=>{const n=[...f];n[i]=v;CZS.set('_lib','foods',f[0]+'|'+f[1],n,'Aliment '+f[0]+' · '+l)};const delF=f=>CZS.set('_lib','foods',f[0]+'|'+f[1],null,'Aliment supprimé : '+f[0]);
  const setE=(e,i,v,l)=>{const n=[...e];n[i]=v;CZS.set('_lib','exos',e[0],n,'Exercice '+e[0]+' · '+l)};const delE=e=>CZS.set('_lib','exos',e[0],null,'Exercice supprimé : '+e[0]);
@@ -7569,7 +7570,8 @@ function FEncModal({onClose,R,E,pre}){const[f,setF]=useState({cid:pre&&pre.cid||
   <div className="czbtns"><button className="czbtn ghost" onClick=${onClose}>Annuler</button><button className="czbtn pri" onClick=${ok}><${CIc} n="check" s=${14}/>Enregistrer ${eur?fmt(eur)+' €':''}</button></div></div></${Modal}>`}
 
 /* ——— page ——— */
-function Finance({open}){useCS();const[tab,setTab0]=useState(()=>store.get('fin-tab','ov'));const setTab=t=>{store.set('fin-tab',t);setTab0(t)};const[yr,setYr]=useState(new Date().getFullYear());const[enc,setEnc]=useState(null);
+function Finance(p){const[r,setR]=useState(false);useEffect(()=>{let a=requestAnimationFrame(()=>{a=requestAnimationFrame(()=>setR(true))});return()=>cancelAnimationFrame(a)},[]);return r?html`<${FinanceIn} ...${p}/>`:html`<div className="czpage czdefer"><div className="czdfh"></div><div className="czdfb"></div></div>`}
+function FinanceIn({open}){useCS();const[tab,setTab0]=useState(()=>store.get('fin-tab','ov'));const setTab=t=>{store.set('fin-tab',t);setTab0(t)};const[yr,setYr]=useState(new Date().getFullYear());const[enc,setEnc]=useState(null);
  const E=czfE();const RG=czfReg(E);const R=czR(1).filter(r=>!r.me);const act=R.filter(r=>!r.archived);const L=czfRecs();const cM=czMonth(0);const today=czIso(new Date());
  const Y=L.filter(x=>(x.d||'').startsWith(String(yr)));const pro=x=>!x.hors;
  const caD=Y.filter(x=>pro(x)&&x.decl).reduce((a,x)=>a+x.eur,0),nd=Y.filter(x=>!x.decl),ndS=nd.reduce((a,x)=>a+x.eur,0);
@@ -7895,7 +7897,7 @@ async function czVidDel(cid,u,by){try{CZS.set(cid,'vids','u_'+u.id,null,'Vidéo 
 function czMedDur(file,k){return new Promise(ok=>{if(k==='photo')return ok(0);const el=document.createElement(k==='video'?'video':'audio');el.preload='metadata';el.onloadedmetadata=()=>{ok(isFinite(el.duration)?el.duration:0);URL.revokeObjectURL(el.src)};el.onerror=()=>ok(0);el.src=URL.createObjectURL(file)})}
 
 /* lecteur vocal */
-function MAudio({src,dur,dark}){const r=useRef();const[pl,setPl]=useState(false);const[t,setT]=useState(0);const[d,setD]=useState(dur||0);
+function MAudio({src,dur,dark}){const r=useRef();const[pl,setPl]=useState(false);const[t,setT]=useState(0);const[d,setD]=useState(dur||0);const rf=useRef(0);useEffect(()=>{if(!pl){cancelAnimationFrame(rf.current);return}const k=()=>{if(r.current)setT(r.current.currentTime);rf.current=requestAnimationFrame(k)};rf.current=requestAnimationFrame(k);return()=>cancelAnimationFrame(rf.current)},[pl]);
  const bars=useMemo(()=>{let h=7;return Array.from({length:34},(_,i)=>{h=(h*9301+49297)%233280;return .25+(h/233280)*.75})},[src]);
  return html`<div className=${'mau'+(dark?' dk':'')}><button className="maup" onClick=${()=>{const a=r.current;if(!a)return;if(a.paused){document.querySelectorAll('audio').forEach(x=>x!==a&&x.pause());a.play()}else a.pause()}}><${CIc} n=${pl?'stop':'play'} s=${14}/></button>
   <div className="mauw" onClick=${e=>{const a=r.current;if(!a||!d)return;const b=e.currentTarget.getBoundingClientRect();a.currentTime=(e.clientX-b.left)/b.width*d}}>${bars.map((h,i)=>html`<i key=${i} className=${d&&i/bars.length<t/d?'on':''} style=${{height:h*100+'%'}}></i>`)}</div>
@@ -9874,11 +9876,11 @@ function adMasonOne(C,scr){const W=+(C.dataset.mzw||420),G=16,U=4;C.classList.ad
  let row=1;seg.forEach(g=>{const r0=Math.min(...g.map(m=>m.r));const d=row-r0;g.forEach(m=>{m.r+=d});row=Math.max(...g.map(m=>m.r+m.s))});
  meta.forEach(m=>{m.e.style.gridColumn=m.full?'1 / -1':(m.i+1)+' / span '+m.c;m.e.style.gridRow=m.r+' / span '+m.s;if(m.grown){m.e.style.alignSelf='start';m.e.style.height=(m.s*U-G)+'px'}m.e.classList.toggle('mzg',!!m.grown)})}
 function adMasonAll(scr){if(!scr)return;const L=[...scr.querySelectorAll('.adkm .gwrap,.admzc')].filter(g=>!g.parentElement.closest('.gwrap')||g.classList.contains('admzc')).filter(g=>!g.matches('.mhome,.g2,.socpg,.msgd *,.nkd,.mdk,.sdk,.pd2,.nkd *,.mdk *,.sdk *,.pd2 *')&&!g.querySelector(':scope>.ghead,:scope>.mthread,:scope>.trio,:scope>.exc'));L.forEach(g=>{try{adMasonOne(g,scr)}catch(e){}})}
-function useAdMason(on,ref,dep){useEffect(()=>{if(!on)return;const scr=ref.current;if(!scr)return;let raf=0;const go=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>adMasonAll(scr))};go();const t1=setTimeout(go,350),t2=setTimeout(go,1200);
+function useAdMason(on,ref,dep){useEffect(()=>{if(!on)return;const scr=ref.current;if(!scr)return;let raf=0,tq=0,sig='';const run=()=>{const k=[...scr.querySelectorAll('.admz>*')];const ns=scr.clientWidth+'|'+k.length+'|'+k.reduce((a,e)=>a+e.scrollHeight,0);if(ns===sig)return;adMasonAll(scr);const k2=[...scr.querySelectorAll('.admz>*')];sig=scr.clientWidth+'|'+k2.length+'|'+k2.reduce((a,e)=>a+e.scrollHeight,0)};const go=()=>{clearTimeout(tq);tq=setTimeout(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(run)},90)};go();const t1=setTimeout(go,350),t2=setTimeout(go,1200);
   const ro=new ResizeObserver(go);const watch=()=>{ro.disconnect();ro.observe(scr);scr.querySelectorAll('.admz>*').forEach(e=>ro.observe(e))};watch();
   const mo=new MutationObserver(()=>{go();setTimeout(watch,60)});mo.observe(scr,{childList:true,subtree:true});
   const im=e=>{if(e.target&&(e.target.tagName==='IMG'||e.target.tagName==='VIDEO'))go()};scr.addEventListener('load',im,true);
-  return()=>{cancelAnimationFrame(raf);clearTimeout(t1);clearTimeout(t2);ro.disconnect();mo.disconnect();scr.removeEventListener('load',im,true)}},[on,dep])}
+  return()=>{cancelAnimationFrame(raf);clearTimeout(tq);clearTimeout(t1);clearTimeout(t2);ro.disconnect();mo.disconnect();scr.removeEventListener('load',im,true)}},[on,dep])}
 
 /* ── protocole : tout sur un seul écran (planning, cycles, stock, santé), le suivi à part ── */
 function ProtoDesk({c}){const[v,setV]=useState('dash');

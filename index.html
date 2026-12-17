@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797513510"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797513940"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -6963,8 +6963,22 @@ html:root:not(#n):not(#m) .gphone>.scroll.msgv .mcomp{margin-left:-18px;margin-r
 html:root:not(#n) .gshc,html:root:not(#n) .gshb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 html:root:not(#n) .gsh{overscroll-behavior:none}
 html.lite:root:not(#n) .gshc{background:#171416!important;background-attachment:local!important}
-html.lite:root:not(#n) .gphone:has(.gsh)>.scroll{overflow:hidden!important}</style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797513510"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+html.lite:root:not(#n) .gphone:has(.gsh)>.scroll{overflow:hidden!important}/* v594 · vocal : lecture fluide, bouton plus petit, durée en secondes */
+html:root:not(#n) .mvoice.v2{gap:10px;min-width:190px;padding-top:6px}
+html:root:not(#n) .mvoice.v2 button{width:28px!important;height:28px!important;display:grid;place-items:center;background:rgba(255,255,255,.18)!important;box-shadow:none!important;border:0!important;padding:0}
+html:root:not(#n) .mwave2{position:relative;flex:1;height:26px}
+html:root:not(#n) .mwave2 .mwave{position:absolute;inset:0;height:auto}
+html:root:not(#n) .mwave2 .mwave.dim{opacity:.35}
+html:root:not(#n) .mvoice.v2 small{font:700 11px var(--fb);opacity:.8;min-width:28px;text-align:right}html:root:not(#n) .mauw i{transition:background-color .15s linear,opacity .15s linear}/* v595 · Finances / Bibliothèque : ouverture immédiate (contenu chargé à l'image suivante) */
+.czdefer{display:flex;flex-direction:column;gap:16px}
+.czdfh{height:56px;width:260px;border-radius:14px;background:rgba(255,255,255,.04)}
+.czdfb{height:340px;border-radius:22px;background:rgba(255,255,255,.03)}
+.czpage:not(.czdefer){animation:czpin .22s ease-out}
+@keyframes czpin{from{opacity:.4}to{opacity:1}}
+/* onglets Finances : plus de halo */
+html:root:not(#n):not(#m) .ftabs button.on{box-shadow:none!important;background:rgba(243,235,221,.1)!important;color:#F3EBDD!important}
+html:root:not(#n):not(#m) .ftabs button.on::after,html:root:not(#n):not(#m) .ftabs button.on::before{display:none!important}html:root:not(#n):not(#m) .ftabs button.on{border-radius:999px!important}</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797513940"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>
