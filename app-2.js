@@ -10165,7 +10165,7 @@ function FocCropBtn({b,n}){const[o,setO]=useState(false);const[busy,setBusy]=use
 
 /* ── Protocole · tableau de bord sur un écran ── */
 function PdSheet({t,ic,onClose,children}){return html`<${GSheet} title=${t} icon=${ic} onClose=${onClose} cls="pdsheet"><div className="pdshb">${children}</div></${GSheet}>`}
-function ProtoDesk2({c}){useCS();useEffect(()=>{try{czProdSync(c)}catch(e){}},[CZS.v,c.id]);const[sh,setSh]=useState(null);const[cal,setCal]=useState(false);const t=czIso(new Date());
+function ProtoDesk2({c}){useCS();const[od,setOd]=useState(null);useEffect(()=>{try{czProdSync(c)}catch(e){}},[CZS.v,c.id]);const[sh,setSh]=useState(null);const[cal,setCal]=useState(false);const t=czIso(new Date());
  let C={prod:{},iss:[]},D=[];try{C=czChem(c.id);D=czDoseState(c.id,czDoses(c,czAdd(t,-10),czAdd(t,14)))}catch(e){}
  const late=D.filter(x=>x.st==='miss'||(x.st==='shift'&&x.eff<t));const today=D.filter(x=>x.eff===t);const next=D.filter(x=>x.eff>t&&x.st!=='skip');
  const cy=czCycles(c).find(x=>czCycSt(x)==='cur');const nextCy=czCycles(c).filter(x=>czCycSt(x)==='next').sort((a,b)=>a.deb<b.deb?-1:1)[0];
@@ -10191,7 +10191,7 @@ function ProtoDesk2({c}){useCS();useEffect(()=>{try{czProdSync(c)}catch(e){}},[C
    <section className="glass pd2c"><p className="sdkt"><${Ic} n="check2" s=${13}/>À faire<em>${todo.length}</em></p>
     <div className="pd2sc">${todo.length?todo.map(x=>html`<${DoseCard} key=${x.pk} c=${c} x=${x}/>`):html`<p className="pd2ok"><${Ic} n="check2" s=${16}/>Tout est à jour.</p>`}
      ${doneT.length>0&&html`<p className="ash">FAIT AUJOURD'HUI</p>${doneT.map(x=>html`<${DoseCard} key=${x.pk} c=${c} x=${x}/>`)}`}
-     ${Object.keys(byD).length>0&&html`<p className="ash">CETTE SEMAINE</p><div className="pd2nx">${Object.entries(byD).map(([d,L])=>html`<div key=${d}><b>${CZ_WD[(czD(d).getDay()+6)%7]} ${czDM(d)}</b><span>${L.map(x=>x.m+(x.q?' · '+czCF(x.q)+' '+x.u:'')).join('  ·  ')}</span></div>`)}</div>`}</div></section>
+     ${Object.keys(byD).length>0&&html`<p className="ash">CETTE SEMAINE</p><div className="pd2nx">${Object.entries(byD).map(([d,L])=>html`<div key=${d} className=${'pd2day'+(od===d?' on':'')}><button className="pd2dayb" aria-expanded=${od===d} onClick=${()=>setOd(od===d?null:d)}><b>${CZ_WD[(czD(d).getDay()+6)%7]} ${czDM(d)}</b><span>${L.map(x=>x.m+(x.q?' · '+czCF(x.q)+' '+x.u:'')).join('  ·  ')}</span><${Ic} n="chev" s=${13}/></button>${od===d&&L.map(x=>html`<${DoseCard} key=${x.pk} c=${c} x=${x}/>`)}</div>`)}</div>`}</div></section>
    <section className="glass pd2c"><p className="sdkt"><${Ic} n="rise" s=${13}/>Cycle en cours${cy?html`<em>${wkTot} sem.</em>`:''}</p>
     <div className="pd2sc">${cy?cy.phases.map((p,i)=>html`<div key=${p.id} className=${'pd2ph'+(p===ph?' now':'')+(p.fin&&p.fin<t?' past':'')} style=${{'--pc':CZ_PHC[i%CZ_PHC.length]}}><p><b>${p.nom}</b><small>${czDM(p.deb)} → ${p.fin?czDM(p.fin):'…'}</small></p>${p.items.filter(x=>x.m).map((it,j)=>{const wq=czItemWk(it);return html`<div key=${j} className="pd2it"><span>${it.m}</span><b>${wq?czCF(wq)+' '+(it.u||'mg')+'/sem':it.q?czCF(czNum(it.q))+' '+(it.u||''):'—'}</b><small>${czSchLbl(czSchOf(it))}</small></div>`})}</div>`):html`<p className="admut">Aucun cycle en cours.</p>`}
      ${nextCy&&html`<p className="ash">À VENIR</p><div className="pd2ph nx"><p><b>${nextCy.nom}</b><small>${czDMY(nextCy.deb)}</small></p></div>`}</div>
