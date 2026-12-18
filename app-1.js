@@ -695,7 +695,7 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
  const H=sh&&sh.hab?habits.find(h=>h.k===sh.hab):null;const setH={eau:setW,pas:setSt,pasjeun:setPj};const stepH={eau:.25,pas:1000,pasjeun:500};
  return html`<div className="gwrap g2">
   ${!demo.paye&&html`<button className="gpay" onClick=${()=>go('moi')}><${Ic} n="card" s=${12}/>Paiement en attente</button>`}
-  <header className="ghd nhd"><div><p className="gdate">${dayLong()}</p><h2 className="hello">${hello()}, ${athFirst()}.</h2></div><div className="nhdb">${!SOMA_ATHONLY&&!SOMA_CO&&html`<button className="nswc" aria-label="Passer côté coach" onClick=${()=>{store.set('role','coach');window.__somaSetRole&&window.__somaSetRole('coach')}}><${Ic} n="users" s=${15}/>Coach</button>`}<button className="nhubb nwkb" aria-label="Ma semaine" onClick=${()=>{setWkO(true);somaHap&&somaHap(8)}}><${Ic} n="calendar" s=${18} w=${2.2}/></button><${AthHub} go=${go}/></div></header>
+  <header className="ghd nhd"><div><p className="gdate">${dayLong()}</p><h2 className="hello">${hello()}, ${athFirst()}.</h2></div><div className="nhdb"><button className="nhubb nwkb" aria-label="Ma semaine" onClick=${()=>{setWkO(true);somaHap&&somaHap(8)}}><${Ic} n="calendar" s=${18} w=${2.2}/></button><${AthHub} go=${go}/></div></header>
   <${TodayInj} go=${go}/>
   <div className="gtiles">
    ${demo.whoop&&html`<button className="glass gt" onClick=${()=>setSh('whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">58<small>%</small></b></button>`}
