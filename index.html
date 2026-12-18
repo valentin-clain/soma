@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1797586821"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1797589060"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -7207,8 +7207,32 @@ html:root:not(#n):not(#m) .cimvrec .czbtn.pri svg{width:16px;height:16px}
 
 html:root:not(#n):not(#m) .czm .czmodal .czmb{padding-top:0!important}
 html:root:not(#n):not(#m) .czm .czmodal .czmb>.czch{position:sticky;top:0;z-index:6;margin:0 -24px 12px!important;padding:18px 24px 12px!important;background:#1c1c1f!important;border-bottom:1px solid rgba(255,255,255,.06);border-radius:0}
+
+/* v633 · gérer la semaine jour par jour */
+.dmdots{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}.dmdots i{width:5px;height:5px;border-radius:50%;display:block}
+.gwk{display:flex;flex-direction:column;gap:12px}
+.gwkall{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--cz-card2,rgba(255,255,255,.04))}
+.gwkall b{display:block;font-size:14px}.gwkall small{color:var(--cz-mut);font-size:11.5px}
+.gwkpre{display:flex;flex-wrap:wrap;gap:6px}
+.gwkd{display:flex;flex-direction:column;gap:4px}
+.gwkr{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:12px}
+.gwkr.own{background:rgba(255,255,255,.035)}
+.gwkr.now .gwkn b{color:var(--cz-ink)}
+.gwkdot{width:8px;height:8px;border-radius:50%;display:block}
+.gwkn b{font-size:13.5px;display:block}.gwkn small{color:var(--cz-mut);font-size:11px}
+.gwkf{display:flex;align-items:center;gap:6px;color:var(--cz-mut);font-size:12px;margin:2px 0 0}
+.dwgs{font:inherit;font-size:11px;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;gap:4px;color:var(--cz-mut);background:0 0;border:1px solid var(--cz-line);border-radius:999px;padding:3px 8px;vertical-align:middle}
+.dwgs.mix{color:var(--cz-ink)}.dwgs .dmdots{margin-left:2px}
+.dhgwk{font:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.04);border:0;border-radius:12px;padding:9px 11px;color:inherit;margin-top:8px}
+.dhgwk span{flex:1;display:flex;flex-direction:column}.dhgwk b{font-size:13px}.dhgwk small{color:var(--cz-mut);font-size:11px}
+.dmc .dmdots{display:flex;justify-content:center;margin:3px 0 0}
+.dch{position:relative}.dchm{position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%}
+.ndfree{display:flex;align-items:center;gap:10px;padding:10px 14px}.ndfree>i{width:9px;height:9px;border-radius:50%;flex:none}.ndfree b{display:block;font-size:13.5px}.ndfree small{color:var(--gm);font-size:11.5px}
+.nwc0.dmf{display:inline-flex;align-items:center;gap:5px}.nwc0.dmf i{width:6px;height:6px;border-radius:50%}
+.dmfree{font:700 12px var(--fd);color:#E0A640;letter-spacing:.3px}
+@media (max-width:520px){.gwkall{flex-direction:column;align-items:stretch}.gwkr{grid-template-columns:8px 1fr auto;gap:8px;padding:7px 6px}.gwkr .czseg.sm button{padding:5px 8px;font-size:11.5px}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797586821"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1797589060"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div style="font:15px system-ui,sans-serif;color:#8a8078;text-align:center;padding:30vh 20px">Chargement de Sōma…<br><small id="soma-boot"></small></div></div>
