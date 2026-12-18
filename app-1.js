@@ -3593,24 +3593,25 @@ function socSnapBuild(id){const P=socPrv(id);let C=null;try{C=czClient(id)}catch
  if(P.comp){try{const D=(czCompsDone(id)||[]).map(c=>({d:c.d,n:czNoEm(c.n||'Compétition'),cat:c.cat||'',rk:String(c.rk||c.r||c.rank||c.place||''),w:+c.w||null,nb:+c.nb||null}));const today=czIso(new Date());const U=((C&&C.meta&&C.meta.objs)||[]).filter(x=>x&&x.type==='comp'&&x.end&&x.end>today).map(x=>({d:x.end,n:czNoEm(x.name||'Compétition'),cat:x.cat||'',up:1}));o.comp=[...D,...U].sort((a,b)=>a.d<b.d?1:-1).slice(0,16)}catch(e){}}
  if(P.somi){try{const dna=somiDna(id),age=somiAge(id),V=somiVitals(id);const S=id===(ATHP||'valentin-clain')?(store.get('somi',{})||{}):{};o.somi={sp:dna.sp,coat:dna.coat,i:age.i,stg:age.name,days:age.days,nm:S.name||'',h:Math.round(V.health),m:Math.round(V.mood),state:V.state||'',sick:!!V.sick,hurt:!!V.hurt}}catch(e){}}
  if(P.sk&&id===(ATHP||'valentin-clain')){try{const{all}=SKT();o.sk=Object.values(all).filter(x=>!x.locked&&x.L>0).sort((a,b)=>b.L-a.L).slice(0,40).map(x=>({id:x.id,t:x.title,n:x.n,L:x.L,rank:x.rank,tier:x.tier,TL:x.TL?x.TL.length:0}))}catch(e){}}
- if(P.succ){try{const F=[];Object.values(CZS.ov(id,'perf')||{}).filter(l=>l&&l.d).sort((a,b)=>a.d<b.d?1:-1).slice(0,5).forEach(l=>{let ton=0,sd=0;(l.ex||[]).forEach(e=>(e.s||[]).forEach(z=>{if(z){sd++;ton+=(+z.k||0)*(+z.r||0)}}));if(sd)F.push({d:l.d,ic:'lift',t:'Séance bouclée · '+(l.name||'séance'),v:ton>=1000?fmt(ton/1000,1)+' t':sd+' séries'})});(o.comp||[]).filter(c=>!c.up&&c.rk).slice(0,3).forEach(c=>F.push({d:c.d,ic:'trophy',t:c.rk+' · '+c.n,v:czDM(c.d),hot:/^1/.test(c.rk)}));if(o.st.sk>=7)F.push({d:czIso(new Date()),ic:'flame',t:o.st.sk+' jours d\'affilée',v:'série',hot:o.st.sk>=30});o.succ=F.sort((a,b)=>a.d<b.d?1:-1).slice(0,8)}catch(e){}}
- if(P.diet&&C){try{const cw=(C.weeks||[]).find(w=>w.d===czIso(czMon()));const W=cw&&athDietWeek(C,cw);if(W)o.diet={mode:W.mode,k:W.obj.k,p:W.obj.p,g:W.obj.g,l:W.obj.l}}catch(e){}}
- if(P.tr&&id===(ATHP||'valentin-clain')){try{o.tr=(typeof MARG22!=='undefined'?MARG22:[]).map(s=>({day:s.day,n:sessNom(s),x:(s.ex||[]).length,ex:(s.ex||[]).slice(0,4).map(e=>e.n||e.name||'').filter(Boolean)}))}catch(e){}}
- if(P.bil&&C){o.bil=czBilansOf(C).slice(0,4).map(b=>{const cv=czCover(b);return{d:b.d,w:+b.w||null,src:cv&&cv.src}}).filter(b=>b.src)}
+ if(P.succ){try{const F=[];Object.values(CZS.ov(id,'perf')||{}).filter(l=>l&&l.d).sort((a,b)=>a.d<b.d?1:-1).slice(0,20).forEach(l=>{let ton=0,sd=0;(l.ex||[]).forEach(e=>(e.s||[]).forEach(z=>{if(z){sd++;ton+=(+z.k||0)*(+z.r||0)}}));if(sd)F.push({d:l.d,ic:'lift',t:'Séance bouclée · '+(l.name||'séance'),v:ton>=1000?fmt(ton/1000,1)+' t':sd+' séries'})});(o.comp||[]).filter(c=>!c.up&&c.rk).slice(0,3).forEach(c=>F.push({d:c.d,ic:'trophy',t:c.rk+' · '+c.n,v:czDM(c.d),hot:/^1/.test(c.rk)}));if(o.st.sk>=7)F.push({d:czIso(new Date()),ic:'flame',t:o.st.sk+' jours d\'affilée',v:'série',hot:o.st.sk>=30});o.succ=F.sort((a,b)=>a.d<b.d?1:-1).slice(0,30)}catch(e){}}
+ if(P.diet&&C){try{const cw=(C.weeks||[]).find(w=>w.d===czIso(czMon()));const W=cw&&athDietWeek(C,cw);if(W)o.diet={mode:W.mode,k:W.obj.k,p:W.obj.p,g:W.obj.g,l:W.obj.l,note:W.note||'',days:W.days}}catch(e){}}
+ if(P.tr&&id===(ATHP||'valentin-clain')){try{o.tr=(typeof MARG22!=='undefined'?MARG22:[]).map(s=>({day:s.day,n:sessNom(s),x:(s.ex||[]).length,ex:(s.ex||[]).map(e=>e.n||e.name||'').filter(Boolean),X:(s.ex||[]).map(e=>({n:e.n||'',S:(e._S||[]).map(z=>{const am=e._X&&czAddMode(e._X)&&z.add!=null;return[z.rep,am?'+'+czFr(czRk(e._X,+z.add||0)):czFr(Math.round(+z.cr||0)),z.rest||0]})}))}))}catch(e){}}
+ if(P.bil&&C){const nr=v=>{v=String(v||'');if(v.startsWith('/_blob/'))return'asset:'+v.slice(7);return v.startsWith('asset:')?v:null};o.bil=czBilansOf(C).map(b=>{const ph=Object.entries(b.ph||{}).map(([k,v])=>[k,nr(v)]).filter(x=>x[1]).sort((a,c)=>czPhOrder(a[0])-czPhOrder(c[0]));const cv=czCover(b);const c0=cv&&nr(cv.src);return{d:b.d,w:+b.w||null,src:c0||(ph[0]&&ph[0][1]),ph}}).filter(b=>b.src).slice(0,60)}
  o.av=socAvSrc(id);return o}
 /* vue « live » pour un lecteur qui a accès aux données (coach), sinon la fiche publiée */
 function socView(id){if(socLive(id)){const s=socSnapBuild(id);const P=socSnap(id);if(P){if(!s.sk&&P.sk)s.sk=P.sk;if(!s.tr&&P.tr)s.tr=P.tr;if(s.somi&&P.somi&&P.somi.nm)s.somi.nm=s.somi.nm||P.somi.nm}return s}return socSnap(id)}
 const _socPub={t:0,h:''};
 async function socPublish(id){try{if(!id||CZS.state==='error')return;const now=Date.now();if(now-_socPub.t<45e3){clearTimeout(_socPub.r);_socPub.r=setTimeout(()=>socPublish(id),45e3-(now-_socPub.t)+200);return}_socPub.t=now;const s=socSnapBuild(id);
- s.av=s.av?await socThumb(s.av,128):null;if(s.bil)s.bil=(await Promise.all(s.bil.map(async b=>({...b,src:await socThumb(b.src,260)})))).filter(b=>b.src);
+ s.av=s.av?await socThumb(s.av,128):null;
  const h=JSON.stringify(s);if(h===_socPub.h)return;const old=socSnap(id);const{ts,...o2}=old||{};if(old&&JSON.stringify(o2)===h){_socPub.h=h;return}
- if(h.length>230000){delete s.bil;delete s.av}_socPub.h=h;CZS.put(id,'pub','snap',{...s,ts:now})}catch(e){}}
+ if(h.length>230000){delete s.av;if(s.diet)delete s.diet.days}_socPub.h=h;CZS.put(id,'pub','snap',{...s,ts:now})}catch(e){}}
 function useSocPublish(){const me=ATHP||'valentin-clain';useEffect(()=>{let t;const f=()=>{clearTimeout(t);t=setTimeout(()=>socPublish(me),5000)};f();const u=CZS.sub(f);return()=>{clearTimeout(t);u()}},[me])}
 
 /* ── réglages : profil public ── */
-function SocPrivSec({me}){useCS();me=me||ATHP||'valentin-clain';const cf=socCfg(me);const P=socPrv(me);const vis=cf.vis!==false;
+function SocPrivSec({me,bare}){useCS();me=me||ATHP||'valentin-clain';const cf=socCfg(me);const P=socPrv(me);const vis=cf.vis!==false;
  const tg=k=>{socSet(me,{prv:{...(cf.prv||{}),[k]:!P[k]}},'Profil public · '+SOC_PRV.find(x=>x[0]===k)[1]+(P[k]?' masqué':' visible'));_socPub.t=0;setTimeout(()=>socPublish(me),300)};
- return html`<${PSec} t="PROFIL PUBLIC · COMMUNAUTÉ" note="Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.">
+ const W=bare?(({children})=>html`<div className="spprv"><div className="prs">${children}</div><p className="sl">Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.</p></div>`):PSec;
+ return html`<${W} t="PROFIL PUBLIC · COMMUNAUTÉ" note="Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.">
   <${PRow} ic="users" l="Apparaître dans la communauté" d=${vis?'Les athlètes de ton coach te voient':'Invisible · tu vois toujours les autres'}><${Sw} on=${vis} set=${()=>{socSet(me,{vis:!vis},vis?'Communauté · invisible':'Communauté · visible')}} l="Visible"/><//>
   ${SOC_PRV.map(([k,l,,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${P[k]?'Visible par les autres':'Masqué'}><${Sw} on=${vis&&P[k]} set=${()=>vis&&tg(k)} l=${l}/><//>`)}
  <//>`}
@@ -3621,12 +3622,12 @@ function SocCompCard({c}){const dt=czD(c.d);const j=Math.round((dt-czD(czIso(new
  return html`<div className=${'spcc '+(c.up?'up':SOC_RKC(rk))}><div className="spcct"><small>${dt.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</small><b className="num">${dt.getDate()}</b></div>
   <div className="spccb"><p>${c.n}</p>${c.cat&&html`<small>${c.cat}</small>`}</div>
   <div className="spccf">${c.up?html`<em>J-${Math.max(0,j)}</em><span>à venir</span>`:html`<em className="num">${rk||'—'}</em><span>${c.nb?'sur '+c.nb:'classement'}</span>`}${c.w&&html`<i className="num">${fmt(c.w,1)} kg</i>`}</div></div>`}
-function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-clain';const own=id===me;const[set,setSet]=useState(false);const[cmp,setCmp]=useState(false);const[sm,setSm]=useState(false);const[ph,setPh]=useState(null);
+function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-clain';const own=id===me;const[set,setSet]=useState(false);const[cmp,setCmp]=useState(false);const[sm,setSm]=useState(false);const[dt,setDt]=useState(null);const[ph,setPh]=useState(null);
  const s=socView(id)||{};const cf=socCfg(id);const P=socPrv(id);const hid=!own&&cf.vis===false;const nm=own?'Toi':(s.full||s.n||socName(id));
  const show=k=>own||(P[k]&&s[k]!=null&&!hid);const lock=SOC_PRV.filter(([k])=>!own&&!P[k]).map(x=>x[1]);
  const lv=s.lv;const so=s.somi;let simg=null;if(so&&show('somi')){try{simg=somiImg({sp:so.sp,coat:so.coat},so.i||0,so.sick)}catch(e){}}
  useEffect(()=>{if(so&&so.sick)somiSickLoad()},[so&&so.sick]);
- const sec=(k,t,body,act)=>show(k)&&s[k]&&(!Array.isArray(s[k])||s[k].length)?html`<section className="glass spsec"><p className="sptt"><${Ic} n=${SOC_PRV.find(x=>x[0]===k)[3]} s=${13}/>${t}${own&&!P[k]&&html`<i className="sppv"><${Ic} n="lock" s=${10}/>masqué aux autres</i>`}${act||''}</p>${body}</section>`:null;
+ const sec=(k,t,body,act,tap)=>show(k)&&s[k]&&(!Array.isArray(s[k])||s[k].length)?html`<section className=${'glass spsec'+(tap?' tap':'')} role=${tap?'button':undefined} onClick=${tap?(()=>setDt(k)):undefined}><p className="sptt"><${Ic} n=${SOC_PRV.find(x=>x[0]===k)[3]} s=${13}/>${t}${own&&!P[k]&&html`<i className="sppv"><${Ic} n="lock" s=${10}/>masqué aux autres</i>`}${act||''}${tap&&html`<span className="spmore">Tout voir<${Ic} n="chev" s=${12}/></span>`}</p>${body}</section>`:null;
  return html`<div className="gwrap socpf" style=${{gap:14}}><${Back} onBack=${onBack} t="Communauté" right=${own?html`<button className="socvisb" onClick=${()=>setSet(true)}><${Ic} n="gear" s=${15}/>Visibilité</button>`:null}/>
   <section className="sphero"><span className="spav"><${Av} id=${id} name=${s.full||s.n||nm} s=${92}/>${(s.st&&s.st.sk>0)&&html`<em><${Ic} n="flame" s=${10} w=${2.2}/>${s.st.sk}</em>`}</span>
    <h2>${own?(s.full||'Moi'):nm}</h2>
@@ -3640,16 +3641,17 @@ function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-
     <div className="spbar"><span>Humeur</span><i><u className="mo" style=${{width:so.m+'%'}}></u></i><b className="num">${so.m}</b></div>
     <div className="sprow"><em className=${'spst'+(so.sick||so.hurt?' bad':'')}>${so.state}</em>${(()=>{const R=somiRarity(somiDna(id));return html`<em className=${'sprar r-'+R.k}>${R.t} · 1/${R.n.toLocaleString('fr-FR')}</em>`})()}<${Ic} n="chev" s=${13}/></div></div></section>`}
   ${sec('comp','Compétitions',html`<div className="spcar">${(s.comp||[]).map((c,i)=>html`<${SocCompCard} key=${i} c=${c}/>`)}</div>`)}
-  ${sec('sk','Compétences',html`<div className="spsk">${(s.sk||[]).slice(0,12).map((x,i)=>html`<span key=${i}>${x.id?html`<${Badge} b=${{...x,locked:false}} s=${40}/>`:html`<${Ic} n="spark" s=${15}/>`}<b>${x.t}</b><small>${x.n}${x.TL?' · palier '+x.L+' / '+x.TL:''}</small></span>`)}</div>`,!own&&html`<button className="spcmpb" onClick=${()=>setCmp(true)}>Comparer</button>`)}
-  ${sec('succ','Succès',html`<div className="spsu">${(s.succ||[]).map((f,i)=>html`<div key=${i} className=${f.hot?'hot':''}><i><${SocGlyph} n=${f.ic} s=${13}/></i><p>${f.t}<small>${czDM(f.d)}</small></p><em>${f.v}</em></div>`)}</div>`)}
-  ${sec('bil','Bilans',html`<div className="spbil">${(s.bil||[]).map((b,i)=>html`<button key=${i} onClick=${()=>setPh(b)}><${SrcImg} src=${b.src}/><small>${czDM(b.d)}${b.w?' · '+fmt(b.w,1)+' kg':''}</small></button>`)}</div>`)}
-  ${sec('diet','Diète de la semaine',html`<div className="nkxk">${[['kcal',s.diet&&s.diet.k],['P',s.diet&&s.diet.p],['G',s.diet&&s.diet.g],['L',s.diet&&s.diet.l]].map(([l,v])=>html`<span key=${l}><small>${l}</small><b className="num">${v||'—'}</b></span>`)}</div><p className="admut" style=${{margin:'8px 0 0'}}>Mode ${s.diet&&s.diet.mode}</p>`)}
-  ${sec('tr','Entraînement de la semaine',html`<div className="sptr">${(s.tr||[]).map((x,i)=>html`<div key=${i}><b>${x.day}</b><span>${x.n}<small>${x.ex.join(' · ')}</small></span><em>${x.x} exos</em></div>`)}</div>`)}
+  ${sec('sk','Compétences',html`<div className="spsk">${(s.sk||[]).slice(0,6).map((x,i)=>html`<span key=${i}>${x.id?html`<${Badge} b=${{...x,locked:false}} s=${40}/>`:html`<${Ic} n="spark" s=${15}/>`}<b>${x.t}</b><small>${x.n}${x.TL?' · palier '+x.L+' / '+x.TL:''}</small></span>`)}</div>`,!own&&html`<button className="spcmpb" onClick=${e=>{e.stopPropagation();setCmp(true)}}>Comparer</button>`,1)}
+  ${sec('succ','Succès',html`<div className="spsu">${(s.succ||[]).slice(0,5).map((f,i)=>html`<div key=${i} className=${f.hot?'hot':''}><i><${SocGlyph} n=${f.ic} s=${13}/></i><p>${f.t}<small>${czDM(f.d)}</small></p><em>${f.v}</em></div>`)}</div>`,null,1)}
+  ${sec('bil','Bilans · '+((s.bil||[]).length),html`<div className="spbilc">${(s.bil||[]).map((b,i)=>html`<button key=${i} onClick=${()=>setPh(i)}><${SrcImg} src=${b.src}/><small>${czDM(b.d)}${b.w?' · '+fmt(b.w,1)+' kg':''}</small>${(b.ph||[]).length>1&&html`<em>${b.ph.length}</em>`}</button>`)}</div>`)}
+  ${sec('diet','Diète de la semaine',html`<div className="nkxk">${[['kcal',s.diet&&s.diet.k],['P',s.diet&&s.diet.p],['G',s.diet&&s.diet.g],['L',s.diet&&s.diet.l]].map(([l,v])=>html`<span key=${l}><small>${l}</small><b className="num">${v||'—'}</b></span>`)}</div><p className="admut" style=${{margin:'8px 0 0'}}>Mode ${s.diet&&s.diet.mode}${s.diet&&s.diet.days?' · touche pour voir les repas':''}</p>`,null,s.diet&&s.diet.days?1:0)}
+  ${sec('tr','Entraînement de la semaine',html`<div className="sptr">${(s.tr||[]).map((x,i)=>html`<div key=${i}><b>${x.day}</b><span>${x.n}<small>${x.ex.join(' · ')}</small></span><em>${x.x} exos</em></div>`)}</div>`,null,(s.tr||[]).some(x=>x.X)?1:0)}
   ${lock.length>0&&html`<p className="splkl"><${Ic} n="lock" s=${12}/>Privé : ${lock.join(' · ').toLowerCase()}</p>`}`}
-  ${set&&html`<${GSheet} title="Profil public" eyebrow="Ce que les autres athlètes voient" icon="eye" onClose=${()=>setSet(false)}><${SocPrivSec} me=${me}/></${GSheet}>`}
+  ${set&&html`<${GSheet} title="Profil public" eyebrow="Ce que les autres athlètes voient" icon="eye" onClose=${()=>setSet(false)}><${SocPrivSec} me=${me} bare=${1}/></${GSheet}>`}
   ${sm&&so&&html`<${SocSomiSheet} id=${id} so=${so} img=${simg} onClose=${()=>setSm(false)}/>`}
   ${cmp&&html`<${SocSkCmp} id=${id} nm=${nm} theirs=${s.sk||[]} onClose=${()=>setCmp(false)}/>`}
-  ${ph&&html`<${GSheet} title=${'Bilan · '+czDM(ph.d)} icon="cam" onClose=${()=>setPh(null)}><div className="spbig"><${SrcImg} src=${ph.src}/></div></${GSheet}>`}
+  ${ph!=null&&s.bil&&s.bil[ph]&&html`<${SocBilSheet} L=${s.bil} i0=${ph} onClose=${()=>setPh(null)}/>`}
+  ${dt&&html`<${SocDetSheet} k=${dt} s=${s} nm=${own?'Toi':nm} onClose=${()=>setDt(null)}/>`}
  </div>`}
 function SocSkCmp({id,nm,theirs,onClose}){let all={};try{all=SKT().all}catch(e){}const mine=Object.values(all).filter(x=>!x.locked);
  const T={};theirs.forEach(x=>{if(x.id)T[x.id]=x});const ids=[...new Set([...mine.filter(x=>x.L>0).map(x=>x.id),...Object.keys(T)])];
@@ -3676,6 +3678,26 @@ function SocSomiSheet({id,so,img,onClose}){const d=somiDna(id);const R=somiRarit
   <div className="spbar"><span>Santé</span><i><u className=${so.h<40?'lo':so.h<60?'md':''} style=${{width:so.h+'%'}}></u></i><b className="num">${so.h}</b></div>
   <div className="spbar"><span>Humeur</span><i><u className="mo" style=${{width:so.m+'%'}}></u></i><b className="num">${so.m}</b></div>
  </${GSheet}>`}
+function SocBilSheet({L,i0,onClose}){const[i,setI]=useState(i0);const b=L[i]||L[0];const P=(b.ph&&b.ph.length?b.ph:[['',b.src]]);const sc=useRef();const[pi,setPi]=useState(0);useEffect(()=>{setPi(0);if(sc.current)sc.current.scrollLeft=0},[i]);
+ const onS=e=>{const el=e.currentTarget;setPi(Math.round(el.scrollLeft/Math.max(1,el.clientWidth)))};
+ return html`<${GSheet} title=${'Bilan du '+czDMY(b.d)} eyebrow=${(b.w?fmt(b.w,1)+' kg · ':'')+P.length+' photo'+(P.length>1?'s':'')} icon="cam" onClose=${onClose}>
+  <div className="spbs" ref=${sc} onScroll=${onS}>${P.map(([k,src],j)=>html`<figure key=${i+'-'+j}><${SrcImg} src=${src}/>${k&&html`<figcaption>${czPhN(k)}</figcaption>`}</figure>`)}</div>
+  <div className="spbsd">${P.map((_,j)=>html`<i key=${j} className=${j===pi?'on':''}></i>`)}</div>
+  <div className="spbsn"><button disabled=${i>=L.length-1} onClick=${()=>setI(i+1)}><${Ic} n="chev" s=${14}/>Précédent</button><span className="num">${L.length-i} / ${L.length}</span><button disabled=${i<=0} onClick=${()=>setI(i-1)}>Suivant<${Ic} n="chev" s=${14}/></button></div>
+  <div className="spbilc sm">${L.map((x,j)=>html`<button key=${j} className=${j===i?'on':''} onClick=${()=>setI(j)}><${SrcImg} src=${x.src}/><small>${czDM(x.d)}</small></button>`)}</div>
+ </${GSheet}>`}
+function SocDetSheet({k,s,nm,onClose}){const[di,setDi]=useState((new Date().getDay()+6)%7);const me=nm==='Toi';const first=String(nm).split(' ')[0];const TT=(a,b)=>me?a:b+' de '+first;
+ if(k==='diet'){const D=s.diet||{};const days=D.days||[];return html`<${GSheet} title=${TT('Ma diète','Diète')} eyebrow=${'Mode '+D.mode+(D.note?' · '+D.note:'')} icon="food" onClose=${onClose}>
+  <div className="nkxk" style=${{marginBottom:10}}>${[['kcal',D.k],['P',D.p],['G',D.g],['L',D.l]].map(([l,v])=>html`<span key=${l}><small>${l}</small><b className="num">${v||'—'}</b></span>`)}</div>
+  <div className="nkxd">${CZ_WD.map((d,i)=>html`<button key=${i} className=${di===i?'on':''} onClick=${()=>setDi(i)}>${d}</button>`)}</div>
+  ${(days[di]||[]).length?(days[di]||[]).map((m,i)=>html`<div key=${i} className="nkxm" style=${{marginTop:8}}><p><b>${m.t}</b>${m.h?html`<small> · ${m.h}</small>`:''}</p>${m.items.map((it,j)=>html`<div key=${j}><span>${it[0]}${it[1]?html`<small> · ${it[1]}</small>`:''}</span><b className="num">${it[2]} g</b></div>`)}</div>`):html`<p className="admut" style=${{marginTop:10}}>${D.mode==='libre'?'Journée libre.':D.mode==='macros'?'Jour en macros : pas de repas fixés.':'Pas de repas ce jour.'}</p>`}
+ </${GSheet}>`}
+ if(k==='tr'){const T=s.tr||[];return html`<${GSheet} title=${TT('Mon entraînement','Entraînement')} eyebrow="Cette semaine" icon="lift" onClose=${onClose}>
+  ${T.map((x,i)=>html`<div key=${i} className="sptrs"><p><b>${x.day}</b>${x.n}</p>${(x.X||[]).map((e,j)=>html`<div key=${j} className="sptre"><span>${e.n}</span><em>${(e.S||[]).map(z=>z[0]+' × '+(String(z[1])==='0'?'PDC':z[1]+' kg')).join(' · ')}</em></div>`)}</div>`)}
+ </${GSheet}>`}
+ if(k==='succ')return html`<${GSheet} title=${TT('Mes succès','Succès')} eyebrow=${(s.succ||[]).length+' récents'} icon="flame" onClose=${onClose}><div className="spsu">${(s.succ||[]).map((f,i)=>html`<div key=${i} className=${f.hot?'hot':''}><i><${SocGlyph} n=${f.ic} s=${13}/></i><p>${f.t}<small>${czDMY(f.d)}</small></p><em>${f.v}</em></div>`)}</div></${GSheet}>`;
+ if(k==='sk')return html`<${GSheet} title=${TT('Mes compétences','Compétences')} eyebrow=${(s.sk||[]).length+' débloquées · '+(s.sk||[]).reduce((a,x)=>a+(x.L||0),0)+' paliers'} icon="spark" onClose=${onClose}><div className="spsk">${(s.sk||[]).map((x,i)=>html`<span key=${i}>${x.id?html`<${Badge} b=${{...x,locked:false}} s=${40}/>`:html`<${Ic} n="spark" s=${15}/>`}<b>${x.t}</b><small>${x.n}${x.TL?' · palier '+x.L+' / '+x.TL:''}</small></span>`)}</div></${GSheet}>`;
+ return null}
 function SrcImg({src}){const u=useSrc(src);return u?html`<img src=${u} alt="" loading="lazy"/>`:html`<span className="spph"></span>`}
 function SocReqs({me,open}){useCS();const L=socIncoming(me);if(!L.length)return null;return html`<section className="glass socrq"><p className="sptt"><${Ic} n="users" s=${13}/>Demandes d'amis<em>${L.length}</em></p>${L.map(id=>{const s=socSnap(id)||{};return html`<div key=${id} className="socrqr" role="button" tabIndex="0" onClick=${()=>open(id)}><${Av} id=${id} name=${s.full||socName(id)} s=${40}/><div><b>${s.full||socName(id)}</b><small>${s.lv?'Niv. '+s.lv.L+' · '+s.lv.t:'veut t\'ajouter'}</small></div><${SocFrBtn} me=${me} id=${id} sm=${1}/></div>`})}</section>`}
 
