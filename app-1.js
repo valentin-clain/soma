@@ -124,6 +124,13 @@ let _POSE_ET=null;const POSE_ET_S='{"c":["abs_thighs","back_double_bicep","back_
 const {useState,useMemo,useEffect,useRef,useLayoutEffect}=React;
 /* navigation : mémoire de défilement par vue */
 const NAV={pos:{},cur:'',view:{},el:()=>document.querySelector('.phone .scroll')};
+/* v642 · reprise de l'app : si on revient moins de 2 h après (app passée en arrière-plan, rechargée par iOS ou par une mise à jour),
+   pas d'écran de verrouillage ni de retour à « Aujourd'hui » : on retrouve la page, la séance ou le questionnaire et la position de défilement */
+const SOMA_RESUME_MS=2*3600e3;
+const SOMA_FRESH=(()=>{try{return Date.now()-(+localStorage.getItem('soma.seen')||0)>SOMA_RESUME_MS}catch(e){return true}})();
+try{if(!SOMA_FRESH){const P=JSON.parse(localStorage.getItem('soma.navpos')||'null');if(P&&P.pos)Object.assign(NAV.pos,P.pos)}}catch(e){}
+(()=>{const up=()=>{try{localStorage.setItem('soma.seen',String(Date.now()));localStorage.setItem('soma.navpos',JSON.stringify({pos:NAV.pos,cur:NAV.cur}))}catch(e){}};up();
+ document.addEventListener('visibilitychange',up);addEventListener('pagehide',up);setInterval(()=>{if(!document.hidden)up()},15000)})();
 function navTo(k,restore){NAV.cur=k;const el=NAV.el();if(!el)return;const y=restore?(NAV.pos[k]||0):0;if(!restore)NAV.pos[k]=0;el.scrollTop=y;requestAnimationFrame(()=>{if(NAV.cur===k)el.scrollTop=y});setTimeout(()=>{if(NAV.cur===k&&Math.abs(el.scrollTop-y)>4)el.scrollTop=y},140)}
 function useView(tab,key,restore){useLayoutEffect(()=>{NAV.view[tab]=key;navTo(tab+':'+key,restore)},[tab,key])}
 function navTop(){const el=NAV.el();if(!el)return;const y0=el.scrollTop,t0=performance.now(),D=Math.min(320,140+y0/12);const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.scrollTop=y0*(1-e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
@@ -2847,6 +2854,7 @@ function FocSection({fc,setFc,last,edit}){const[FL,setFL0]=useState(()=>{const L
     ${cur?html`<div className="focnew"><${BImg} src=${cur.src}/><button className="focrm" aria-label="Retirer" onClick=${()=>{const o={...fc};delete o[x.k];setFc(o)}}>✕</button><span>cette semaine</span></div>`:html`<label className="focadd"><${Ic} n="cam" s=${18}/><span>Photo</span><input type="file" accept="image/*" onChange=${e=>pick(x.k,e)} style=${{display:'none'}}/></label>`}</div></div>`})}
    <div className="focc focnewc"><input className="pbi" placeholder="Nouveau point (ex. acné, biceps)" value=${nw} onInput=${e=>setNw(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')add(nw)}}/>
     <div className="focsug">${nw.trim()?html`<button className="chip on" onClick=${()=>add(nw)}>+ Ajouter « ${nw.trim()} »</button>`:FOC_SUG.filter(n=>!FL.some(x=>x.n===n)).map(n=>html`<button key=${n} className="chip" onClick=${()=>add(n)}>+ ${n}</button>`)}</div></div></div></div>`}
+const _ckSaved=new Set();
 function CheckIn({onBack,prepa,go,edit}){
  const today=new Date().toISOString().slice(0,10);
  const[f,setF]=useState(edit?{d:edit.d,n:edit.n||'',w:String(edit.w).replace('.',','),jeun:edit.jeun!==false,note:edit.note||''}:{d:today,n:'',w:'',jeun:true,note:''});
@@ -2900,7 +2908,15 @@ function CheckIn({onBack,prepa,go,edit}){
   else{const u=store.get('bilans-user',[]).filter(y=>y.id!==id);ok=store.set('bilans-user',[...u,b].sort((x,y)=>x.d<y.d?-1:1))}
   if(!ok&&!SYNC.base)lost=-1;
   setBusy(false);if(edit){go('bilan:'+id);return}
+  try{const D=JSON.parse(localStorage.getItem(DK)||'null');(D&&D.ph||[]).forEach(x=>{try{IDB.del('ckd_'+x.id)}catch(e){}});localStorage.removeItem(DK)}catch(e){}
   setDone({...b,saved:lost===0,list:ph.filter(x=>x.p).map(x=>({p:x.p,src:x.blob||x.src})),prev:last});scTop()};
+ /* v642 · brouillon du bilan : survit à la mise en arrière-plan / au rechargement de l'app (photos gardées dans le téléphone) */
+ const DK='soma.ckdraft.'+(ATHP||'valentin-clain');const dIn=useRef(!!edit);
+ useEffect(()=>{if(edit)return;let D=null;try{D=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}if(!D||Date.now()-D.t>864e5){dIn.current=true;return}
+  if(D.f)setF(D.f);if(D.ms)setMs(D.ms);if(D.sens)setSens(D.sens);if(D.wb)setWb(D.wb);if(D.cu)setCu(D.cu);
+  (async()=>{const out=[];for(const x of D.ph||[]){try{const b=await IDB.get('ckd_'+x.id);if(b){_ckSaved.add(x.id);out.push({...x,blob:b,src:URL.createObjectURL(b)})}}catch(e){}}if(out.length)setPh(out);dIn.current=true})()},[]);
+ useEffect(()=>{if(edit||!dIn.current||done)return;const tm=setTimeout(async()=>{for(const x of ph)if(x.blob&&!_ckSaved.has(x.id)){try{await IDB.put('ckd_'+x.id,x.blob);_ckSaved.add(x.id)}catch(e){}}
+  try{localStorage.setItem(DK,JSON.stringify({t:Date.now(),f,ms,sens,wb,cu,ph:ph.filter(x=>x.blob).map(({id,p,name,hint})=>({id,p,name,hint}))}))}catch(e){}},500);return()=>clearTimeout(tm)},[f,ms,ph,sens,wb,cu,done]);
  if(done)return html`<${BilanAI} r=${done} last=${done.prev} onBack=${onBack} go=${go}/>`;
  const scale=(k,l)=>html`<div className="ckr"><span className="sl"><b>${l}</b></span><div className="ckd">${[1,2,3,4,5].map(v=>html`<button key=${v} className=${sens[k]===v?'on':''} onClick=${()=>setSens({...sens,[k]:v})} aria-label=${l+' '+v}>${v}</button>`)}</div></div>`;
  return html`<div className="gwrap" style=${{gap:12}}><${Back} onBack=${edit?()=>go('bilan:'+edit.id):onBack} t=${edit?'Bilan':'Bilans'} right=${html`<button className="topsave" disabled=${busy} onClick=${submit}><${Ic} n="check" s=${14}/>${busy?'…':edit?'Enregistrer':'Valider'}</button>`}/>
@@ -3408,7 +3424,7 @@ function RoutineCfg(){const[op,setOp]=useState(null);const[R,setR0]=useState(rtL
    <div className="rtcp">${I.slice(0,4).map(i=>html`<span key=${i.id}><em>${(i.d||[]).length===1?RT_JL[i.d[0]]+' ':''}${i.t||'--:--'}</em>${i.l||'…'}</span>`)}${I.length>4&&html`<span className="more">+${I.length-4}</span>`}</div></div>
    <div onClick=${e=>e.stopPropagation()}><${Sw} on=${r.on!==false} set=${v=>upR(r.id,{on:v})} l="Routine active"/></div></div>`})}</div></div>`}
   <div className="glass psec"><p className="mtt">${R.length?'AJOUTER UNE ROUTINE':'CRÉE TA PREMIÈRE ROUTINE'}</p><div className="rttpl">${RT_TPL.map(t=>html`<button key=${t.n} onClick=${()=>create(t)}><span className="rtci"><${Ic} n=${t.ic} s=${16}/></span><b>${t.n}</b><small>${t.items.length?t.items.length+' étapes · modifiable':'vide · à toi de jouer'}</small></button>`)}</div></div></div>`}
-function ParamsView({onBack,level,setLevel,mode,setMode,go}){const[pg,setPg]=useState(null);const[mc,setMc]=useState(false);useView('params',pg||'root',!pg);
+function ParamsView({onBack,level,setLevel,mode,setMode,go}){const[pg,setPg]=usePersist('params-pg',null);const onBack0=onBack;onBack=()=>{setPg(null);onBack0&&onBack0()};const[mc,setMc]=useState(false);useView('params',pg||'root',!pg);
  useCS();const SD=athSet0(ATHP||'valentin-clain');const[s,setS]=usePersist('settings',SD);const S={...SD,...s};const u=(k,v)=>setS({...S,[k]:v});
  const[q,setQ]=usePersist('quiet',['22:30','07:00']);const[notifs,setNotifs]=usePersist('notifs',{seance:true,pesee:true,coach:true,courses:false,bilan:true,repas:false});
  const[wipe,setWipe]=useState(false);const[msg,setMsg]=useState('');useCS();const pcid=ATHP||'valentin-clain';const AL=pcid==='valentin-clain'?null:((CZS.ov('_ath','list')||{})[pcid]||null);const[pf,setPf]=usePersist('profile',PROF0);const PB=athProfBase(pcid);const P_=PB?PB:{...PROF0,...pf};const up=(k,v)=>{if(PB){const cur=(CZS.ov(pcid,'prof')||{}).v||{};CZS.set(pcid,'prof','v',{...PB,...cur,[k]:v},'Profil modifié par '+(PB.prenom||'l\'athlète')+' : '+k);if(AL)CZS.set('_ath','list',pcid,{...AL,[k]:v},'Profil modifié par '+(AL.prenom||'l\'athlète')+' : '+k);return}setPf({...P_,[k]:v});if(k==='prenom'||k==='nom')ME[k]=v};const[sh,setSh]=useState(null);const[tk,setTk]=useState('bug');const[gc,setGc]=useState(null);const objs=store.get('objectifs',[]);const gsel=gymCfg().sel;
