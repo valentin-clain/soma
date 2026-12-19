@@ -124,6 +124,20 @@ let _POSE_ET=null;const POSE_ET_S='{"c":["abs_thighs","back_double_bicep","back_
 const {useState,useMemo,useEffect,useRef,useLayoutEffect}=React;
 /* navigation : mémoire de défilement par vue */
 const NAV={pos:{},cur:'',view:{},el:()=>document.querySelector('.phone .scroll')};
+/* v644 · barres de navigation du bas : pas de sélection de texte, pas de menu au long appui,
+   et on peut glisser le doigt d'un onglet à l'autre (l'onglet sous le doigt s'ouvre, petite vibration) */
+(()=>{const SEL='nav.tabs,nav.cmnav,nav.asnav';let S=null;
+ const btnAt=(x,y,nav)=>{const e=document.elementFromPoint(x,y);const b=e&&e.closest('button');return b&&nav.contains(b)?b:null};
+ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
+ document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest(SEL))e.preventDefault()},true);
+ document.addEventListener('pointerdown',e=>{const nav=e.target.closest&&e.target.closest(SEL);if(!nav||e.button>0)return;S={nav,x0:e.clientX,cur:e.target.closest('button'),moved:false,id:e.pointerId}},true);
+ document.addEventListener('pointermove',e=>{if(!S||e.pointerId!==S.id)return;if(!S.moved&&Math.abs(e.clientX-S.x0)<10)return;
+  if(!S.moved){S.moved=true;S.nav.classList.add('tbscrub');try{S.nav.setPointerCapture(e.pointerId)}catch(_){}}
+  const b=btnAt(e.clientX,Math.min(e.clientY,S.nav.getBoundingClientRect().bottom-6),S.nav)||btnAt(e.clientX,S.nav.getBoundingClientRect().top+S.nav.offsetHeight/2,S.nav);
+  if(b&&b!==S.cur){S.cur=b;b.click();try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}}},true);
+ const end=e=>{if(!S||(e&&e.pointerId!==S.id))return;const mv=S.moved;S.nav.classList.remove('tbscrub');S=null;
+  if(mv){const sw=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',sw,true);setTimeout(()=>document.removeEventListener('click',sw,true),350)}};
+ document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);})();
 /* v642 · reprise de l'app : si on revient moins de 2 h après (app passée en arrière-plan, rechargée par iOS ou par une mise à jour),
    pas d'écran de verrouillage ni de retour à « Aujourd'hui » : on retrouve la page, la séance ou le questionnaire et la position de défilement */
 const SOMA_RESUME_MS=2*3600e3;
