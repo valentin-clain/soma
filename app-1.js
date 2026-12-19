@@ -3367,7 +3367,7 @@ function SupportView({init}){const[L,setL]=usePersist('tickets',[]);const list=i
    <button className="mnb tksend" disabled=${!tx.trim()} onClick=${send}><${Ic} n="send" s=${15}/>Envoyer</button></div>`}
  </div>`}
 
-function PSec({t,children,note}){return html`<div className="glass psec"><p className="mtt">${t}</p><div className="prs">${children}</div>${note&&html`<p className="sl" style=${{marginTop:6}}>${note}</p>`}</div>`}
+function PSec({t,children,note}){return html`<div className="glass psec"><p className="mtt">${t}</p><div className="prsl">${children}</div>${note&&html`<p className="sl" style=${{marginTop:6}}>${note}</p>`}</div>`}
 const PGS=[['profil','Profil','user1','#C9A27A'],['suivi','Mon suivi','chat','var(--gacc)'],['seance','Séance','lift','#FFC53D'],['nutri','Nutrition','food','#7BC49A'],['routine','Routines','calendar','#D8C29A'],['notif','Notifications','bell','#FF6683'],['app','Appareils & santé','heart','#B08968'],['conf','Confidentialité','lock','#A23347'],['look','Apparence','moon','#8A8F98'],['abo','Abonnement','card','#FFB81F'],['aide','Aide','help','#2BEA8A']];
 /* ═══ v350 · Routines : mini-planning + rappels ═══ */
 const RT_J=['L','M','M','J','V','S','D'];const RT_JL=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
@@ -3429,7 +3429,7 @@ function RoutineCfg(){const[op,setOp]=useState(null);const[R,setR0]=useState(rtL
       <div className="rt2j">${RT_J.map((j,k)=>html`<button key=${k} className=${(it.d||[]).includes(k)?'on':''} title=${RT_JL[k]} onClick=${()=>{const d=it.d||[];upI(it.id,{d:d.includes(k)?d.filter(x=>x!==k):[...d,k].sort()})}}>${j}</button>`)}<span className="rt2jl">${rtDays(it.d)}</span></div>
       <div className="rt2b">${[[null,'Aucun'],[0,'À l\'heure'],[5,'−5′'],[15,'−15′'],[30,'−30′'],[60,'−1 h']].map(([v,l])=>{const on=v===null?!it.bell:(it.bell&&(+it.av||0)===v);return html`<button key=${l} className=${on?'on':''} onClick=${()=>upI(it.id,v===null?{bell:false}:{bell:true,av:v})}>${l}</button>`})}</div></div></div>`)}
      <button className="rt2add" onClick=${()=>{const last=I[I.length-1];const nid=rtId();upR(cur.id,{items:[...I,{id:nid,d:last?last.d:[0,1,2,3,4],t:'',l:'',bell:true,av:0}]});setOp(nid)}}><span><${Ic} n="plus" s=${14}/></span>Ajouter une étape</button></div></div>
-   <div className="glass psec"><p className="mtt">RAPPELS</p><div className="prs">
+   <div className="glass psec"><p className="mtt">RAPPELS</p><div className="prsl">
     <${PRow} ic="bell" l="Notifications de l'app" d=${perm==='granted'?'Activées · tant que Sōma est ouvert':perm==='denied'?'Bloquées dans le navigateur':'Pour recevoir les rappels à l\'heure'}>${perm!=='granted'&&perm!=='denied'&&perm!=='na'?html`<button className="rtbtn" onClick=${ask}>Activer</button>`:html`<span className="rtok">${perm==='granted'?'✓':'—'}</span>`}<//>
     <${PRow} ic="calendar" l="Ajouter à mon agenda" d="Rappels sur ton téléphone, même app fermée (fichier .ics)"><button className="rtbtn" onClick=${()=>exp(cur)}>Exporter</button><//></div>${msg&&html`<p className="sl" style=${{marginTop:6}}>${msg}</p>`}</div>
    <button className="rtrm" onClick=${()=>{setR(R.filter(r=>r.id!==cur.id));setEd(null)}}>Supprimer cette routine</button></div>`}
@@ -3640,7 +3640,7 @@ function useSocPublish(){const me=ATHP||'valentin-clain';useEffect(()=>{let t;co
 /* ── réglages : profil public ── */
 function SocPrivSec({me,bare}){useCS();me=me||ATHP||'valentin-clain';const cf=socCfg(me);const P=socPrv(me);const vis=cf.vis!==false;
  const tg=k=>{socSet(me,{prv:{...(cf.prv||{}),[k]:!P[k]}},'Profil public · '+SOC_PRV.find(x=>x[0]===k)[1]+(P[k]?' masqué':' visible'));_socPub.t=0;setTimeout(()=>socPublish(me),300)};
- const W=bare?(({children})=>html`<div className="spprv"><div className="prs">${children}</div><p className="sl">Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.</p></div>`):PSec;
+ const W=bare?(({children})=>html`<div className="spprv"><div className="prsl">${children}</div><p className="sl">Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.</p></div>`):PSec;
  return html`<${W} t="PROFIL PUBLIC · COMMUNAUTÉ" note="Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.">
   <${PRow} ic="users" l="Apparaître dans la communauté" d=${vis?'Les athlètes de ton coach te voient':'Invisible · tu vois toujours les autres'}><${Sw} on=${vis} set=${()=>{socSet(me,{vis:!vis},vis?'Communauté · invisible':'Communauté · visible')}} l="Visible"/><//>
   ${SOC_PRV.map(([k,l,,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${P[k]?'Visible par les autres':'Masqué'}><${Sw} on=${vis&&P[k]} set=${()=>vis&&tg(k)} l=${l}/><//>`)}
