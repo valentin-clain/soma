@@ -1413,7 +1413,7 @@ function AthleteIn({asId,setAsId}){
    <div className=${'tabv '+(rn&&prev.current===tab?'l':dir)} key=${tab+'|'+rn}>
    ${TABC}
    </div>
-  </div>${lock&&html`<${LockScreen} demo=${demo} onGo=${()=>{if(!store.get('guided',false))setTab('today');setEnt(true)}} onDone=${()=>{setLock(false);setTimeout(()=>setEnt(false),400)}}/>`}<nav className=${"tabs"+(T.length>5?" t6":"")} ref=${navR}>${T.map(([k,l,ic])=>html`<button key=${k} aria-current=${tab===k?'page':undefined} onClick=${()=>tapTab(k)}>${ic}<span className="tbl">${l}</span>${(k==='moi'&&athBNUnread().length)||(k==='proto'&&AC&&czChemDue(AC))?html`<i className="tbdot"></i>`:''}</button>`)}</nav>${OVL}</div>
+  </div>${lock&&html`<${LockScreen} demo=${demo} onGo=${()=>{setEnt(true)}} onDone=${()=>{setLock(false);setTimeout(()=>setEnt(false),400)}}/>`}<nav className=${"tabs"+(T.length>5?" t6":"")} ref=${navR}>${T.map(([k,l,ic])=>html`<button key=${k} aria-current=${tab===k?'page':undefined} onClick=${()=>tapTab(k)}>${ic}<span className="tbl">${l}</span>${(k==='moi'&&athBNUnread().length)||(k==='proto'&&AC&&czChemDue(AC))?html`<i className="tbdot"></i>`:''}</button>`)}</nav>${OVL}</div>
   <aside className="col side" style=${{gap:18,paddingTop:6}}>
    <${ProfSwitch} v=${asId} set=${setAsId}/>
    <div><p className="k">Aperçu · espace athlète</p><h2 style=${{fontSize:26,fontWeight:700,marginTop:4}}>Ce que voit ${((czR().find(r=>r.id===asId)||{}).n||"l'athlète").split(" ")[0]}</h2><p className="note">Tout ce qui s'affiche vient de la fiche coach et de ce que l'athlète saisit. <button className="chip" onClick=${()=>{setLock(true)}}>Revoir l'accueil</button> ${vwA>=CZ_DESK_W&&html`<button className="chip" onClick=${()=>setAvw('auto')}>Vue ordinateur</button> `}<button className="chip skrsim" onClick=${czSkSim}>✦ Simuler une compétence</button> <button className="chip skrsim" onClick=${()=>czCycEndSim(asId)}>⚑ Simuler une fin de cycle</button></p>
@@ -8399,6 +8399,8 @@ function czAdjApply(C,l,e,ei,pct){const f=czBlkFor(C,l.si,e.n,ei);if(!f)return f
 function czNextKg(C,l,e,ei){try{const f=czBlkFor(C,l.si,e.n,ei);if(!f)return null;const W=czWkNo(C,l.d);const w=f.b.weeks.find(x=>x.w>W&&!x.off);if(!w)return null;const X=CZM.exo(e.n);const S=w.sets.filter(s=>s.setp!=='wu').map(s=>CZM.calcSet(C,X,f.b,s).cr).filter(x=>x>0);return S.length?{kg:Math.max(...S),X,w:w.w}:null}catch(_){return null}}
 /* audit d'une semaine, jour par jour */
 function czConvMeals(C,meals){return(meals||[]).filter(m=>m.items.length).map((m,i)=>{const items=m.items.map(it=>{const[n,st]=czSplitFood(it.f);return[n,st,Math.round(czGrams(it))]}).filter(x=>x[2]>0);const sig=(m.t+'|'+items.map(x=>x[0]).join(',')).split('').reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7).toString(36);let mac={k:0,p:0,g:0,l:0};try{mac=mealMacro(items)}catch(_){}return{id:'m'+(i+1)+sig,t:m.t,h:((C.dcfg||{}).times&&m.h)||'',n:items.slice(0,3).map(x=>x[0]).join(', '),items,mac}})}
+/* v649 · le suivi ne compte qu'à partir du moment où l'athlète a l'app : max(inscription, remise à zéro coach _lib~trackt0) */
+function czTrackT0(cid){let a='',b='';try{const T=CZS.ov('_lib','trackt0')||{};a=T[cid]||T.all||''}catch(e){}try{b=((CZS.ov('_lib','somi0')||{})[cid])||''}catch(e){}return a>b?a:b}
 function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date());const days=[...Array(7)].map((_,i)=>czAdd(ws,i));let L={D:days.map(d=>({d,ev:[]}))};try{L=czLived(c,ws)}catch(_){}
  let LG={},SD=[];try{LG=czWeekLogs(c,ws);SD=czSessDays(c)}catch(_){}
  const E=(()=>{try{const o=athGet(c.id,'eaten2',null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;return H[ws]||{}}catch(_){return{}}})();
@@ -8408,7 +8410,8 @@ function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date()
  const Q=(()=>{try{const A=athGet(c.id,'quest',{})||{};const F=qzForms();return Object.entries(A).filter(([id,a])=>a&&a.__at).map(([id,a])=>({d:czIso(new Date(a.__at)),t:(F[id]&&F[id].t)||id,lv:F[id]?qzLvl(F[id]):0}))}catch(_){return[]}})();
  const WB=(()=>{try{return Object.values(CZS.ov(c.id,'wbx')||{}).filter(x=>x&&x.d)}catch(_){return[]}})();
  const ADJ=czAdjLog(c.id);let npL=null;try{npL=czNoProgW(c,ws)}catch(_){}
- const JM={};{const used=new Set();SD.forEach((Sd,si)=>{let j=TR_J.indexOf(czNm(Sd.j));const l=LG[si];if(j<0&&l&&l.d&&l.d>=ws&&l.d<=czAdd(ws,6))j=Math.round((czD(l.d)-czD(ws))/864e5);if(j<0){j=0;while(used.has(j)&&j<6)j++}used.add(j);JM[si]=j})}
+ const JM={};{const used=new Set();SD.forEach((Sd,si)=>{const l=LG[si];if(l&&l.d&&l.d>=ws&&l.d<=czAdd(ws,6))JM[si]=Math.round((czD(l.d)-czD(ws))/864e5)});SD.forEach((Sd,si)=>{if(JM[si]!=null)return;let j=TR_J.indexOf(czNm(Sd.j));if(j<0){j=0;while(used.has(j)&&j<6)j++}used.add(j);JM[si]=j})}
+ const T0=czTrackT0(c.id);
  return days.map((d,i)=>{const past=d<today,isT=d===today,fut=d>today;const ev=(L.D[i]||{ev:[]}).ev;
   /* entraînement */
   const S=[];SD.forEach((Dd,si)=>{if(JM[si]!==i)return;const l=LG[si];if(npL&&!l)return;const st=l?czLogStats(c,l):null;const status=l&&(l.end||(st&&st.sd>=st.st&&st.st))?'done':l&&st&&st.sd?'part':d<today?'miss':'next';
@@ -8422,17 +8425,18 @@ function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date()
   const craq=ev.filter(x=>x.k==='food');const wb=WB.find(x=>x.d===d);const nut=wb&&wb.wb&&wb.wb.nutri!=null?+wb.wb.nutri:null;
   let di='none';if(nM||craq.length||nut!=null){if(fut)di='fut';else if(craq.some(x=>x.warn)||(nut!=null&&nut<70)||(nM&&ck&&ck/nM<.5))di='bad';else if(nM&&ck>=Math.ceil(nM*.8)||(nut!=null&&nut>=85&&!ck))di='ok';else if(isT)di='fut';else if(!ck&&nut==null)di='unk';else di='warn';if(craq.length&&di==='ok')di='warn';if(msN&&di==='ok')di='warn'}
   /* journal */
-  const ja=J.days[d]||{};const jn=Object.keys(ja).filter(k=>ja[k]&&ja[k].v!=null&&ja[k].v!=='').length;const jr=jn?'ok':fut||isT?'fut':'none';
+  const ja=J.days[d]||{};const jn=Object.keys(ja).filter(k=>ja[k]&&ja[k].v!=null&&ja[k].v!=='').length;let jr=jn?'ok':fut||isT?'fut':'none';
   const xtra=ev.filter(x=>!['sess','cardio','food'].includes(x.k)).concat(Q.filter(q=>q.d===d).map(q=>({k:'quest',ic:'note',t:'Questionnaire · '+q.t,sub:q.lv?'niveau '+q.lv+' terminé':'terminé'})));
-  return{d,i,past,isT,fut,tr,di,jr,S,card,craq,nM,ck,nut,ja,jn,xtra,ML}})}
+  if(T0&&d<T0){S.forEach(x=>{if(x.status==='miss'){x.status='pre';x.ev={sub:'avant l’app'}}});if(tr!=='ok'&&!S.some(x=>x.l))tr=S.length||card.length?'pre':'none';if(!ck&&nut==null&&!craq.length&&di!=='none')di='pre';if(jr!=='ok')jr='none'}
+  return{d,i,past,isT,fut,tr,di,jr,S,card,craq,nM,ck,nut,ja,jn,xtra,ML,pre:!!(T0&&d<T0)}})}
 /* vigilance sur 21 jours */
-function czRisk(c){const t=czIso(new Date());const ws=czMon();const A=[...czDayAudit(c,czAdd(ws,-14)),...czDayAudit(c,czAdd(ws,-7)),...czDayAudit(c,ws)].filter(x=>x.d<t);
+function czRisk(c){const t=czIso(new Date());const ws=czMon();const T0=czTrackT0(c.id);const A=[...czDayAudit(c,czAdd(ws,-14)),...czDayAudit(c,czAdd(ws,-7)),...czDayAudit(c,ws)].filter(x=>x.d<t&&!(T0&&x.d<T0));
  const R=[];let sc=0;const last=A.slice(-14);
  const jUsed=(()=>{try{return Object.keys(czJr(c.id).days).length>0}catch(_){return false}})();const mUsed=(()=>{try{const o=athGet(c.id,'eaten2',null);const H={...((o&&o.h)||{})};if(o&&o.d)H[o.d]=o.v;return Object.values(H).some(v=>v&&Object.values(v).some(Boolean))}catch(_){return false}})();
- let js=0;for(let k=A.length-1;k>=0&&A[k].jr!=='ok';k--)js++;if(!jUsed){js=0;R.push({lv:'warn',ic:'note',t:'Journal jamais rempli',sub:'Pas encore adopté par l’athlète'});sc+=5}if(js){const lv=js>=3?'bad':js===2?'mid':'warn';R.push({lv,ic:'note',t:js===1?'Journal non rempli hier':js+' jours sans journal',sub:js>=3?'Perte de rigueur installée':js===2?'Ça commence à glisser':'Simple avertissement'});sc+=Math.min(30,js*7)}
+ let js=0;for(let k=A.length-1;k>=0&&A[k].jr!=='ok';k--)js++;if(!jUsed&&A.length){js=0;R.push({lv:'warn',ic:'note',t:'Journal jamais rempli',sub:'Pas encore adopté par l’athlète'});sc+=5}if(js){const lv=js>=3?'bad':js===2?'mid':'warn';R.push({lv,ic:'note',t:js===1?'Journal non rempli hier':js+' jours sans journal',sub:js>=3?'Perte de rigueur installée':js===2?'Ça commence à glisser':'Simple avertissement'});sc+=Math.min(30,js*7)}
  const mis=A.filter(x=>x.tr==='bad').length;if(mis){R.push({lv:mis>=3?'bad':mis===2?'mid':'warn',ic:'lift',t:'Séance manquée · '+czOrd(mis),sub:'sur 3 semaines'+(mis>=3?' · écart de rigueur':'')});sc+=mis*12}
  const dbad=last.filter(x=>x.di==='bad').length;if(dbad){R.push({lv:dbad>=3?'bad':dbad===2?'mid':'warn',ic:'flame',t:'Diète non respectée · '+czOrd(dbad),sub:'sur 14 jours'});sc+=dbad*9}
- let du=0;for(let k=A.length-1;k>=0&&A[k].di==='unk';k--)du++;if(!mUsed){du=0;R.push({lv:'warn',ic:'food',t:'Repas jamais cochés',sub:'Diète non suivie dans l’app'});sc+=5}if(du>=2){R.push({lv:du>=4?'mid':'warn',ic:'food',t:du+' jours sans repas cochés',sub:'Diète non renseignée'});sc+=Math.min(16,du*4)}
+ let du=0;for(let k=A.length-1;k>=0&&A[k].di==='unk';k--)du++;if(!mUsed&&A.length){du=0;R.push({lv:'warn',ic:'food',t:'Repas jamais cochés',sub:'Diète non suivie dans l’app'});sc+=5}if(du>=2){R.push({lv:du>=4?'mid':'warn',ic:'food',t:du+' jours sans repas cochés',sub:'Diète non renseignée'});sc+=Math.min(16,du*4)}
  const adj=A.reduce((a,x)=>a+x.S.reduce((b,s)=>b+s.adj.filter(z=>!z.done).length,0),0);if(adj){R.push({lv:adj>=4?'mid':'warn',ic:'tempo',t:adj+' charge'+(adj>1?'s':'')+' à ajuster',sub:'RIR ou reps hors cible'});sc+=Math.min(10,adj*2)}
  /* baisse d'engagement : activité de la dernière semaine vs les 2 précédentes */
  const act=x=>(x.jr==='ok'?1:0)+(x.di==='ok'?1:0)+(x.tr==='ok'||x.tr==='warn'?1:0)+(x.xtra.length?1:0);const w3=A.slice(-7).reduce((a,x)=>a+act(x),0),w12=A.slice(0,-7).reduce((a,x)=>a+act(x),0)/Math.max(1,Math.ceil((A.length-7)/7));
@@ -8478,7 +8482,7 @@ function OvsDay({c,x,onSess,only}){const O=k=>!only||only===k;const C=czClient(c
  </div>`}
 function OvSuivi({c,setTab}){useCS();const[ws,setWs]=useState(()=>czMon());const t=czIso(new Date());const A=czDayAudit(c,ws);const[pop,setPop]=useState(null);const setSel=()=>{};const[ts,setTs]=useState(null);
  const RK=(()=>{try{return czRisk(c)}catch(e){return{sc:0,lvl:'Stable',tone:'ok',R:[]}}})();const isCur=ws===czMon();const col=OVS_C[RK.tone];
- const dayTone=x=>{const L=[x.tr,x.di,x.jr];return L.includes('bad')?'bad':L.includes('warn')||L.includes('unk')?'warn':L.every(v=>v==='none'||v==='fut')?'fut':'ok'};
+ const dayTone=x=>{const L=[x.tr,x.di,x.jr];return L.includes('bad')?'bad':L.includes('warn')||L.includes('unk')?'warn':L.every(v=>v==='none'||v==='fut'||v==='pre')?'fut':'ok'};
  const openS=(x,s)=>{const C=czClient(c.id)||c;setTs({D:s.Dd,si:s.si,d:s.l?s.l.d:x.d,l:s.l,st:s.st,rep:[]})};
  return html`<section className="czcard ovs">
   <header className="ovsh"><div><small>${czDMY(ws).slice(0,5)} → ${czDMY(czAdd(ws,6)).slice(0,5)}</small><h3>Suivi ${isCur?'de la semaine':'· semaine passée'}</h3></div>
@@ -8487,7 +8491,7 @@ function OvSuivi({c,setTab}){useCS();const[ws,setWs]=useState(()=>czMon());const
    <div className="ovsrt"><small>RISQUE DE DÉCROCHAGE</small><b style=${{color:col}}>${RK.lvl}</b>${RK.R.length?html`<div className="ovsrl">${RK.R.slice(0,4).map((r,k)=>html`<span key=${k} className=${'l-'+r.lv}><${CIc} n=${r.ic} s=${11}/>${r.t}<small>${r.sub}</small></span>`)}</div>`:html`<p className="ovsfine"><${CIc} n="check" s=${12}/>Tout est sous contrôle sur 3 semaines.</p>`}</div></div>
   <div className="ovsw">${A.map((x,k)=>{const tn=dayTone(x);return html`<div key=${x.d} className=${'ovsc t-'+tn+(x.isT?' now':'')+(x.fut?' fut':'')}>
     <span className="ovscj"><small>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][k]}</small><b>${czDMY(x.d).slice(0,2)}</b></span>
-    <span className="ovscs"><${OvsDot} st=${x.tr} ic="lift" l="Entraînement" onClick=${()=>x.S.length===1&&!x.card.length?openS(x,x.S[0]):setPop({x,k:'tr'})}/><${OvsDot} st=${x.di} ic="food" l="Diète" onClick=${()=>setPop({x,k:'di'})}/><${OvsDot} st=${x.jr} ic="note" l="Journal" onClick=${()=>setPop({x,k:'jr'})}/></span>
+    <span className="ovscs">${x.tr==="none"?html`<span className="ovsd ovsd0" aria-hidden="true"></span>`:""}${x.tr!=="none"&&html`<${OvsDot} st=${x.tr} ic="lift" l="Entraînement" onClick=${()=>x.S.length===1&&!x.card.length?openS(x,x.S[0]):setPop({x,k:'tr'})}/>`}<${OvsDot} st=${x.di} ic="food" l="Diète" onClick=${()=>setPop({x,k:'di'})}/><${OvsDot} st=${x.jr} ic="note" l="Journal" onClick=${()=>setPop({x,k:'jr'})}/></span>
     ${x.xtra.length?html`<button className="ovscx" title="Retours & remarques" onClick=${()=>setPop({x,k:'xt'})}>${x.xtra.length}</button>`:''}</div>`})}</div>
   ${pop&&html`<${Modal} title=${{tr:'Entraînement',di:'Diète',jr:'Journal',xt:'Retours & remarques'}[pop.k]} eyebrow=${['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][pop.x.i]+' '+czDMY(pop.x.d).slice(0,5)} onClose=${()=>setPop(null)}><div className="ovspop"><${OvsDay} c=${c} x=${pop.x} only=${pop.k} onSess=${s=>{setPop(null);openS(pop.x,s)}}/></div></${Modal}>`}
   ${ts&&html`<${TrackSess} c=${c} x=${ts} onClose=${()=>setTs(null)}/>`}
@@ -10578,7 +10582,7 @@ function CmSetSheet({c,x,onClose}){const{e,s,j,b,wi}=x;const X=e.X;const st=(czC
 
 /* ── fiche athlète : séances (ce que voit l'athlète, éditable), bilans, actions ── */
 function CmAth({id,go,opt}){useCS();let c=null;try{c=czClient(id)}catch(e){}const r=(()=>{try{return czR(1).find(x=>x.id===id)}catch(e){return null}})();
- const[sub,setSub]=useState((opt&&opt.sub)||'ov');const[wi0,setWi]=useState(null);const[di,setDi]=useState(czTodayI());const[ed,setEd]=useState(null);const[bv,setBv]=useState(null);
+ const[sub,setSub0]=useState(()=>(opt&&opt.sub)||store.get('cm-sub-'+id,'ov'));const setSub=k=>{store.set('cm-sub-'+id,k);setSub0(k)};const[wi0,setWi]=useState(null);const[di,setDi]=useState(czTodayI());const[ed,setEd]=useState(null);const[bv,setBv]=useState(null);
  useEffect(()=>{if(opt&&opt.bil&&c){const b=czBilansOf(c).find(x=>x.id===opt.bil);if(b)setBv(b)}},[]);
  if(!c||!r)return html`<div className="cmpg"><${CmTop} t="Athlète" back=${()=>go('aths')}/><p className="cmmut">Dossier introuvable.</p></div>`;
  const cw=czCurWeek(c);const wiNow=czWeekIdx(c);const blk0=c.maquette.ex[0];const nW=blk0?blk0.weeks.length:0;const wi=wi0==null?wiNow:Math.max(0,Math.min(nW-1,wi0));
@@ -10655,14 +10659,16 @@ function CmAlf({go}){useCS();const[op,setOp]=useState(null);const[,re]=useState(
   ${!T.length&&html`<div className="cmempty"><${CIc} n="check" s=${22}/><b>Rien à traiter</b><small>Alfred te prévient dès qu'un athlète a besoin de toi.</small></div>`}
   <p className="cmfine">Réglages d'Alfred (ton, relances automatiques, méthode) : sur la version ordinateur.</p></div>`}
 
+let _cmPos=null;const CM_POS=()=>_cmPos||(_cmPos=store.get('cm-pos',{})||{});
 function CoachMobile({setRole,toDesk}){useCS();const[,re]=useState(0);
  useEffect(()=>{CZS.init();const f=()=>re(x=>x+1);addEventListener('cz-imp',f);try{CZ_IMP.load()}catch(e){}return()=>removeEventListener('cz-imp',f)},[]);
- const[v,setV]=useState(()=>store.get('cm-v',{t:'home'}));const HS=useRef([]);const vr=useRef(v);vr.current=v;const show=n=>{setV(n);store.set('cm-v',{t:n.t,id:n.id});const el=document.querySelector('.cmscr');if(el)el.scrollTop=0};
+ const[v,setV]=useState(()=>store.get('cm-v',{t:'home'}));const HS=useRef([]);const vr=useRef(v);vr.current=v;const cmScR=useRef();useLayoutEffect(()=>{if(cmScR.done)return;cmScR.done=1;const el=cmScR.current;const y=CM_POS()[v.t+'|'+(v.id||'')]||0;if(!el||y<5)return;let n=0;const tk=()=>{if(++n>40)return;el.scrollTop=y;if(Math.abs(el.scrollTop-y)>4)setTimeout(tk,100)};tk()},[]);
+ const show=n=>{setV(n);store.set('cm-v',{t:n.t,id:n.id});const P=CM_POS();delete P[n.t+'|'+(n.id||'')];const el=document.querySelector('.cmscr');if(el)el.scrollTop=0};
  const go=(t,id,opt,root)=>{if(t==='chat'){store.set('cz-inbox',{k:'ath',id});t='msg'}const n={t,id:id||null,opt:opt||null};if(root)HS.current=[];else HS.current.push(vr.current);if(HS.current.length>20)HS.current.shift();show(n)};
  const back=()=>{const p=HS.current.pop();if(p){if(p.t!=='msg')try{store.set('cz-inbox',null)}catch(e){}show(p);return true}show({t:'home'});return false};window.__cmBack=back;window.__cmBackChat=()=>{const p=HS.current[HS.current.length-1];if(p&&p.t==='ath'){try{store.set('cz-inbox',null)}catch(e){}back();return true}return false};
  let un=0;try{un=czInbox().reduce((a,x)=>a+x.un,0)}catch(e){}let hot=0;try{hot=czAlfTasks().filter(x=>x.k==='hot').length}catch(e){}
  const N=[['home',"Aujourd'hui",'home',hot],['aths','Athlètes','users',0],['msg','Messages','chat',un],['more','Plus','dots',0]];const cur=v.t==='ath'||v.t==='dos'?'aths':v.t==='fin'||v.t==='alf'?'more':v.t;
- return html`<div className="cz czm"><div className=${'cmscr'+(v.t==='msg'?' msgv':'')}><${Safe} key=${v.t+'|'+(v.id||'')}>
+ return html`<div className="cz czm"><div className=${'cmscr'+(v.t==='msg'?' msgv':'')} ref=${cmScR} onScroll=${e=>{const P=CM_POS();P[v.t+'|'+(v.id||'')]=Math.round(e.currentTarget.scrollTop);clearTimeout(cmScR.t);cmScR.t=setTimeout(()=>store.set('cm-pos',P),250)}}><${Safe} key=${v.t+'|'+(v.id||'')}>
   ${v.t==='home'&&html`<${CmHome} go=${go}/>`}${v.t==='aths'&&html`<${CmAths} go=${go}/>`}${v.t==='ath'&&html`<${CmAth} key=${v.id} id=${v.id} go=${go} opt=${v.opt}/>`}
   ${v.t==='msg'&&html`<${CoachInbox} mob open=${id=>go('ath',id)}/>`}${v.t==='more'&&html`<${CmMore} setRole=${setRole} toDesk=${toDesk} go=${go}/>`}${v.t==='dos'&&html`<${CmDos} key=${v.id+(v.opt&&v.opt.tab)} id=${v.id} tab=${v.opt&&v.opt.tab} go=${go}/>`}${v.t==='fin'&&html`<${CmFin} go=${go}/>`}${v.t==='alf'&&html`<${CmAlf} go=${go}/>`}</${Safe}></div>
   <nav className="cmnav">${N.map(([k,l,ic,b])=>html`<button key=${k} aria-current=${cur===k?'page':undefined} onClick=${()=>go(k,null,null,1)}><span><${CIc} n=${ic} s=${20}/>${b?html`<em>${b}</em>`:''}</span><small>${l}</small></button>`)}</nav><${Toasts}/></div>`}

@@ -142,11 +142,13 @@ const NAV={pos:{},cur:'',view:{},el:()=>document.querySelector('.phone .scroll')
    pas d'écran de verrouillage ni de retour à « Aujourd'hui » : on retrouve la page, la séance ou le questionnaire et la position de défilement */
 const SOMA_RESUME_MS=2*3600e3;
 const SOMA_FRESH=(()=>{try{return Date.now()-(+localStorage.getItem('soma.seen')||0)>SOMA_RESUME_MS}catch(e){return true}})();
-try{if(!SOMA_FRESH){const P=JSON.parse(localStorage.getItem('soma.navpos')||'null');if(P&&P.pos)Object.assign(NAV.pos,P.pos)}}catch(e){}
+try{const P=JSON.parse(localStorage.getItem('soma.navpos')||'null');if(P&&P.pos)Object.assign(NAV.pos,P.pos)}catch(e){} /* v649 : même après le verrouillage, on revient là où on était */
 (()=>{const up=()=>{try{localStorage.setItem('soma.seen',String(Date.now()));localStorage.setItem('soma.navpos',JSON.stringify({pos:NAV.pos,cur:NAV.cur}))}catch(e){}};up();
  document.addEventListener('visibilitychange',up);addEventListener('pagehide',up);setInterval(()=>{if(!document.hidden)up()},15000)})();
-function navTo(k,restore){NAV.cur=k;const el=NAV.el();if(!el)return;const y=restore?(NAV.pos[k]||0):0;if(!restore)NAV.pos[k]=0;el.scrollTop=y;requestAnimationFrame(()=>{if(NAV.cur===k)el.scrollTop=y});setTimeout(()=>{if(NAV.cur===k&&Math.abs(el.scrollTop-y)>4)el.scrollTop=y},140)}
-function useView(tab,key,restore){useLayoutEffect(()=>{NAV.view[tab]=key;navTo(tab+':'+key,restore)},[tab,key])}
+function navTo(k,restore){NAV.cur=k;const el=NAV.el();if(!el)return;const y=restore?(NAV.pos[k]||0):0;if(!restore)NAV.pos[k]=0;el.scrollTop=y;requestAnimationFrame(()=>{if(NAV.cur===k)el.scrollTop=y});setTimeout(()=>{if(NAV.cur===k&&Math.abs(el.scrollTop-y)>4)el.scrollTop=y},140);
+ if(restore&&y>4){let n=0,stop=false;const st=()=>{stop=true};['touchstart','wheel','pointerdown'].forEach(e=>el.addEventListener(e,st,{once:true,passive:true}));const tk=()=>{if(stop||NAV.cur!==k||++n>40)return;if(Math.abs(el.scrollTop-y)>4){el.scrollTop=y;NAV.pos[k]=y}if(Math.abs(el.scrollTop-y)>4)setTimeout(tk,100)};setTimeout(tk,220)}}
+const NAV_RES=new Set();
+function useView(tab,key,restore){useLayoutEffect(()=>{NAV.view[tab]=key;const k=tab+':'+key;const r=restore||(!NAV_RES.has(k)&&(NAV.pos[k]||0)>0);NAV_RES.add(k);navTo(k,r)},[tab,key])}
 function navTop(){const el=NAV.el();if(!el)return;const y0=el.scrollTop,t0=performance.now(),D=Math.min(320,140+y0/12);const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.scrollTop=y0*(1-e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const html=htm.bind(React.createElement);
 const fmt=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
