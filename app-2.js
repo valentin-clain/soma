@@ -5044,8 +5044,8 @@ function CzContext({c}){const r=(c.rm||[]).slice(-1)[0]||{};const cw=czCurWeek(c
    ${op&&html`<div className="pw3g">
     <div className="pw3c weak"><p>Retards · mensurations</p>${G.mens.length?html`<div className="pw3m">${G.mens.slice(0,6).map(x=>html`<span key=${x.k}><b>${x.k}</b><small>${N1(x.v)} → ${N1(x.tg)} cm</small><em>+${fmt(x.d,1)}</em></span>`)}</div>`:html`<span className="czmut">Pas assez de mensurations.</span>`}</div>
     <div className="pw3c weak"><p>Proportions à travailler</p>${G.weak.length?G.weak.map(x=>html`<div key=${x.l} className="pw3r"><span><b>${x.l}</b><small>${fmt(x.v,2)} / ${fmt(x.id,2)}</small><em>${fmt(x.sc*100)} %</em></span>${x.need?html`<strong>${x.need>0?'+':'−'}${fmt(Math.abs(x.need),1)} cm de ${x.pn}</strong>`:''}<i className="pw3bar"><i style=${{width:Math.min(100,x.sc*100)+'%'}}></i></i></div>`):html`<span className="czmut">—</span>`}</div>
-   </div>
-   <div className="pw3s"><p>Points forts</p>${G.strong.length?G.strong.map(x=>html`<span key=${x.l}><b>${x.l}</b> ${fmt(x.v,2)} <em>${fmt(x.sc*100)} %</em></span>`):html`<span className="czmut">—</span>`}</div>`}</div>
+    <div className="pw3c strong"><p>Points forts</p>${G.strong.length?G.strong.map(x=>html`<div key=${x.l} className="pw3f"><b>${x.l}</b><small>${fmt(x.v,2)}</small><em>${fmt(x.sc*100)} %</em></div>`):html`<span className="czmut">—</span>`}</div>
+   </div>`}</div>
   <button className="pcol pw3col" onClick=${()=>setOp(!op)} title=${op?'Réduire':'Déplier'}><${CIc} n=${op?'up':'down'} s=${13}/></button>
   ${zm&&html`<${CzZoomNav} L=${(cv?[[cv.k,cv.src],...TH]:P).map(([k,s2])=>({src:s2,label:czPhN(k)+' · '+czDMY(b.d)}))} cur=${zm} onClose=${()=>setZm(null)}/>`}</section>`}
 
@@ -5095,7 +5095,7 @@ function WzLoads({c,W,save:save0,meta,setMeta,di,setDi,wk,setWk,cfg,side}){const
  /* v657 · grand écran : un exercice = une page ; un cran de molette = exercice suivant, recadré */
  useEffect(()=>{if(!side)return;const sc=document.querySelector('.czcenter');if(!sc)return;const H=document.documentElement;H.classList.add('cz-pwz4');
   const fit=()=>{const w=document.querySelector('.pwz .pwwho'),ph=document.querySelector('.pwz .pwh');const wh=(w?w.getBoundingClientRect().height:32);sc.style.setProperty('--pwwh',(wh-14)+'px');const top=wh+(ph?ph.getBoundingClientRect().height:0)+16;sc.style.setProperty('--wztop',top+'px');sc.style.setProperty('--wzh',Math.max(420,sc.clientHeight-top-14)+'px')};fit();addEventListener('resize',fit);
-  let lock=0,acc=0,at=0;const pts=()=>[...document.querySelectorAll('.wzs3.side .wzg')];
+  let lock=0,acc=0,at=0;const pts=()=>[...document.querySelectorAll('.wzs3.side section.wzg')];
   const go=dir=>{const P=pts();if(!P.length)return;const top=parseFloat(getComputedStyle(sc).getPropertyValue('--wztop'))||48;const st=sc.scrollTop;const Y=[0,...P.map(e=>e.getBoundingClientRect().top-sc.getBoundingClientRect().top+st-top)];let k=Y.findIndex(y=>y>st+4);if(dir<0){k=-1;for(let q=Y.length-1;q>=0;q--)if(Y[q]<st-4){k=q;break}}if(k<0)return;lock=Date.now()+620;sc.scrollTo({top:Y[k],behavior:'smooth'})};
   const wh=ev=>{if(ev.ctrlKey||Math.abs(ev.deltaX)>Math.abs(ev.deltaY))return;const t=ev.target;if(t.closest&&t.closest('.wzcol2,.czmodal,.czpop,.pick,[role=listbox]'))return;const tb=t.closest&&t.closest('.wzt');if(tb){const can=ev.deltaY>0?tb.scrollTop+tb.clientHeight<tb.scrollHeight-2:tb.scrollTop>2;if(can)return}
    ev.preventDefault();if(Date.now()<lock)return;const n=Date.now();if(n-at>200)acc=0;at=n;acc+=ev.deltaY;if(Math.abs(acc)<24)return;const d=acc>0?1:-1;acc=0;go(d)};
