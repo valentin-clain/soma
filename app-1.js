@@ -2503,23 +2503,27 @@ function pfDonut({S,s=150}){const T=S.reduce((a,x)=>a+(x.v||0),0)||1;let a0=-Mat
 function pfLock({t,d,id,go,c}){return html`<button className="glass pflock" onClick=${()=>go('quest:'+id)} style=${{'--pc':c||'#E8B4BE'}}><span><${Ic} n="spark" s=${18}/></span><div><b>${t}</b><small>${d}</small></div><em>Répondre <${Ic} n="chev" s=${12}/></em></button>`}
 /* v582 · profil psy public : partagé dans la communauté, comparaison + compatibilité */
 const PSY_BL=[['psy','Style de personnalité','spark'],['psy2','Les 5 grands traits','users'],['psy3','Force mentale','flame']];
-function psySnap(){const A=store.get('quest',{})||{};const F=qzForms();const o={at:Date.now()};let n=0;PSY_BL.forEach(([id])=>{try{const S=F[id]&&A[id]&&qzScore(F[id],A[id]);if(S){o[id]=S.filter(x=>x.v!=null).map(x=>({k:x.k,l:x.l,c:x.c,d:x.d||'',v:Math.round(x.v)}));n+=o[id].length}}catch(e){}});const col=(o.psy||[]).slice().sort((a,b)=>b.v-a.v)[0];o.dom=col?col.l:'';return n?o:null}
-const psyPubAll=()=>CZS.ov('_soc','psy')||{};
-const psyPub=id=>{const p=psyPubAll()[id];return p&&!p.off&&socCfg(id).psy?p:null};
-function psyPublish(me,on){const S=psySnap();if(on&&!S){alertMsg('Remplis d\'abord au moins un questionnaire de personnalité.');return}socSet(me,{psy:!!on},on?'Profil psy · public':'Profil psy · privé');CZS.set('_soc','psy',me,on?S:{off:1,at:Date.now()},on?'Profil psy partagé':'Profil psy masqué')}
-function PsyPubTg(){useCS();const me=ATHP||'valentin-clain';const on=!!socCfg(me).psy;
- useEffect(()=>{if(!on)return;const S=psySnap();const cur=psyPubAll()[me];if(!S)return;const strip=x=>JSON.stringify({...x,at:0});if(!cur||cur.off||strip(cur)!==strip(S))CZS.set('_soc','psy',me,S,'Profil psy · mis à jour')},[on]);
- return html`<div className="glass ppub"><span className="ppubi"><${Ic} n=${on?'users':'lock'} s=${16}/></span><div><b>${on?'Profil public':'Profil privé'}</b><small>${on?'Visible dans Communauté : les athlètes peuvent le consulter et se comparer à toi.':'Toi seul (et ton coach) le voyez.'}</small></div><button className=${'soctg'+(on?' on':'')} aria-label=${on?'Rendre privé':'Rendre public'} onClick=${()=>psyPublish(me,!on)}><i></i></button></div>`}
+function psySnap(cid){const me0=ATHP||'valentin-clain';const A=(!cid||cid===me0?store.get('quest',{}):athGet(cid,'quest',{}))||{};const F=qzForms();const o={at:Date.now()};let n=0;PSY_BL.forEach(([id])=>{try{const S=F[id]&&A[id]&&qzScore(F[id],A[id]);if(S){o[id]=S.filter(x=>x.v!=null).map(x=>({k:x.k,l:x.l,c:x.c,d:x.d||'',v:Math.round(x.v)}));n+=o[id].length}}catch(e){}});const col=(o.psy||[]).slice().sort((a,b)=>b.v-a.v)[0];o.dom=col?col.l:'';return n?o:null}
+/* v671 · le partage passe par la fiche publique (~pub), lisible par les autres athlètes ; blocs au choix */
+const psyBlk=id=>{const b=((socCfg(id).prv||{}).psyB)||{};return Object.fromEntries(PSY_BL.map(([k])=>[k,b[k]!==false]))};
+const psyShare=id=>{const S=psySnap(id);if(!S)return null;const B=psyBlk(id);const o={};PSY_BL.forEach(([k])=>{if(B[k]&&S[k]&&S[k].length)o[k]=S[k]});if(!Object.keys(o).length)return null;o.dom=o.psy?S.dom:'';return o};
+const psyPub=id=>{if(!socPrv(id).psy||socCfg(id).vis===false)return null;return socLive(id)?psyShare(id):(socSnap(id)||{}).psy||null};
+function psyPublish(me,on){if(on&&!psySnap()){alertMsg('Remplis d\'abord au moins un questionnaire de personnalité.');return}socSet(me,{prv:{...(socCfg(me).prv||{}),psy:!!on}},on?'Profil psy · partagé':'Profil psy · privé');_socPub.t=0;setTimeout(()=>socPublish(me),300)}
+function PsyPubTg(){useCS();const me=ATHP||'valentin-clain';const on=socPrv(me).psy;const vis=socCfg(me).vis!==false;const B=psyBlk(me);const S=psySnap()||{};
+ const tb=k=>{socSet(me,{prv:{...(socCfg(me).prv||{}),psyB:{...B,[k]:!B[k]}}},'Profil psy · partage modifié');_socPub.t=0;setTimeout(()=>socPublish(me),300)};
+ return html`<div className="glass ppub"><span className="ppubi"><${Ic} n=${on?'users':'lock'} s=${16}/></span><div><b>${on?'Partagé dans la communauté':'Privé'}</b><small>${on?(vis?'Les autres athlètes peuvent le lire et se comparer à toi.':'Ton profil communauté est invisible : personne ne le voit pour l’instant.'):'Toi et ton coach le voyez. Active pour le partager aux autres athlètes.'}</small></div><button className=${'soctg'+(on?' on':'')} aria-label=${on?'Rendre privé':'Partager'} onClick=${()=>psyPublish(me,!on)}><i></i></button>
+  ${on&&html`<div className="ppubk">${[['psy','Couleurs'],['psy2','Personnalité'],['psy3','Mental']].filter(([k])=>S[k]).map(([k,l])=>html`<button key=${k} aria-pressed=${B[k]} onClick=${()=>tb(k)}><${Ic} n=${B[k]?'check':'lock'} s=${11}/>${l}</button>`)}<small>Auto-évaluations et profil général : jamais partagés.</small></div>`}</div>`}
 function psyCompat(A,B){const rows=[];PSY_BL.forEach(([id,t])=>{const a=A&&A[id],b=B&&B[id];if(!a||!b)return;a.forEach(x=>{const y=b.find(z=>z.k===x.k);if(y)rows.push({bl:id,bt:t,k:x.k,l:x.l,c:x.c,a:x.v,b:y.v,df:Math.abs(x.v-y.v)})})});
  const blk=PSY_BL.map(([id,t,ic])=>{const R=rows.filter(r=>r.bl===id);return R.length?{id,t,ic,p:Math.round(100-R.reduce((s,r)=>s+r.df,0)/R.length)}:null}).filter(Boolean);
  const tot=blk.length?Math.round(blk.reduce((s,b)=>s+b.p,0)/blk.length):null;const srt=[...rows].sort((x,y)=>x.df-y.df);
  return{rows,blk,tot,same:srt.slice(0,3),diff:srt.slice(-3).reverse().filter(r=>r.df>=15)}}
-function PsyCmpSheet({id,name,onClose}){useCS();const me=ATHP||'valentin-clain';const P=psyPub(id);const M=psySnap();const[tb,setTb]=useState('pro');const K=psyCompat(M,P);
+function PsyCmpSheet({id,name,onClose,tab}){useCS();const me=ATHP||'valentin-clain';const own=id===me;const P=psyPub(id);const M=psySnap();const[tb,setTb]=useState(tab||'pro');const K=psyCompat(M,P);
  const vt=p=>p>=80?'Très compatibles':p>=65?'Bonne entente':p>=50?'Complémentaires':'Très différents';
  return html`<${GSheet} title=${name} eyebrow="Profil psychologique" icon="spark" onClose=${onClose}>
   ${!P?html`<p className="admut">Ce profil n'est pas public.</p>`:html`
-  <div className="seg pcseg">${[['pro','Son profil'],['cmp','Comparer'],['cpt','Compatibilité']].map(([k,l])=>html`<button key=${k} aria-pressed=${tb===k} onClick=${()=>setTb(k)}>${l}</button>`)}</div>
-  ${tb==='pro'&&html`<div className="pcbl">${P.dom?html`<p className="pcdom">Dominante <b>${P.dom.split(' · ')[1]||P.dom}</b></p>`:''}${PSY_BL.filter(([b])=>P[b]).map(([b,t,ic])=>html`<div key=${b} className="pcb"><p className="mtt"><${Ic} n=${ic} s=${12}/>${t.toUpperCase()}</p>${P[b].map(x=>html`<div key=${x.k} className="pcr"><span>${x.l}</span><i><u style=${{width:x.v+'%',background:x.c}}></u></i><b className="num">${x.v}</b></div>`)}</div>`)}</div>`}
+  ${!own&&html`<div className="seg pcseg">${[['pro','Son profil'],['cmp','Comparer'],['cpt','Compatibilité']].map(([k,l])=>html`<button key=${k} aria-pressed=${tb===k} onClick=${()=>setTb(k)}>${l}</button>`)}</div>`}
+  ${tb==='pro'&&html`<${ProfilPage} ro=${{S:P,nm:own?'':name.split(' ')[0],bare:1}}/>`}
+  ${false&&html`<div className="pcbl">${P.dom?html`<p className="pcdom">Dominante <b>${P.dom.split(' · ')[1]||P.dom}</b></p>`:''}${PSY_BL.filter(([b])=>P[b]).map(([b,t,ic])=>html`<div key=${b} className="pcb"><p className="mtt"><${Ic} n=${ic} s=${12}/>${t.toUpperCase()}</p>${P[b].map(x=>html`<div key=${x.k} className="pcr"><span>${x.l}</span><i><u style=${{width:x.v+'%',background:x.c}}></u></i><b className="num">${x.v}</b></div>`)}</div>`)}</div>`}
   ${tb==='cmp'&&html`<div className="pcbl">${!M?html`<p className="admut">Remplis tes questionnaires pour te comparer.</p>`:html`<div className="pclg"><span><i className="me"></i>Toi</span><span><i className="th"></i>${name}</span></div>
    ${PSY_BL.filter(([b])=>P[b]&&M[b]).map(([b,t,ic])=>html`<div key=${b} className="pcb"><p className="mtt"><${Ic} n=${ic} s=${12}/>${t.toUpperCase()}</p>${P[b].map(x=>{const y=M[b].find(z=>z.k===x.k);if(!y)return null;return html`<div key=${x.k} className="pcc"><div className="pcch"><span>${x.l}</span><small className="num">${y.v} · ${x.v}</small></div><i className="me"><u style=${{width:y.v+'%'}}></u></i><i className="th"><u style=${{width:x.v+'%'}}></u></i></div>`})}</div>`)}`}</div>`}
   ${tb==='cpt'&&html`<div className="pcbl">${K.tot==null?html`<p className="admut">Remplis tes questionnaires pour voir votre compatibilité.</p>`:html`
@@ -2529,23 +2533,24 @@ function PsyCmpSheet({id,name,onClose}){useCS();const me=ATHP||'valentin-clain';
    ${K.diff.length?html`<div className="pcb"><p className="mtt">VOS DIFFÉRENCES</p>${K.diff.map(r=>html`<div key=${r.k} className="pcpt"><b>${r.l}</b><small>${r.a>r.b?'toi plus':name.split(' ')[0]+' plus'} · écart ${r.df}</small></div>`)}</div>`:''}
    <p className="pfnote">Indicatif : basé sur vos questionnaires, pas un verdict.</p>`}</div>`}`}
  </${GSheet}>`}
-function ProfilPage({onBack,go}){const A=store.get('quest',{})||{};const F=qzForms();const sc=id=>F[id]&&A[id]&&qzScore(F[id],A[id]);
+/* ro = {A,E,nm} vue coach · {S,nm,bare} vue communauté (uniquement les blocs partagés) */
+function ProfilPage({onBack,go,ro}){const A=(ro?ro.A:store.get('quest',{}))||{};const F=qzForms();const sc=id=>ro&&ro.S?ro.S[id]||null:F[id]&&A[id]&&qzScore(F[id],A[id]);const HIS=ro&&ro.nm;const ti=(a,b)=>HIS?b:a;
  const C=sc('psy'),B5=sc('psy2'),M=sc('psy3');const g=(S,k)=>(S||[]).find(x=>x.k===k)||{};
  const col=C?[...C].filter(x=>x.v!=null).sort((a,b)=>b.v-a.v):null;const dom=col&&col[0],sec=col&&col[1];const cn=x=>x.l.split(' · ');
- const EV=(()=>{try{const L=evAll();return Object.keys(EVQ).map(d=>{const l=(L[d]||[]).filter(e=>e&&e.v);const sc2=l.map(e=>evScore(d,e)).filter(x=>x!=null);const last=l[l.length-1];
+ const EV=(()=>{try{const L=ro?ro.E||{}:evAll();return Object.keys(EVQ).map(d=>{const l=(L[d]||[]).filter(e=>e&&e.v);const sc2=l.map(e=>evScore(d,e)).filter(x=>x!=null);const last=l[l.length-1];
    let best=null,worst=null;if(last){const it=EVQ[d].q.filter(q=>last.v[q[0]]!=null).map(q=>[q[1],evNorm(q,last.v[q[0]])]);it.sort((a,b)=>b[1]-a[1]);best=it[0];worst=it.length>1?it[it.length-1]:null}
    return{d,t:EVQ[d].t,ic:EVQ[d].ic,v:sc2.length?sc2[sc2.length-1]:null,dv:sc2.length>1?sc2[sc2.length-1]-sc2[sc2.length-2]:null,best,worst}})}catch(e){return[]}})();const EVd=EV.filter(x=>x.v!=null);
  const FAM=PF_FAM.map(([fm,t,ic])=>{const fs=Object.values(F).filter(f=>qzFam(f)===fm&&A[f.id]).sort((a,b)=>qzLvl(b)-qzLvl(a));const items=[];const seen=new Set();fs.forEach(f=>qzAQ(f).forEach(q=>{if(q.dim||seen.has(q.t)||!['chips','multi','scale','slider','num','yesno','short'].includes(q.k))return;const v=qzFmt(q,A[f.id][q.id]);if(!v)return;seen.add(q.t);items.push([q.t,v])}));return{fm,t,ic,items:items.slice(0,8),id:(Object.values(F).find(f=>qzFam(f)===fm&&qzLvl(f)===1)||{}).id||fm}});
  const FD=FAM.filter(f=>f.items.length),FE=FAM.filter(f=>!f.items.length);
- const done=['psy','psy2','psy3'].filter(id=>A[id]&&A[id].__at).length+FD.length;const tot=3+FAM.length;
+ const done=ro&&ro.S?['psy','psy2','psy3'].filter(k=>ro.S[k]).length:['psy','psy2','psy3'].filter(id=>A[id]&&A[id].__at).length+FD.length;const tot=ro&&ro.S?3:3+FAM.length;
  const lvl=(v,i)=>v==null?'—':v>=65?i[1]:v<=35?i[0]:'Équilibré : tu t’adaptes selon le contexte.';
  const ends=d=>{const p=String(d||'').split('↔').map(x=>x.trim());return p.length===2?p:['','']};
- return html`<div className="gwrap zin pfw" style=${{gap:14}}><${Back} onBack=${onBack}/><${PsyPubTg}/>
+ return html`<div className=${'gwrap zin pfw'+(ro&&ro.bare?' pfbare':'')} style=${{gap:14}}>${!(ro&&ro.bare)&&html`<${Back} onBack=${onBack} t=${ro?'Fermer':undefined}/>`}${!ro&&html`<${PsyPubTg}/>`}
   <section className="glass pfhero" style=${{'--pc':dom?dom.c:'#E8B4BE'}}>
-   <div className="pfht"><p className="mtt">QUI JE SUIS</p><h2>${dom?cn(dom)[1].replace(/^./,x=>x.toUpperCase()):'Ton profil'}</h2>${sec&&html`<p className="pfh2">Dominante ${cn(dom)[0].toLowerCase()} · tendance ${cn(sec)[1]}</p>`}<p className="pfhd">Ce que tes questionnaires et tes auto-évaluations disent de toi. Pour te connaître, pas pour te juger.</p></div>
+   <div className="pfht"><p className="mtt">${HIS?'QUI EST '+ro.nm.toUpperCase():'QUI JE SUIS'}</p><h2>${dom?cn(dom)[1].replace(/^./,x=>x.toUpperCase()):ti('Ton profil','Son profil')}</h2>${sec&&html`<p className="pfh2">Dominante ${cn(dom)[0].toLowerCase()} · tendance ${cn(sec)[1]}</p>`}<p className="pfhd">${ti('Ce que tes questionnaires et tes auto-évaluations disent de toi. Pour te connaître, pas pour te juger.','Les textes sont ceux que '+(HIS||'')+' lit dans son app, d’où le « tu ».')}</p></div>
    <div className="pfprog"><span><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(239,230,214,.1)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--pc)" stroke-width="6" stroke-linecap="round" stroke-dasharray=${2*Math.PI*26} stroke-dashoffset=${2*Math.PI*26*(1-done/tot)} transform="rotate(-90 32 32)"/></svg><b className="num">${done}<i>/${tot}</i></b></span><small>complété</small></div></section>
-  <div className="pfgrid">
-  ${C&&dom?html`<section className="glass pfsec pfwide pfcolS"><p className="mtt">MES COULEURS</p><div className="pfcol2"><div className="pfcolL">
+  ${ro&&!C&&!B5&&!M&&!EVd.length&&!FD.length?html`<p className="admut" style=${{textAlign:'center',padding:'24px 0'}}>${ro.nm||'Cet athlète'} n’a encore rempli aucun questionnaire.</p>`:''}<div className="pfgrid">
+  ${C&&dom?html`<section className="glass pfsec pfwide pfcolS"><p className="mtt">${ti('MES','SES')} COULEURS</p><div className="pfcol2"><div className="pfcolL">
     <div className="pfcolh"><div className="pfdnw">${pfDonut({S:C,s:140})}<span style=${{color:dom.c}}><b className="num">${dom.v}</b><small>${cn(dom)[0]}</small></span></div>
      <div className="pfcl">${col.map(x=>html`<div key=${x.k} className="pfcr"><i style=${{background:x.c}}></i><b>${cn(x)[0]}</b><small className="num">${x.v}</small><span><em style=${{width:x.v+'%',background:x.c}}></em></span></div>`)}</div></div>
     ${sec&&(()=>{const P=PF_COL[sec.k]||{f:[],v:[]};return html`<div className="pfc2" style=${{'--pc':sec.c}}><i></i><div><p className="pfck">SECONDAIRE · ${sec.l}</p><p>${sec.d}. <b>Atout :</b> ${P.f.join(', ').toLowerCase()}.</p></div></div>`})()}</div><div className="pfcolR">
@@ -2553,32 +2558,32 @@ function ProfilPage({onBack,go}){const A=store.get('quest',{})||{};const F=qzFor
      <div className="pfls"><div><small>FORCES</small>${P.f.map(t=>html`<p key=${t} className="ok"><i></i>${t}</p>`)}</div><div><small>VIGILANCE</small>${P.v.map(t=>html`<p key=${t} className="vg"><i></i>${t}</p>`)}</div></div>
      <div className="pfins"><p><${Ic} n="lift" s=${14}/><span>${P.tr}</span></p><p><${Ic} n="chat" s=${14}/><span>${P.co}</span></p></div></div>`})()}
    </div></div></section>`
-   :pfLock({t:'Mes couleurs',d:'Rouge, jaune, vert, bleu : ton style naturel en 16 questions.',id:'psy',go,c:'#F02D58'})}
-  ${B5?html`<section className="glass pfsec pfwide pfb5"><p className="mtt">MA PERSONNALITÉ · BIG FIVE</p><div className="pfrw"><div className="pfrc">${pfRadar({ax:B5.map(x=>({l:x.l,s:x.l.split(' ')[0],v:x.v,c:x.c})),c:'#BF5AF2'})}</div>
+   :ro?'':pfLock({t:'Mes couleurs',d:'Rouge, jaune, vert, bleu : ton style naturel en 16 questions.',id:'psy',go,c:'#F02D58'})}
+  ${B5?html`<section className="glass pfsec pfwide pfb5"><p className="mtt">${ti('MA','SA')} PERSONNALITÉ · BIG FIVE</p><div className="pfrw"><div className="pfrc">${pfRadar({ax:B5.map(x=>({l:x.l,s:x.l.split(' ')[0],v:x.v,c:x.c})),c:'#BF5AF2'})}</div>
     <div className="pftl">${B5.map(x=>{const[lo,hi]=ends(x.d);return html`<div key=${x.k} className="pft"><div className="pfth"><b style=${{color:x.c}}>${x.l}</b><span className="num">${x.v??'—'}</span></div><div className="pfsp"><i style=${{left:(x.v??50)+'%',background:x.c}}></i></div>${lo&&html`<div className="pfse"><small>${lo}</small><small>${hi}</small></div>`}<p>${lvl(x.v,PF_B5[x.k]||['',''])}</p></div>`})}</div></div>${F.psy2&&F.psy2.src&&html`<p className="pfsrc">${F.psy2.src}</p>`}</section>`
-   :pfLock({t:'Ma personnalité',d:'Le modèle Big Five, la référence scientifique : 20 questions.',id:'psy2',go,c:'#BF5AF2'})}
-  ${M?html`<section className="glass pfsec pfwide"><p className="mtt">MON MENTAL D’ATHLÈTE</p>
+   :ro?'':pfLock({t:'Ma personnalité',d:'Le modèle Big Five, la référence scientifique : 20 questions.',id:'psy2',go,c:'#BF5AF2'})}
+  ${M?html`<section className="glass pfsec pfwide"><p className="mtt">${ti('MON','SON')} MENTAL D’ATHLÈTE</p>
     <div className="pfm3">
      <div className="pfmc"><p className="pfsub">Force mentale · 4C</p>${pfRadar({ax:['CF','CT','EN','DE'].map(k=>({l:g(M,k).l,s:g(M,k).l,v:g(M,k).v,c:g(M,k).c})),s:220,c:'#0A84FF'})}</div>
      <div className="pfmc pfmq"><p className="pfsub" style=${{alignSelf:'stretch'}}>Perfectionnisme</p><svg viewBox="0 0 200 200" className="pfqd"><rect x="1" y="1" width="198" height="198" rx="14" fill="rgba(239,230,214,.035)" stroke="rgba(239,230,214,.08)"/><line x1="100" y1="10" x2="100" y2="190" stroke="rgba(239,230,214,.12)"/><line x1="10" y1="100" x2="190" y2="100" stroke="rgba(239,230,214,.12)"/>
        <text x="12" y="22" className="pfql">anxieux</text><text x="188" y="22" text-anchor="end" className="pfql">exigeant anxieux</text><text x="12" y="186" className="pfql">détendu</text><text x="188" y="186" text-anchor="end" className="pfql">exigeant serein</text>
        <circle cx=${16+(g(M,'PA').v||0)*1.68} cy=${184-(g(M,'PI').v||0)*1.68} r="9" fill="#FFC53D" stroke="#0c0708" stroke-width="2.5"/></svg>
        <div className="pfkv"><span>Sain <b className="num">${g(M,'PA').v??'—'}</b></span><span>Anxieux <b className="num">${g(M,'PI').v??'—'}</b></span></div><p>${lvl(g(M,'PI').v,PF_M.PI)}</p></div>
-     <div className="pfmc pfmr"><div><p className="pfsub">Ce qui me fait avancer</p><div className="pfbb"><span style=${{flex:Math.max(5,g(M,'MI').v||0),background:g(M,'MI').c}}></span><span style=${{flex:Math.max(5,g(M,'ME').v||0),background:g(M,'ME').c}}></span></div>
+     <div className="pfmc pfmr"><div><p className="pfsub">${ti('Ce qui me fait avancer','Son moteur')}</p><div className="pfbb"><span style=${{flex:Math.max(5,g(M,'MI').v||0),background:g(M,'MI').c}}></span><span style=${{flex:Math.max(5,g(M,'ME').v||0),background:g(M,'ME').c}}></span></div>
        <div className="pfkv"><span><i style=${{background:g(M,'MI').c}}></i>Plaisir & sens <b className="num">${g(M,'MI').v??'—'}</b></span><span><i style=${{background:g(M,'ME').c}}></i>Regard & récompenses <b className="num">${g(M,'ME').v??'—'}</b></span></div>
        <p>${(g(M,'MI').v||0)>=(g(M,'ME').v||0)?'Ton moteur est intérieur : le plus durable sur une carrière.':'Le regard extérieur pèse plus que le plaisir : remets du sens dans ce que tu fais.'}</p></div>
       <div><p className="pfsub">Stress perçu</p><div className="pfsg"><i style=${{left:(g(M,'ST').v||0)+'%'}}></i></div><div className="pfkv"><span>faible</span><span><b className="num">${g(M,'ST').v??'—'}</b></span><span>élevé</span></div><p>${lvl(g(M,'ST').v,PF_M.ST)}</p></div></div>
     </div>
     <div className="pfmt">${['CF','CT','EN','DE','MI'].map(k=>{const x=g(M,k);return html`<div key=${k}><p><b style=${{color:x.c}}>${x.l}</b><span className="num">${x.v??'—'}</span></p><small>${lvl(x.v,PF_M[k])}</small></div>`})}</div>${F.psy3&&F.psy3.src&&html`<p className="pfsrc">${F.psy3.src}</p>`}</section>`
-   :pfLock({t:'Mon mental d’athlète',d:'Force mentale, motivation, perfectionnisme, stress : 24 questions.',id:'psy3',go,c:'#0A84FF'})}
-  ${EVd.length?html`<section className="glass pfsec pfwide pfevS"><p className="mtt">MES AUTO-ÉVALUATIONS</p><div className="pfrw">${EVd.length>=3?html`<div className="pfrc">${pfRadar({ax:EVd.map(x=>({l:x.t,s:x.t,v:(x.v-1)/9*100})),c:'#2BEA8A'})}</div>`:''}
+   :ro?'':pfLock({t:'Mon mental d’athlète',d:'Force mentale, motivation, perfectionnisme, stress : 24 questions.',id:'psy3',go,c:'#0A84FF'})}
+  ${EVd.length?html`<section className="glass pfsec pfwide pfevS"><p className="mtt">${ti('MES','SES')} AUTO-ÉVALUATIONS</p><div className="pfrw">${EVd.length>=3?html`<div className="pfrc">${pfRadar({ax:EVd.map(x=>({l:x.t,s:x.t,v:(x.v-1)/9*100})),c:'#2BEA8A'})}</div>`:''}
     <div className="pfevg">${EVd.map(x=>html`<div key=${x.d} className="pfev"><div className="pfth"><b><${Ic} n=${x.ic} s=${14}/>${x.t}</b><span className="num">${fmt(x.v,1)}<i>/10</i></span></div>
      <div className="pfeb"><i style=${{width:(x.v*10)+'%'}}></i></div>${x.dv!=null&&Math.abs(x.dv)>=.05?html`<small className=${'pfdv '+(x.dv>0?'up':'dn')}>${x.dv>0?'+':''}${fmt(x.dv,1)} depuis la précédente</small>`:''}
      ${x.best&&html`<p className="ok"><i></i>${x.best[0]}</p>`}${x.worst&&html`<p className="vg"><i></i>${x.worst[0]}</p>`}</div>`)}</div></div></section>`:''}
-  ${FD.length?html`<section className="glass pfsec pfwide"><p className="mtt">MON PROFIL GÉNÉRAL</p><div className="pfgfam">${FD.map(f=>html`<div key=${f.fm} className="pfgf"><p className="pfgt"><${Ic} n=${f.ic} s=${14}/>${f.t}</p>${f.items.map(([q,v])=>html`<div key=${q} className="pfgi"><small>${q}</small><b>${v}</b></div>`)}</div>`)}</div>
-    ${FE.length?html`<div className="pfge"><small>À compléter</small>${FE.map(f=>html`<button key=${f.fm} onClick=${()=>F[f.id]&&go('quest:'+f.id)}><${Ic} n=${f.ic} s=${13}/>${f.t}</button>`)}</div>`:''}</section>`:''}
+  ${FD.length?html`<section className="glass pfsec pfwide"><p className="mtt">${ti('MON','SON')} PROFIL GÉNÉRAL</p><div className="pfgfam">${FD.map(f=>html`<div key=${f.fm} className="pfgf"><p className="pfgt"><${Ic} n=${f.ic} s=${14}/>${f.t}</p>${f.items.map(([q,v])=>html`<div key=${q} className="pfgi"><small>${q}</small><b>${v}</b></div>`)}</div>`)}</div>
+    ${!ro&&FE.length?html`<div className="pfge"><small>À compléter</small>${FE.map(f=>html`<button key=${f.fm} onClick=${()=>F[f.id]&&go('quest:'+f.id)}><${Ic} n=${f.ic} s=${13}/>${f.t}</button>`)}</div>`:''}</section>`:''}
   </div>
-  <p className="pfnote">Indicatif, pas un diagnostic. Ton profil évolue : refais les questionnaires de temps en temps.</p>
+  <p className="pfnote">${ro?'Indicatif, pas un diagnostic.':'Indicatif, pas un diagnostic. Ton profil évolue : refais les questionnaires de temps en temps.'}</p>
  </div>`}
 function ProfCard({go}){const A=store.get('quest',{})||{};let dom=null;try{const S=qzScore(qzForms().psy,A.psy);dom=S&&[...S].filter(x=>x.v!=null).sort((a,b)=>b.v-a.v)[0]}catch(e){}
  return html`<button className="glass pfcard" onClick=${()=>go('profil')} style=${{'--pc':dom?dom.c:'#E8B4BE'}}><span className="pfci"><${Ic} n="spark" s=${18}/></span><div><b>Qui je suis</b><small>${dom?'Dominante '+dom.l.split(' · ')[0].toLowerCase()+' · personnalité, mental, auto-évaluations':'Ton profil psychologique et général'}</small></div><${Ic} n="chev" s=${14}/></button>`}
@@ -3596,8 +3601,8 @@ const SOC_CRIT={sleep:'Moy. de sommeil · 7 j',train:'Séances · 7 j',steps:'Mo
 /* ═══ v638 · Communauté : fiche publique (~pub) publiée par l'athlète lui-même, demandes d'amis, profil complet ═══
    ~pub = { vis, fr:[ids demandés/acceptés], prv:{…}, snap:{…} }  · lisible par les athlètes du même coach (RLS soma_can)
    socp (privé) = { dec:[demandes refusées] } */
-const SOC_PRV=[['lvl','Niveau',1,'gauge'],['comp','Compétitions',1,'trophy'],['sk','Compétences',1,'spark'],['somi','Sōmi & santé',1,'heart'],['gym','Salle',1,'pin'],['succ','Succès',1,'flame'],['w','Poids',0,'scale'],['bil','Bilans photo',0,'cam'],['diet','Diète',0,'food'],['tr','Entraînement',0,'lift']];
-const socPrv=id=>{const p=socCfg(id).prv||{};const o={};SOC_PRV.forEach(([k,,d])=>{o[k]=p[k]==null?!!d:!!p[k]});return o};
+const SOC_PRV=[['lvl','Niveau',1,'gauge'],['comp','Compétitions',1,'trophy'],['sk','Compétences',1,'spark'],['somi','Sōmi & santé',1,'heart'],['gym','Salle',1,'pin'],['succ','Succès',1,'flame'],['w','Poids',0,'scale'],['bil','Bilans photo',0,'cam'],['diet','Diète',0,'food'],['tr','Entraînement',0,'lift'],['psy','Qui je suis · profil psy',0,'spark']];
+const socPrv=id=>{const p=socCfg(id).prv||{};const o={};SOC_PRV.forEach(([k,,d])=>{o[k]=p[k]==null?!!d:!!p[k]});if(p.psy==null)o.psy=!!socCfg(id).psy;return o};
 const socSnap=id=>(CZS.ov(id,'pub')||{}).snap||null;
 const socDec=me=>((CZS.ov(me,'socp')||{}).dec)||[];
 /* lecture directe des données de l'athlète possible ? (coach, ou soi-même) */
@@ -3632,6 +3637,7 @@ function socSnapBuild(id){const P=socPrv(id);let C=null;try{C=czClient(id)}catch
  if(P.diet&&C){try{const cw=(C.weeks||[]).find(w=>w.d===czIso(czMon()));const W=cw&&athDietWeek(C,cw);if(W)o.diet={mode:W.mode,k:W.obj.k,p:W.obj.p,g:W.obj.g,l:W.obj.l,note:W.note||'',days:W.days}}catch(e){}}
  if(P.tr&&id===(ATHP||'valentin-clain')){try{o.tr=(typeof MARG22!=='undefined'?MARG22:[]).map(s=>({day:s.day,n:sessNom(s),x:(s.ex||[]).length,ex:(s.ex||[]).map(e=>e.n||e.name||'').filter(Boolean),X:(s.ex||[]).map(e=>({n:e.n||'',S:(e._S||[]).map(z=>{const am=e._X&&czAddMode(e._X)&&z.add!=null;return[z.rep,am?'+'+czFr(czRk(e._X,+z.add||0)):czFr(Math.round(+z.cr||0)),z.rest||0]})}))}))}catch(e){}}
  if(P.bil&&C){const nr=v=>{v=String(v||'');if(v.startsWith('/_blob/'))return'asset:'+v.slice(7);return v.startsWith('asset:')?v:null};o.bil=czBilansOf(C).map(b=>{const ph=Object.entries(b.ph||{}).map(([k,v])=>[k,nr(v)]).filter(x=>x[1]).sort((a,c)=>czPhOrder(a[0])-czPhOrder(c[0]));const cv=czCover(b);const c0=cv&&nr(cv.src);return{d:b.d,w:+b.w||null,src:c0||(ph[0]&&ph[0][1]),ph}}).filter(b=>b.src).slice(0,60)}
+ if(P.psy){try{const y=psyShare(id);if(y)o.psy=y}catch(e){}}
  o.av=socAvSrc(id);return o}
 /* vue « live » pour un lecteur qui a accès aux données (coach), sinon la fiche publiée */
 function socView(id){if(socLive(id)){const s=socSnapBuild(id);const P=socSnap(id);if(P){if(!s.sk&&P.sk)s.sk=P.sk;if(!s.tr&&P.tr)s.tr=P.tr;if(s.somi&&P.somi&&P.somi.nm)s.somi.nm=s.somi.nm||P.somi.nm}return s}return socSnap(id)}
@@ -3644,7 +3650,7 @@ function useSocPublish(){const me=ATHP||'valentin-clain';useEffect(()=>{let t;co
 
 /* ── réglages : profil public ── */
 function SocPrivSec({me,bare}){useCS();me=me||ATHP||'valentin-clain';const cf=socCfg(me);const P=socPrv(me);const vis=cf.vis!==false;
- const tg=k=>{socSet(me,{prv:{...(cf.prv||{}),[k]:!P[k]}},'Profil public · '+SOC_PRV.find(x=>x[0]===k)[1]+(P[k]?' masqué':' visible'));_socPub.t=0;setTimeout(()=>socPublish(me),300)};
+ const tg=k=>{if(k==='psy'&&!P.psy&&!psySnap(me)){alertMsg('Remplis d\'abord au moins un questionnaire de personnalité.');return}socSet(me,{prv:{...(cf.prv||{}),[k]:!P[k]}},'Profil public · '+SOC_PRV.find(x=>x[0]===k)[1]+(P[k]?' masqué':' visible'));_socPub.t=0;setTimeout(()=>socPublish(me),300)};
  const W=bare?(({children})=>html`<div className="spprv"><div className="prsl">${children}</div><p className="sl">Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.</p></div>`):PSec;
  return html`<${W} t="PROFIL PUBLIC · COMMUNAUTÉ" note="Ce qui est masqué n'est jamais envoyé aux autres athlètes. Ton coach voit tout, comme avant.">
   <${PRow} ic="users" l="Apparaître dans la communauté" d=${vis?'Les athlètes de ton coach te voient':'Invisible · tu vois toujours les autres'}><${Sw} on=${vis} set=${()=>{socSet(me,{vis:!vis},vis?'Communauté · invisible':'Communauté · visible')}} l="Visible"/><//>
@@ -3657,12 +3663,12 @@ function SocCompCard({c}){const dt=czD(c.d);const j=Math.round((dt-czD(czIso(new
  return html`<div className=${'spcc '+(c.up?'up':SOC_RKC(rk))}><div className="spcct"><small>${dt.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</small><b className="num">${dt.getDate()}</b></div>
   <div className="spccb"><p>${c.n}</p>${c.cat&&html`<small>${c.cat}</small>`}</div>
   <div className="spccf">${c.up?html`<em>J-${Math.max(0,j)}</em><span>à venir</span>`:html`<em className="num">${rk||'—'}</em><span>${c.nb?'sur '+c.nb:'classement'}</span>`}${c.w&&html`<i className="num">${fmt(c.w,1)} kg</i>`}</div></div>`}
-function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-clain';const own=id===me;const[set,setSet]=useState(false);const[cmp,setCmp]=useState(false);const[sm,setSm]=useState(false);const[dt,setDt]=useState(null);const[ph,setPh]=useState(null);
+function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-clain';const own=id===me;const[set,setSet]=useState(false);const[cmp,setCmp]=useState(false);const[sm,setSm]=useState(false);const[dt,setDt]=useState(null);const[ph,setPh]=useState(null);const[py,setPy]=useState(null);
  const s=socView(id)||{};const cf=socCfg(id);const P=socPrv(id);const hid=!own&&cf.vis===false;const nm=own?'Toi':(s.full||s.n||socName(id));
  const show=k=>own||(P[k]&&s[k]!=null&&!hid);const lock=SOC_PRV.filter(([k])=>!own&&!P[k]).map(x=>x[1]);
  const lv=s.lv;const so=s.somi;let simg=null;if(so&&show('somi')){try{simg=somiImg({sp:so.sp,coat:so.coat},so.i||0,so.sick)}catch(e){}}
  useEffect(()=>{if(so&&so.sick)somiSickLoad()},[so&&so.sick]);
- const sec=(k,t,body,act,tap)=>show(k)&&s[k]&&(!Array.isArray(s[k])||s[k].length)?html`<section className=${'glass spsec'+(tap?' tap':'')} role=${tap?'button':undefined} onClick=${tap?(()=>setDt(k)):undefined}><p className="sptt"><${Ic} n=${SOC_PRV.find(x=>x[0]===k)[3]} s=${13}/>${t}${own&&!P[k]&&html`<i className="sppv"><${Ic} n="lock" s=${10}/>masqué aux autres</i>`}${act||''}${tap&&html`<span className="spmore">Tout voir<${Ic} n="chev" s=${12}/></span>`}</p>${body}</section>`:null;
+ const sec=(k,t,body,act,tap)=>show(k)&&s[k]&&(!Array.isArray(s[k])||s[k].length)?html`<section className=${'glass spsec'+(tap?' tap':'')} role=${tap?'button':undefined} onClick=${tap?(()=>k==='psy'?setPy('pro'):setDt(k)):undefined}><p className="sptt"><${Ic} n=${SOC_PRV.find(x=>x[0]===k)[3]} s=${13}/>${t}${own&&!P[k]&&html`<i className="sppv"><${Ic} n="lock" s=${10}/>masqué aux autres</i>`}${act||''}${tap&&html`<span className="spmore">Tout voir<${Ic} n="chev" s=${12}/></span>`}</p>${body}</section>`:null;
  return html`<div className="gwrap socpf" style=${{gap:14}}><${Back} onBack=${onBack} t="Communauté" right=${own?html`<button className="socvisb" onClick=${()=>setSet(true)}><${Ic} n="gear" s=${15}/>Visibilité</button>`:null}/>
   <section className="sphero"><span className="spav"><${Av} id=${id} name=${s.full||s.n||nm} s=${92}/>${(s.st&&s.st.sk>0)&&html`<em><${Ic} n="flame" s=${10} w=${2.2}/>${s.st.sk}</em>`}</span>
    <h2>${own?(s.full||'Moi'):nm}</h2>
@@ -3681,11 +3687,13 @@ function SocProfile({id,onBack}){useCS();useSomiPack();const me=ATHP||'valentin-
   ${sec('bil','Bilans · '+((s.bil||[]).length),html`<div className="spbilc">${(s.bil||[]).map((b,i)=>html`<button key=${i} onClick=${()=>setPh(i)}><${SrcImg} src=${b.src}/><small>${czDM(b.d)}${b.w?' · '+fmt(b.w,1)+' kg':''}</small>${(b.ph||[]).length>1&&html`<em>${b.ph.length}</em>`}</button>`)}</div>`)}
   ${sec('diet','Diète de la semaine',html`<div className="nkxk">${[['kcal',s.diet&&s.diet.k],['P',s.diet&&s.diet.p],['G',s.diet&&s.diet.g],['L',s.diet&&s.diet.l]].map(([l,v])=>html`<span key=${l}><small>${l}</small><b className="num">${v||'—'}</b></span>`)}</div><p className="admut" style=${{margin:'8px 0 0'}}>Mode ${s.diet&&s.diet.mode}${s.diet&&s.diet.days?' · touche pour voir les repas':''}</p>`,null,s.diet&&s.diet.days?1:0)}
   ${sec('tr','Entraînement de la semaine',html`<div className="sptr">${(s.tr||[]).map((x,i)=>html`<div key=${i}><b>${x.day}</b><span>${x.n}<small>${x.ex.join(' · ')}</small></span><em>${x.x} exos</em></div>`)}</div>`,null,(s.tr||[]).some(x=>x.X)?1:0)}
+  ${sec('psy',own?'Qui je suis':'Qui est '+nm.split(' ')[0],html`${s.psy&&s.psy.dom?html`<p className="sppsd">Dominante <b>${s.psy.dom.split(' · ')[1]||s.psy.dom}</b></p>`:''}<div className="sppsy">${((s.psy&&(s.psy.psy||s.psy.psy2||s.psy.psy3))||[]).slice(0,5).map(x=>html`<div key=${x.k}><span>${s.psy.psy?x.l.split(' · ')[0]:x.l}</span><i><u style=${{width:x.v+'%',background:x.c}}></u></i><b className="num">${x.v}</b></div>`)}</div>`,!own&&html`<button className="spcmpb" onClick=${e=>{e.stopPropagation();setPy('cmp')}}>Comparer</button>`,1)}
   ${lock.length>0&&html`<p className="splkl"><${Ic} n="lock" s=${12}/>Privé : ${lock.join(' · ').toLowerCase()}</p>`}`}
   ${set&&html`<${GSheet} title="Profil public" eyebrow="Ce que les autres athlètes voient" icon="eye" onClose=${()=>setSet(false)}><${SocPrivSec} me=${me} bare=${1}/></${GSheet}>`}
   ${sm&&so&&html`<${SocSomiSheet} id=${id} so=${so} img=${simg} onClose=${()=>setSm(false)}/>`}
   ${cmp&&html`<${SocSkCmp} id=${id} nm=${nm} theirs=${s.sk||[]} onClose=${()=>setCmp(false)}/>`}
   ${ph!=null&&s.bil&&s.bil[ph]&&html`<${SocBilSheet} L=${s.bil} i0=${ph} onClose=${()=>setPh(null)}/>`}
+  ${py&&html`<${PsyCmpSheet} id=${id} name=${own?(s.prenom||s.full||'Moi'):nm} tab=${py} onClose=${()=>setPy(null)}/>`}
   ${dt&&html`<${SocDetSheet} k=${dt} s=${s} nm=${own?'Toi':nm} onClose=${()=>setDt(null)}/>`}
  </div>`}
 function SocSkCmp({id,nm,theirs,onClose}){let all={};try{all=SKT().all}catch(e){}const mine=Object.values(all).filter(x=>!x.locked);
