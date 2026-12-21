@@ -916,12 +916,15 @@ function SeanceRecap({si0,onBack}){const[wk,setWk]=useState(false);const[si,setS
  </div>`}
 
 /* v546 · détail du chargement : barre ou machine à disques → disques par côté + schéma */
-const PL_SET=[20,15,10,5,2.5,1.25,1,.75,.5,.25]/* v588 : pas de disque de 25 kg dans les salles, 20 kg maximum */;
+const PL_SET=[20,15,10,5,2.5]/* v653 : petits disques réels de la salle → PL_SM (pas de 1,25) */;const PL_SM=[1,.75,.5,.25],PL_SM_N=2/* 2 paires de chaque = 2 par côté */;const _plX=[20,15,10,5,2.5,1.25,1,.75,.5,.25]/* v588 : pas de disque de 25 kg dans les salles, 20 kg maximum */;
 const PL_COL={25:'#E5484D',20:'#3E7BFA',15:'#F5C542',10:'#3DBE6B',5:'#EDEDED',2.5:'#D64550',1.25:'#B8B8B8',1:'#8E8E93',.75:'#6E6E73',.5:'#C9A227',.25:'#A0A0A5'};
 const PL_H={25:118,20:118,15:104,10:88,5:64,2.5:52,1.25:42,1:38,.75:34,.5:30,.25:26},PL_W={25:15,20:13,15:12,10:10,5:8,2.5:7,1.25:6,1:6,.75:5,.5:5,.25:4};
-function plSplit(x){const out=[];let r=Math.round(x*100)/100;for(const p of PL_SET){while(r>=p-1e-6){out.push(p);r=Math.round((r-p)*100)/100}}return{pl:out,rest:r}}
+function plSplit(x,one){const out=[];let r=Math.round(x*100)/100;for(const p of PL_SET){while(r>=p-1e-6){out.push(p);r=Math.round((r-p)*100)/100}}
+ /* petits disques : on compose le reste exactement avec 1 · 0,75 · 0,5 · 0,25 (2 de chaque par côté, 4 si un seul côté), le moins de disques possible */
+ const lim=one?PL_SM_N*2:PL_SM_N;let best=null;const rec=(i,acc,sum)=>{if(sum>r+1e-6)return;if(i===PL_SM.length){const d=Math.round((r-sum)*100)/100;const gt=(a,b)=>{for(let q=0;q<Math.min(a.length,b.length);q++)if(a[q]!==b[q])return a[q]>b[q];return false};if(!best||d<best.d-1e-6||(Math.abs(d-best.d)<1e-6&&(acc.length<best.a.length||(acc.length===best.a.length&&gt(acc,best.a)))))best={d,a:acc.slice()};return}for(let k=0;k<=lim;k++){for(let j=0;j<k;j++)acc.push(PL_SM[i]);rec(i+1,acc,Math.round((sum+k*PL_SM[i])*100)/100);for(let j=0;j<k;j++)acc.pop()}};rec(0,[],0);
+ if(best){out.push(...best.a);r=best.d}return{pl:out,rest:r}}
 function plInfo(n,kgTxt){const t=String(kgTxt||'');if(!t||/^R(PE|IR)/.test(t))return null;const add=/^\s*\+/.test(t);const v=parseFloat(t.replace('+','').replace(',','.'));if(!(v>0))return null;let ex=null;try{ex=CZM.exo(n)}catch(e){}if(!ex)return null;
- if(add){const one=czPlateStep(ex)===2.5&&!/\/b|\/j/.test(t)||/HIP T|T-BAR/.test(String(ex.n||''));const per=one?v:v/2;return{kind:'mach',one,v,bar:null,per,...plSplit(per)}}
+ if(add){const one=czPlateStep(ex)===2.5&&!/\/b|\/j/.test(t)||/HIP T|T-BAR/.test(String(ex.n||''));const per=one?v:v/2;return{kind:'mach',one,v,bar:null,per,...plSplit(per,one)}}
  if(ex.tp==='DISQUES'||ex.tp==='SMITH'){const nm=String(ex.n||'');const bar=/EZ/.test(nm)?10:ex.tp==='SMITH'?10:/POIDS DU CORPS|DIPS|TRACTION|POMPE/.test(nm)?null:20;if(bar==null)return null;if(v<=bar)return{kind:'bar',one:false,v,bar,per:0,pl:[],rest:0};const per=(v-bar)/2;return{kind:'bar',one:false,v,bar,per,...plSplit(per)}}
  return null}
 function PlateSvg({pl,one}){const W=one?190:330,H=136,cy=H/2;const side=(dir)=>{let x=dir>0?W/2+(one?-70:58):W/2-58;const g=[];pl.forEach((p,i)=>{const w=PL_W[p],h=PL_H[p];const xx=dir>0?x:x-w;g.push(html`<rect key=${dir+'-'+i} x=${xx} y=${cy-h/2} width=${w} height=${h} rx="2" fill=${PL_COL[p]} stroke="rgba(0,0,0,.35)"/>`);x+=dir*(w+1.5)});return g};
