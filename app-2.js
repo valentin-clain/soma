@@ -1880,19 +1880,21 @@ function czPsyAlgo(c,per){const r=_psyAlgo1(c,per);const P=CZ_PSYP.find(x=>x[0]=
 const czJvCfg=()=>{try{return CZS.ov('_lib','app')||{}}catch(e){return{}}};
 const czAiMode=()=>{const m=czJvCfg().ai;return m==='auto'||m==='on'?'claude':(m==='claude'||m==='jarvis'?m:'off')};
 const czInClaude=()=>{try{return /claude\.ai|claudeusercontent/.test(location.hostname)||!!window.claude}catch(e){return false}};
-const czAiOff=()=>{const m=czAiMode(),c=czJvCfg();return m==='off'||(m==='claude'&&!czInClaude())||(m==='jarvis'&&!c.jvUrl)};
-const czAiMsg=()=>"Jarvis n'est pas encore disponible.";
+const czJvUrl=()=>{const c=czJvCfg();return c.jvUrl||(window.SOMA_SB&&window.SOMA_CONFIG&&window.SOMA_CONFIG.url?window.SOMA_CONFIG.url+'/functions/v1/jarvis':'')};
+const czAiOff=()=>{const m=czAiMode();return m==='off'||(m==='claude'&&!czInClaude()&&!czJvUrl())||(m==='jarvis'&&!czJvUrl())};
+const czAiMsg=()=>czAiMode()==='off'?"Jarvis est en pause (Réglages › Jarvis).":"Jarvis ne répond pas pour le moment.";
 const czJvParse=t=>{t=String(t||'').replace(/```(?:json)?/g,'');const i=Math.min(...['{','['].map(c=>{const k=t.indexOf(c);return k<0?1e9:k}));if(i>=1e9)throw new Error('réponse non JSON');const o=t[i],cl=o==='{'?'}':']';const j=t.lastIndexOf(cl);return JSON.parse(t.slice(i,j+1))};
 function czJvRelay(url){const b64=b=>new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=x;f.readAsDataURL(b)});
  const call=async(input,o={})=>{const images=o.images&&o.images.length?await Promise.all(o.images.map(b64)):[];
   const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
-  const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:msgs,tier:o.modelTier||'default',json:!!o._json,images,app:'soma'}),signal:o.signal});
-  if(!res.ok)throw{code:res.status===429?'rate_limited':res.status===402?'budget':'unavailable',message:'Jarvis · '+res.status};
+  const H={'content-type':'application/json'};try{const sb=window.SOMA_SB;if(sb){const t=(await sb.auth.getSession()).data.session;if(t)H.Authorization='Bearer '+t.access_token}if(window.SOMA_CONFIG&&window.SOMA_CONFIG.anon)H.apikey=window.SOMA_CONFIG.anon}catch(e){}
+  const res=await fetch(url,{method:'POST',headers:H,body:JSON.stringify({messages:msgs,tier:o.modelTier||'default',json:!!o._json,images,app:'soma'}),signal:o.signal});
+  if(!res.ok){let j={};try{j=await res.json()}catch(e){}throw{code:res.status===429?'rate_limited':res.status===402?'budget':'unavailable',message:j.error==='no_key'?'Jarvis : la clé API n’est pas encore ajoutée sur le serveur':j.error==='forbidden'||j.error==='auth'?'Jarvis : connexion requise':'Jarvis · '+res.status+(j.message?' · '+String(j.message).slice(0,120):'')}}
   const d=await res.json();const text=d.text||'';if(o.onText)try{o.onText({text,delta:text})}catch(e){}return{text,truncated:!!d.truncated}};
  const S=(i,o)=>call(i,o);S.json=async(i,o={})=>czJvParse((await call(i,{...o,_json:1})).text);S.limits=async()=>({images:true});S.jarvis=1;return S}
-async function czSample(){if(czAiOff())return null;const c=czJvCfg();
- if(czAiMode()==='jarvis'){if(!CZS.jv||CZS.jv.u!==c.jvUrl)CZS.jv={u:c.jvUrl,S:czJvRelay(c.jvUrl)};return CZS.jv.S}
- if(CZS.sample)return CZS.sample;try{if(window.claude){CZS.sample=await claude.use('sample')}}catch(e){}return CZS.sample||null}
+async function czSample(){if(czAiOff())return null;const u=czJvUrl();const relay=()=>{if(!u)return null;if(!CZS.jv||CZS.jv.u!==u)CZS.jv={u,S:czJvRelay(u)};return CZS.jv.S};
+ if(czAiMode()==='jarvis'||!czInClaude())return relay();
+ if(CZS.sample)return CZS.sample;try{if(window.claude){CZS.sample=await claude.use('sample')}}catch(e){}return CZS.sample||relay()}
 /* v467 · relance de Jarvis (IA intégrée) demandée le 09/12 : une seule fois, passe de « En pause » à « Test Claude » */
 setTimeout(()=>{try{const c=czJvCfg();if(!c.aiRel){CZS.set('_lib','app','aiRel',1,'Jarvis relancé');if(czAiMode()==='off')CZS.set('_lib','app','ai','claude','Jarvis : Test Claude')}}catch(e){}},5000);
 const czJvSync=()=>{try{const h=document.documentElement;const off=czAiOff();if(h.classList.contains('jvoff')!==off)h.classList.toggle('jvoff',off)}catch(e){}};czJvSync();setInterval(czJvSync,700);
