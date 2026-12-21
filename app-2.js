@@ -2032,7 +2032,7 @@ function czGymOf(c){const L=czLib().gyms;return L[(c&&c.gym)||CZ_GYM0]||L[CZ_GYM
 function czEqCfg(c,ex){const g=czGymOf(c);return(g.eqs||{})[ex&&ex.eq]||null}
 function czStackPlan(m,v,ex){if(m&&m.side==='uni'&&ex&&ex.type!=='Unilatéral'){const P=czStackPlan({...m,side:null},v/2);return P?{...P,tot:Math.round(P.tot*20)/10,both:1,txt:'2 × '+P.txt}:null}if(!m||!(+m.step>0)||!(v>0))return null;const lb=m.unit==='lbs';const st=+m.step;const stK=lb?st/CZ_LB:st;const mk=+m.micro||0;const mn=mk?Math.max(1,+m.microN||1):0;
  let best=null;const k0=Math.floor(v/stK);for(let k=Math.max(0,k0-1);k<=k0+1;k++)for(let j=0;j<=mn;j++){const t=k*stK+j*mk;const d=Math.abs(t-v);if(!best||d<best.d-1e-6||(Math.abs(d-best.d)<1e-6&&j<best.j))best={k,j,t,d}}
- const tot=Math.round(best.t*10)/10;const stack=Math.round(best.k*st*10)/10;/* v659 : la pile en lb ne sert qu'au calcul ; on affiche toujours des kg */const stKg=Math.round(best.k*stK*10)/10;const sTxt=best.k?fmt(stKg,stKg%1?1:0)+' kg':'';
+ const tot=Math.round(best.t*10)/10;const stack=Math.round(best.k*st*10)/10;/* v659 : la pile en lb ne sert qu'au calcul ; on affiche toujours des kg */const stKg=Math.round(best.k*stK);const sTxt=best.k?fmt(stKg,0)+' kg':'';
  return{tot,stack,unit:lb?'lbs':'kg',micro:best.j,mk,txt:(sTxt+(best.j?(sTxt?' + ':'')+(best.j>1?best.j+' × ':'')+fmt(mk,1)+' kg':''))||'0'}}
 function czStackTxt(c,ex,cr){try{if(czEqFree(ex&&ex.eq))return null;const m=czEqCfg(c,ex);if(!m||!(+m.step>0))return null;const P=czStackPlan(m,cr,ex);if(!P)return null;return(m.unit==='lbs'||P.micro||P.both)?P.txt:null}catch(e){return null}}
 const czMachCat=()=>CZS.ov('_lib','mach')||{};
