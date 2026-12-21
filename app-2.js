@@ -5034,16 +5034,20 @@ function czGaps(c){const out={weak:[],strong:[],mens:[]};let m=null;
  const r=(c.rm||[]).slice(-1)[0]||{};if(r.pdc){const L=[['Squat',r.s/r.pdc,2],['Bench',r.b/r.pdc,1.5],['Soulevé',r.dl/r.pdc,2.5]].filter(x=>x[1]>0);L.forEach(([l,v,id])=>{(v/id<.85?out.weak:v/id>=1?out.strong:[]).push({l:l+' / poids',v,id,src:'force',sc:Math.min(v/id,id/v)})})}
  out.mens=out.mens.filter(x=>x.inv?x.d<-.3:true);out.mens.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));return out}
 function CzContext({c}){const r=(c.rm||[]).slice(-1)[0]||{};const cw=czCurWeek(c);const B=czBilansOf(c);const b=B[0];const cv=b&&czCover(b);const nx=(c.weeks||[]).filter(w=>w.d>=(cw&&cw.d||'')).length;const[zm,setZm]=useState(null);const[op,setOp]=useState(true);const G=czGaps(c);const P=b?Object.entries(b.ph||{}).sort((x,y)=>czPhOrder(x[0])-czPhOrder(y[0])).slice(0,6):[];
- return html`<section className=${'czcard pwctx2'+(op?'':' coll')}>
-  <div className="pwcp">${cv?html`<button className="pwcimg" onClick=${()=>setZm({src:cv.src,label:czPhN(cv.k)+' · '+czDMY(b.d)})} title="Agrandir"><${BImg} src=${cv.src} alt=""/><i><${CIc} n="search" s=${12}/></i></button>`:html`<span className="pwcimg ph"><${CIc} n="cam" s=${20}/></span>`}
-   ${op&&P.length>1&&html`<div className="pwthumbs">${P.filter(([k])=>k!==cv.k).map(([k,s])=>html`<button key=${k} onClick=${()=>setZm({src:s,label:czPhN(k)+' · '+czDMY(b.d)})} title=${czPhN(k)}><${BImg} src=${s} alt=""/></button>`)}</div>`}</div>
-  <div className="pwcb"><div className="pwck">
-   <div><small>Poids</small><b>${(czWeightsOf(c.id,c).at(-1)||{}).w!=null?fmt(czWeightsOf(c.id,c).at(-1).w,1)+' kg':'—'}</b></div><div><small>Ratio SBD</small><b>${r.pdc?fmt((r.s+r.b+r.dl)/r.pdc,2)+' ×':'—'}</b></div><div><small>1RM S / B / D</small><b>${r.s||'—'} / ${r.b||'—'} / ${r.dl||'—'}</b></div><div><small>Semaines planifiées</small><b>${nx}</b></div><div><small>Phase</small><b>${cw?czNoEm(cw.ph||'—'):'—'}</b></div>${b&&html`<div><small>Dernier bilan</small><b>${czDM(b.d)}</b></div>`}</div>
-   ${op&&html`<div className="pwgap">
-    <div className="pwg2 weak"><p className="czgl2">RETARDS & POINTS FAIBLES</p>${G.mens.slice(0,6).map(x=>html`<span key=${x.k}><b>${x.k}</b> ${N1(x.v)} → ${N1(x.tg)} cm <em>+${fmt(x.d,1)}</em></span>`)}${G.weak.map(x=>html`<span key=${x.l} className="pwgr"><b>${x.l}</b> ${fmt(x.v,2)} / ${fmt(x.id,2)} <em>${fmt(x.sc*100)} %</em>${x.need?html`<strong className="pwneed">${x.need>0?'+':'−'}${fmt(Math.abs(x.need),1)} cm de ${x.pn}</strong>`:''}<i className="pwbar"><i style=${{width:Math.min(100,x.sc*100)+'%'}}></i></i></span>`)}${!G.mens.length&&!G.weak.length?html`<span className="czmut">Pas assez de mensurations.</span>`:''}</div>
-    <div className="pwg2 strong"><p className="czgl2">POINTS FORTS</p>${G.strong.map(x=>html`<span key=${x.l}><b>${x.l}</b> ${fmt(x.v,2)} <em>${fmt(x.sc*100)} %</em></span>`)}${!G.strong.length?html`<span className="czmut">—</span>`:''}</div></div>`}</div>
-  <button className="pcol" onClick=${()=>setOp(!op)} title=${op?'Réduire':'Déplier'}><${CIc} n=${op?'up':'down'} s=${13}/></button>
-  ${zm&&html`<${CzZoomNav} L=${(cv?[[cv.k,cv.src],...P.filter(([k])=>k!==cv.k)]:P).map(([k,s])=>({src:s,label:czPhN(k)+' · '+czDMY(b.d)}))} cur=${zm} onClose=${()=>setZm(null)}/>`}</section>`}
+ const WL=(czWeightsOf(c.id,c).at(-1)||{}).w;const K=[['Poids',WL!=null?fmt(WL,1):'—',WL!=null?'kg':''],['Ratio SBD',r.pdc?fmt((r.s+r.b+r.dl)/r.pdc,2):'—',r.pdc?'×':''],['1RM S/B/D',(r.s||'—')+' / '+(r.b||'—')+' / '+(r.dl||'—'),''],['Sem. planifiées',String(nx),''],['Phase',cw?czNoEm(cw.ph||'—'):'—',''],['Dernier bilan',b?czDM(b.d):'—','']];
+ const TH=cv?P.filter(([k])=>k!==cv.k):P;
+ return html`<section className=${'czcard pwctx3'+(op?'':' coll')}>
+  <div className="pw3ph">${cv?html`<button className="pw3main" onClick=${()=>setZm({src:cv.src,label:czPhN(cv.k)+' · '+czDMY(b.d)})} title="Agrandir"><${BImg} src=${cv.src} alt=""/><i><${CIc} n="search" s=${12}/></i></button>`:html`<span className="pw3main ph"><${CIc} n="cam" s=${22}/></span>`}
+   ${op&&TH.length?html`<div className=${'pw3th n'+Math.min(TH.length,6)}>${TH.slice(0,6).map(([k,s2])=>html`<button key=${k} onClick=${()=>setZm({src:s2,label:czPhN(k)+' · '+czDMY(b.d)})} title=${czPhN(k)}><${BImg} src=${s2} alt=""/></button>`)}</div>`:''}</div>
+  <div className="pw3b">
+   <div className="pw3k">${K.map(([l,v,u])=>html`<div key=${l}><small>${l}</small><b>${v}${u?html`<i>${u}</i>`:''}</b></div>`)}</div>
+   ${op&&html`<div className="pw3g">
+    <div className="pw3c weak"><p>Retards · mensurations</p>${G.mens.length?html`<div className="pw3m">${G.mens.slice(0,6).map(x=>html`<span key=${x.k}><b>${x.k}</b><small>${N1(x.v)} → ${N1(x.tg)} cm</small><em>+${fmt(x.d,1)}</em></span>`)}</div>`:html`<span className="czmut">Pas assez de mensurations.</span>`}</div>
+    <div className="pw3c weak"><p>Proportions à travailler</p>${G.weak.length?G.weak.map(x=>html`<div key=${x.l} className="pw3r"><span><b>${x.l}</b><small>${fmt(x.v,2)} / ${fmt(x.id,2)}</small><em>${fmt(x.sc*100)} %</em></span>${x.need?html`<strong>${x.need>0?'+':'−'}${fmt(Math.abs(x.need),1)} cm de ${x.pn}</strong>`:''}<i className="pw3bar"><i style=${{width:Math.min(100,x.sc*100)+'%'}}></i></i></div>`):html`<span className="czmut">—</span>`}</div>
+   </div>
+   <div className="pw3s"><p>Points forts</p>${G.strong.length?G.strong.map(x=>html`<span key=${x.l}><b>${x.l}</b> ${fmt(x.v,2)} <em>${fmt(x.sc*100)} %</em></span>`):html`<span className="czmut">—</span>`}</div>`}</div>
+  <button className="pcol pw3col" onClick=${()=>setOp(!op)} title=${op?'Réduire':'Déplier'}><${CIc} n=${op?'up':'down'} s=${13}/></button>
+  ${zm&&html`<${CzZoomNav} L=${(cv?[[cv.k,cv.src],...TH]:P).map(([k,s2])=>({src:s2,label:czPhN(k)+' · '+czDMY(b.d)}))} cur=${zm} onClose=${()=>setZm(null)}/>`}</section>`}
 
 /* ── étape 2 : choix des exercices ── */
 function MvSteps({mv,onPick}){const V=mv.vars;const[n,setN]=useState(()=>(V.find(v=>!v.grip||v.grip==='Pronation')||V[0]).n);const cur=V.find(v=>v.n===n)||czMoves().flatMap(g=>g.vars).find(v=>v.n===n)||{n};
