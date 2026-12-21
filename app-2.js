@@ -2460,7 +2460,7 @@ function Timeline({c,setTab,part}){const sh1=!part||part==='chart',sh2=!part||pa
  const setTh=(w,v)=>{const cur=CZS.ov(c.id,'weeks')[w.d]||{};const nx={...cur,th:v};if(v){nx.thM=1}else{delete nx.thM}delete nx.thG;CZS.set(c.id,'weeks',w.d,nx,'S'+(w.s??'')+' · Thème : '+(w.th??'—')+' → '+(v??'—'))};
  const phases=[...new Set([...c.weeks.map(w=>w.ph).filter(Boolean),'Phase 1','Phase 2','Phase 3','Phase 4','Phase 5','Phase 6','OFF'])].sort();
  const modes=Object.keys(czLib().modes).map(k=>({v:k,l:k,sub:czLib().modes[k].desc}));
- const addAfter=(w)=>{const nd=czAdd(w.d,7);if(c.weeks.find(x=>x.d===nd)){czToast('Une semaine existe déjà au '+czDM(nd));return}CZS.set(c.id,'weeks',nd,{add:1,s:(w.s||0)+1,sa:((w.sa||0)%52)+1,ph:w.ph,th:w.th,nut:w.nut,kcal:w.kcal,p:w.p,g:w.g,l:w.l,off:w.off,plan:w.plan??w.poids},'Semaine ajoutée '+czDM(nd))};
+ const addAfter=(w)=>{const nd=czAdd(w.d,7);if(c.weeks.find(x=>x.d===nd)){czToast('Une semaine existe déjà au '+czDM(nd));return}CZS.set(c.id,'weeks',nd,{add:1,s:(w.s||0)+1,sa:((w.sa||0)%52)+1,ph:w.ph,th:w.th,nut:w.nut,kcal:(w._k0||w).kcal,p:(w._k0||w).p,g:(w._k0||w).g,l:(w._k0||w).l,off:w.off,plan:w.plan??w.poids},'Semaine ajoutée '+czDM(nd))};
  const delW=w=>{if(isSeed(w.d))CZS.set(c.id,'weeks',w.d,{...(CZS.ov(c.id,'weeks')[w.d]||{}),del:1},'Semaine S'+(w.s??'')+' du '+czDM(w.d)+' supprimée');else CZS.batch(c.id,[{area:'weeks',key:w.d,unset:1}],'Semaine du '+czDM(w.d)+' supprimée')};
  const cols=c.cols;const addCol=()=>setModal('col');
  const delCol=col=>CZS.set(c.id,'cols','list',cols.filter(x=>x.id!==col.id),'Colonne supprimée : '+col.n);
@@ -2516,7 +2516,7 @@ function Timeline({c,setTab,part}){const sh1=!part||part==='chart',sh2=!part||pa
 function czWeekOps(c,d,patch){const ex=c.weeks.find(x=>x.d===d);const cur=CZS.ov(c.id,'weeks')[d]||{};return{area:'weeks',key:d,val:ex?{...cur,...patch}:{add:1,...cur,...patch}}}
 function Stretch({c,w,onClose}){const[n,setN]=useState(4);const F=[['ph','Phase'],['th','Thème'],['etat','État'],['nut','Nutrition'],['kcal','Kcal + macros'],['off','Jours OFF'],['note','Note']];const[f,setF]=useState({ph:1,th:1,nut:1,kcal:1});
  const go=()=>{const ops=[];let s=w.s||0,sa=w.sa||0;for(let k=1;k<=n;k++){const d=czAdd(w.d,7*k);s++;sa=(sa%52)+1;const p={};if(!c.weeks.find(x=>x.d===d)){p.s=s;p.sa=sa}
-  F.forEach(([key])=>{if(!f[key])return;if(key==='kcal'){['kcal','p','g','l'].forEach(x=>p[x]=w[x])}else p[key]=w[key]});ops.push(czWeekOps(c,d,p))}
+  F.forEach(([key])=>{if(!f[key])return;if(key==='kcal'){const T=w._k0||w;['kcal','p','g','l'].forEach(x=>p[x]=T[x])}else p[key]=w[key]});ops.push(czWeekOps(c,d,p))}
   CZS.batch(c.id,ops,'S'+(w.s??'')+' étirée sur '+n+' semaines');onClose()};
  return html`<${Modal} title=${'Étirer la semaine S'+(w.s??'')+' ('+czDM(w.d)+')'} eyebrow="Recopier vers le bas" onClose=${onClose}>
   <div className="czform"><label>Nombre de semaines suivantes<input type="range" min="1" max="30" value=${n} onInput=${e=>setN(+e.target.value)}/><b>${n} sem. → jusqu'au ${czDM(czAdd(w.d,7*n))}</b></label>
@@ -2575,7 +2575,7 @@ function ObjWizard({c,onClose}){const cur=czCurWeek(c);const W0=czWeightsOf(c.id
   <div className="czfoot"><span></span><button className="czbtn pri" onClick=${go}>Écrire le plan</button></div></${Modal}>`}
 function WeekDrawer({c,w,onClose,set}){const[mode,setMode]=useState(Object.keys(czLib().modes).find(k=>(w.nut||'').startsWith(k))||'Equilibre');
  const mm=w.mm||(w.poids||w.plan)*(1-(w.mg??w.planMg??.12));const pdc=w.poids||w.plan;const n=CZM.nutri(mode,mm,pdc);const M=czLib().modes[mode]||{};
- const[man,setMan]=useState({kcal:w.kcal||'',p:w.p||'',g:w.g||'',l:w.l||''});
+ const[man,setMan]=useState({kcal:(w._k0||w).kcal||'',p:(w._k0||w).p||'',g:(w._k0||w).g||'',l:(w._k0||w).l||''});
  const apply=(x,lbl)=>{const cur=CZS.ov(c.id,'weeks')[w.d]||{};CZS.set(c.id,'weeks',w.d,{...cur,...x,nut:lbl},'S'+(w.s??'')+' · Nutrition « '+lbl+' » : '+(w.kcal||'—')+' → '+x.kcal+' kcal')};
  return html`<section className="czcard drawer"><div className="czch"><div><p className="czeyebrow">Semaine ${w.s??''} · SA${w.sa??''} · ${czLong(w.d)}</p><h3>${w.th||w.ph||'Semaine'}</h3></div><button className="czx" onClick=${onClose} aria-label="Fermer"><${CIc} n="x"/></button></div>
   <div className="czgrid4">
