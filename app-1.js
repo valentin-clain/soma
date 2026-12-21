@@ -925,7 +925,7 @@ function plSplit(x,one){const out=[];let r=Math.round(x*100)/100;for(const p of 
  if(best){out.push(...best.a);r=best.d}return{pl:out,rest:r}}
 function plInfo(n,kgTxt){const t=String(kgTxt||'');if(!t||/^R(PE|IR)/.test(t))return null;const add=/^\s*\+/.test(t);const v=parseFloat(t.replace('+','').replace(',','.'));if(!(v>0))return null;let ex=null;try{ex=CZM.exo(n)}catch(e){}if(!ex)return null;
  if(add){const one=czPlateStep(ex)===2.5&&!/\/b|\/j/.test(t)||/HIP T|T-BAR/.test(String(ex.n||''));const per=one?v:v/2;return{kind:'mach',one,v,bar:null,per,...plSplit(per,one)}}
- if(ex.tp==='DISQUES'||ex.tp==='SMITH'){const nm=String(ex.n||'');const bar=/EZ/.test(nm)?10:ex.tp==='SMITH'?10:/POIDS DU CORPS|DIPS|TRACTION|POMPE/.test(nm)?null:20;if(bar==null)return null;if(v<=bar)return{kind:'bar',one:false,v,bar,per:0,pl:[],rest:0};const per=(v-bar)/2;return{kind:'bar',one:false,v,bar,per,...plSplit(per)}}
+ if(ex.tp==='DISQUES'||ex.tp==='SMITH'){const nm=String(ex.n||'');const bar=/EZ/.test(nm)?10:ex.tp==='SMITH'?10:/POIDS DU CORPS|DIPS|TRACTION|POMPE|DONKEY|CRUNCH|GAINAGE/.test(nm)||ex.eq==='POIDS DU CORPS'?null:20;if(bar==null)return null;if(v<=bar)return{kind:'bar',one:false,v,bar,per:0,pl:[],rest:0};const per=(v-bar)/2;return{kind:'bar',one:false,v,bar,per,...plSplit(per)}}
  return null}
 function PlateSvg({pl,one}){const W=one?190:330,H=136,cy=H/2;const side=(dir)=>{let x=dir>0?W/2+(one?-70:58):W/2-58;const g=[];pl.forEach((p,i)=>{const w=PL_W[p],h=PL_H[p];const xx=dir>0?x:x-w;g.push(html`<rect key=${dir+'-'+i} x=${xx} y=${cy-h/2} width=${w} height=${h} rx="2" fill=${PL_COL[p]} stroke="rgba(0,0,0,.35)"/>`);x+=dir*(w+1.5)});return g};
  return html`<svg viewBox=${'0 0 '+W+' '+H} className="plsvg" aria-hidden="true">
