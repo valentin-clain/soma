@@ -25,7 +25,7 @@
     if (!cur || Date.now() - last < 30000) return; last = Date.now();
     fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var m = /<meta name="soma-build" content="(\d+)"/.exec(t);
-      if (m && m[1] !== cur && sessionStorage.getItem('soma-upd') !== m[1]) { sessionStorage.setItem('soma-upd', m[1]); location.reload(); }
+      if (m && m[1] !== cur && sessionStorage.getItem('soma-upd') !== m[1]) { sessionStorage.setItem('soma-upd', m[1]); var sa = document.getElementById('sa'); if (sa && /\bnb\b|\bblank\b/.test(sa.className)) { window.__somaUpd = 1; return; } location.reload(); }
     }).catch(function () {});
   }
   check();
@@ -97,6 +97,7 @@
     return '<label class="nb-f"><span>' + lbl + '</span><input name="' + name + '" type="' + type + '" placeholder="' + ph + '" autocomplete="' + ac + '" ' + (extra || '') + '></label>';
   }
   function nbShell(inner) {
+    NB_TORN = false;
     var el = $('#sa');
     if (!el) { var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); el = document.createElement('div'); el.id = 'sa'; document.body.appendChild(el); }
     if (!document.getElementById('sa-nb')) {
@@ -122,7 +123,9 @@
   function nbBusy(b) { var g = $('#sa .nb-go'); if (g) g.disabled = !!b; }
   function nbSetNo(n) { if (!n) return; LS.setItem('soma.__no', String(n)); document.querySelectorAll('#sa [data-no]').forEach(function (e) { e.textContent = String(n).padStart(3, '0'); }); }
   /* l'arrachage : la page se déchire le long de la spirale, part vers le haut ; on voit la page suivante */
+  var NB_TORN = false;
   function nbTear(next) {
+    if (NB_TORN) return; NB_TORN = true;
     try { LS.setItem('soma.seen', '0'); } catch (e) {} /* nouvelle connexion : l'app s'ouvre sur l'écran de verrouillage */
     var b = $('#sa .nb-body'), s = $('#sa .nb-strip'), k = $('#sa .nbk');
     if (!b) return next();
@@ -156,6 +159,7 @@
       ev.preventDefault(); nbMsg('');
       var f = ev.target, em = f.email.value.trim(), pw = f.pw.value;
       if (!em || !pw) return nbMsg('Il manque ton e-mail ou ton mot de passe.');
+      if ($('#sa .nb-go').disabled) return;
       nbBusy(1);
       try {
         var r2 = await sb.auth.signInWithPassword({ email: em, password: pw });
@@ -194,6 +198,7 @@
       if (pw.length < 8) return nbMsg('Mot de passe : 8 caractères minimum.');
       if (!key) return nbMsg('Il manque le code donné par ton coach.');
       if (!f.eng.checked) return nbMsg('Coche l’engagement pour signer.');
+      if ($('#sa .nb-go').disabled) return;
       nbBusy(1);
       try {
         var no = null; try { var rn = await sb.rpc('soma_key_no', { k: key }); no = rn.data || null; } catch (e) {}
@@ -513,6 +518,7 @@
   }
 
   async function launch() {
+    if (window.__somaUpd) { location.reload(); return; }
     cafe('Ton café coule · ton carnet s\'ouvre');
     try { await Promise.race([startSW(), new Promise(function (ok) { setTimeout(ok, 6000); })]); } catch (e) { console.warn('sw', e); }
     try { await loadSeed(); } catch (e) { return fatal('Chargement impossible : ' + errTxt(e)); }
