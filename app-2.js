@@ -4941,7 +4941,7 @@ const CZ_EQL={BARRE:'Barre',HALTERES:'Haltères','HALTÈRES':'Haltères',SMITH:'
 const czEqOf=e=>{const v=String(e[0]).split(' - ')[1];if(v){const k=v.trim().toUpperCase();return CZ_EQL[k]||czCap(k)}return({DISQUES:'Barre / disques',HALTERES:'Haltères',SMITH:'Smith',POULIE:'Poulie',PRECISION:'Machine'})[e[6]]||'Machine'};
 let _mvK=null,_mvL=null;
 const CZ_FAM=[['Développé couché',/^DÉVELOPPÉ COUCHÉ|^CHEST PRESS/],['Développé incliné',/^DÉVELOPPÉ INCLINÉ/],['Développé décliné',/^DÉVELOPPÉ DÉCLINÉ/],['Écartés',/^ÉCARTÉS|^PEC DEC/],['Pompes',/^POMPES/],['Dips pectoraux',/^DIPS (PENCHÉES|BOULE|UNILATERALES)/],
- ['Développé militaire',/^DÉVELOPPÉ MILITAIRE|^SHOULDERS PRESS|ARNOLD/],['Élévations latérales',/^ÉLÉVATIONS LATÉRALES/],['Élévations Y',/^ÉLÉVATIONS Y/],['Élévations frontales',/^ÉLÉVATIONS FRONTALES/],['Rear delt machine',/REAR DELT/],['Oiseaux',/OISEAUX|RETROPULTION/],
+ ['Développé militaire',/^DÉVELOPPÉ MILITAIRE|^SHOULDERS PRESS/],['Développé Arnold',/ARNOLD/],['Élévations latérales',/^ÉLÉVATIONS LATÉRALES/],['Élévations Y',/^ÉLÉVATIONS Y/],['Élévations frontales',/^ÉLÉVATIONS FRONTALES/],['Rear delt machine',/REAR DELT/],['Oiseaux',/OISEAUX|RETROPULTION/],
  ['Dips triceps',/^DIPS (DROITES|ENTRE|CHAISE)/],['Extensions triceps',/^EXTENTIONS? TRICEPS|^KICKBACK TRICEPS/],['Skull crusher',/^SKULL/],
  ['Curl marteau',/MARTEAU/],['Curl incliné',/^CURLS INCLINÉS/],['Curl pupitre',/PUPÎTRE/],['Curl debout',/^CURL BARRE DEBOUT|^CURLS (DOS|FACE)/],['Spider curl',/^SPIDER/],
  ['Tractions',/^TRACTIONS/],['Tirage vertical',/^TIRAGE VERTICAL/],['Tirage horizontal',/^TIRAGE HORIZONTAL/],['Rowing',/^ROWING/],['Pull over',/^PULL OVER/],
