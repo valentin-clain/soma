@@ -2882,7 +2882,7 @@ function FocSection({fc,setFc,last,edit}){const[FL,setFL0]=useState(()=>{const L
     ${cur?html`<div className="focnew"><${BImg} src=${cur.src}/><button className="focrm" aria-label="Retirer" onClick=${()=>{const o={...fc};delete o[x.k];setFc(o)}}>✕</button><span>cette semaine</span></div>`:html`<label className="focadd"><${Ic} n="cam" s=${18}/><span>Photo</span><input type="file" accept="image/*" onChange=${e=>pick(x.k,e)} style=${{display:'none'}}/></label>`}</div></div>`})}
    <div className="focc focnewc"><input className="pbi" placeholder="Nouveau point (ex. acné, biceps)" value=${nw} onInput=${e=>setNw(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')add(nw)}}/>
     <div className="focsug">${nw.trim()?html`<button className="chip on" onClick=${()=>add(nw)}>+ Ajouter « ${nw.trim()} »</button>`:FOC_SUG.filter(n=>!FL.some(x=>x.n===n)).map(n=>html`<button key=${n} className="chip" onClick=${()=>add(n)}>+ ${n}</button>`)}</div></div></div></div>`}
-const _ckSaved=new Set();
+const _ckSaved=new WeakSet(),_ckOrig=new WeakSet();
 function CheckIn({onBack,prepa,go,edit}){
  const today=new Date().toISOString().slice(0,10);
  const[f,setF]=useState(edit?{d:edit.d,n:edit.n||'',w:String(edit.w).replace('.',','),jeun:edit.jeun!==false,note:edit.note||''}:{d:today,n:'',w:'',jeun:true,note:''});
@@ -2936,15 +2936,15 @@ function CheckIn({onBack,prepa,go,edit}){
   else{const u=store.get('bilans-user',[]).filter(y=>y.id!==id);ok=store.set('bilans-user',[...u,b].sort((x,y)=>x.d<y.d?-1:1))}
   if(!ok&&!SYNC.base)lost=-1;
   setBusy(false);if(edit){go('bilan:'+id);return}
-  try{const D=JSON.parse(localStorage.getItem(DK)||'null');(D&&D.ph||[]).forEach(x=>{try{IDB.del('ckd_'+x.id)}catch(e){}});localStorage.removeItem(DK)}catch(e){}
+  try{const D=JSON.parse(localStorage.getItem(DK)||'null');(D&&D.ph||[]).forEach(x=>{try{IDB.del('ckd_'+x.id);IDB.del('ckdo_'+x.id)}catch(e){}});localStorage.removeItem(DK)}catch(e){}
   setDone({...b,saved:lost===0,list:ph.filter(x=>x.p).map(x=>({p:x.p,src:x.blob||x.src})),prev:last});scTop()};
  /* v642 · brouillon du bilan : survit à la mise en arrière-plan / au rechargement de l'app (photos gardées dans le téléphone) */
  const DK='soma.ckdraft.'+(ATHP||'valentin-clain');const dIn=useRef(!!edit);
  useEffect(()=>{if(edit)return;let D=null;try{D=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}if(!D||Date.now()-D.t>864e5){dIn.current=true;return}
   if(D.f)setF(D.f);if(D.ms)setMs(D.ms);if(D.sens)setSens(D.sens);if(D.wb)setWb(D.wb);if(D.cu)setCu(D.cu);
-  (async()=>{const out=[];for(const x of D.ph||[]){try{const b=await IDB.get('ckd_'+x.id);if(b){_ckSaved.add(x.id);out.push({...x,blob:b,src:URL.createObjectURL(b)})}}catch(e){}}if(out.length)setPh(out);dIn.current=true})()},[]);
- useEffect(()=>{if(edit||!dIn.current||done)return;const tm=setTimeout(async()=>{for(const x of ph)if(x.blob&&!_ckSaved.has(x.id)){try{await IDB.put('ckd_'+x.id,x.blob);_ckSaved.add(x.id)}catch(e){}}
-  try{localStorage.setItem(DK,JSON.stringify({t:Date.now(),f,ms,sens,wb,cu,ph:ph.filter(x=>x.blob).map(({id,p,name,hint})=>({id,p,name,hint}))}))}catch(e){}},500);return()=>clearTimeout(tm)},[f,ms,ph,sens,wb,cu,done]);
+  (async()=>{const out=[];for(const x of D.ph||[]){try{const b=await IDB.get('ckd_'+x.id);if(b){_ckSaved.add(b);const{o,...y}=x;let og=null;if(o)try{og=await IDB.get('ckdo_'+x.id)}catch(e){}if(og)_ckOrig.add(og);out.push({...y,...(og?{orig:{blob:og,src:URL.createObjectURL(og)}}:{crop:undefined}),blob:b,src:URL.createObjectURL(b)})}}catch(e){}}if(out.length)setPh(out);dIn.current=true})()},[]);
+ useEffect(()=>{if(edit||!dIn.current||done)return;const tm=setTimeout(async()=>{for(const x of ph){const g=x.orig&&x.orig.blob;if(g&&!_ckOrig.has(g)){try{await IDB.put('ckdo_'+x.id,g);_ckOrig.add(g)}catch(e){}}if(x.blob&&!_ckSaved.has(x.blob)){try{await IDB.put('ckd_'+x.id,x.blob);_ckSaved.add(x.blob)}catch(e){}}}
+  try{localStorage.setItem(DK,JSON.stringify({t:Date.now(),f,ms,sens,wb,cu,ph:ph.filter(x=>x.blob).map(({id,p,name,hint,crop,pq,orig})=>({id,p,name,hint,crop,pq,o:orig&&orig.blob?1:0}))}))}catch(e){}},500);return()=>clearTimeout(tm)},[f,ms,ph,sens,wb,cu,done]);
  if(done)return html`<${BilanAI} r=${done} last=${done.prev} onBack=${onBack} go=${go}/>`;
  const scale=(k,l)=>html`<div className="ckr"><span className="sl"><b>${l}</b></span><div className="ckd">${[1,2,3,4,5].map(v=>html`<button key=${v} className=${sens[k]===v?'on':''} onClick=${()=>setSens({...sens,[k]:v})} aria-label=${l+' '+v}>${v}</button>`)}</div></div>`;
  return html`<div className="gwrap" style=${{gap:12}}><${Back} onBack=${edit?()=>go('bilan:'+edit.id):onBack} t=${edit?'Bilan':'Bilans'} right=${html`<button className="topsave" disabled=${busy} onClick=${submit}><${Ic} n="check" s=${14}/>${busy?'…':edit?'Enregistrer':'Valider'}</button>`}/>
@@ -2973,7 +2973,7 @@ function CheckIn({onBack,prepa,go,edit}){
    ${ph.length>0&&html`
     <div className="ckan"><button className="ckai" disabled=${busy} onClick=${()=>czAutoAll(ph,setPh,setSt,setBusy,opts,req)}><${Ic} n="spark" s=${15}/>${busy?'Analyse en cours…':'Recadrer et ranger automatiquement'}</button></div>
     ${st&&html`<p className="sl" style=${{textAlign:'center'}}>${st.t}${!busy&&ph.some(x=>x.p)?' · '+ph.filter(x=>x.p).length+' / '+ph.length+' rangées'+(miss.length?' · manque : '+miss.map(k=>POSE_EN[k]).join(', '):' · toutes les poses sont là'):''}</p>`}
-    <div className="ckph">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BImg} src=${x.src} alt="" className="ckim"/><button className="ckx" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>✕</button><button className=${'ckcr'+(x.crop?' on':'')} aria-label="Recadrer" onClick=${()=>setCrI(i)}><${Ic} n="cam" s=${11} w=${2.2}/></button><button className=${'ckbl'+(x.blur&&x.blur.length?' on':'')} aria-label="Zones de flou" onClick=${()=>setBlI(i)}><${Ic} n="pose" s=${11} w=${2.2}/>${x.blur&&x.blur.length?x.blur.length:''}</button><${PosePick} v=${x.p} opts=${opts} used=${ph.filter((_,j)=>j!==i).map(y=>y.p).filter(Boolean)} on=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v}:y.p===v&&v?{...y,p:''}:y))}/></div>`)}</div>`}
+    <div className="ckph">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BTh} x=${x} cls="ckim"/><button className="ckx" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>✕</button><button className=${'ckcr'+(x.crop?' on':'')} aria-label="Recadrer" onClick=${()=>setCrI(i)}><${Ic} n="cam" s=${11} w=${2.2}/></button><button className=${'ckbl'+(x.blur&&x.blur.length?' on':'')} aria-label="Zones de flou" onClick=${()=>setBlI(i)}><${Ic} n="pose" s=${11} w=${2.2}/>${x.blur&&x.blur.length?x.blur.length:''}</button><${PosePick} v=${x.p} opts=${opts} used=${ph.filter((_,j)=>j!==i).map(y=>y.p).filter(Boolean)} on=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v}:y.p===v&&v?{...y,p:''}:y))}/></div>`)}</div>`}
    ${busy&&!ph.length&&html`<p className="sl" style=${{textAlign:'center',marginTop:8}}>Import des photos…</p>`}
   </div>
   ${crI!=null&&ph[crI]&&html`<${CropEditor} src=${(ph[crI].orig||ph[crI]).src} box0=${ph[crI].crop} onClose=${()=>setCrI(null)} onApply=${(b,C)=>{setPh(ph.map((y,j)=>j===crI?{...y,orig:y.orig||{src:y.src,blob:y.blob},blob:b,src:URL.createObjectURL(b),crop:C,blur:[]}:y));setCrI(null)}}/>`}

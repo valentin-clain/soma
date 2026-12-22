@@ -992,13 +992,13 @@ function ZoomPane({src,label,mens,ref0,d,refD,showM,onHideM,zs,setZs,onFull}){co
 /* ── recadrage : manuel ou automatique (marges identiques, un peu plus au-dessus de la tête) ── */
 const CROP_M={side:.05,bot:.03,top:.07};
 /* v276 · un seul bouton : recadrer + ranger par pose */
-async function czAutoAll(ph,setPh,setSt,setBusy,opts,req){setBusy(true);let mp=true;setSt({t:'Préparation de l\'analyse…'});try{await mpLoad()}catch(e){mp=false}
+async function czAutoAll(ph,setPh,setSt,setBusy,opts,req){if(czAutoAll.on)return;czAutoAll.on=1;try{await czAutoAll0(ph,setPh,setSt,setBusy,opts,req)}catch(e){setBusy(false);setSt({t:'Analyse interrompue : '+String(e&&e.message||e).slice(0,60)+'. Tes photos sont intactes.'})}finally{czAutoAll.on=0}}
+async function czAutoAll0(ph,setPh,setSt,setBusy,opts,req){setBusy(true);let mp=true;setSt({t:'Préparation de l\'analyse…'});try{await mpLoad()}catch(e){mp=false}
  const out=[...ph];const A=[];let nc=0,fc=0;
  for(let i=0;i<out.length;i++){setSt({t:'Recadrage '+(i+1)+' / '+out.length+'…'});const y=out[i];const o=y.orig||{src:y.src,blob:y.blob};
-  try{const url=o.blob?URL.createObjectURL(o.blob):(String(o.src).startsWith('idb:')||String(o.src).startsWith('asset:'))?URL.createObjectURL(await srcBlob(o.src)):o.src;
-   let bb=null,ar=null;if(mp){try{const a=await mpAnalyze(o.blob||url);A[i]=a;if(a&&a.bb){bb=a.bb;ar=a.ar}}catch(e){}}
-   if(!bb){try{bb=await cropAuto(o.blob||url);ar=await new Promise(r=>{const im=new Image();im.onload=()=>r(im.naturalWidth/im.naturalHeight);im.onerror=()=>r(.6);im.src=url})}catch(e){}}
-   if(bb){const C=cropBox(bb,ar);const b=await cropTo(url,C);out[i]={...y,orig:o,blob:b,src:URL.createObjectURL(b),crop:C,blur:[]};nc++}else fc++}catch(e){fc++}}
+  try{const X=await imUse(o.blob||o.src,async L=>{let bb=null,ar=L.W/L.H;if(mp){try{const a=await mpAnalyzeL(L);A[i]=a;if(a&&a.bb){bb=a.bb;ar=a.ar}}catch(e){}}if(!bb)return{ar};const C=cropBox(bb,ar);return{C,b:await cropL(L,C)}});
+   if(!X.C){try{X.C=cropBox(await cropAuto(o.blob||o.src),X.ar);X.b=await cropTo(o.blob||o.src,X.C)}catch(e){X.C=null}}
+   if(X.C&&X.b){out[i]={...y,orig:o,blob:X.b,src:URL.createObjectURL(X.b),crop:X.C,blur:[]};nc++}else fc++}catch(e){fc++}}
  setSt({t:'Rangement par pose…'});const used=new Set();out.forEach((y,i)=>{out[i]={...y,p:''}});let ns=0,unc=0;
  try{const cols=opts.filter(k=>POSE_ET.c.includes(k));const idx=A.map((a,i)=>a&&a.x?i:-1).filter(i=>i>=0);if(idx.length&&cols.length){const res=poseAssign(idx.map(i=>poseProba(A[i].x)),cols,req);idx.forEach((i,k)=>{const q=res[k].p;if(q&&!used.has(q)&&res[k].q>=.3){out[i]={...out[i],p:q,pq:res[k].q};used.add(q);ns++}})}}catch(e){}
  const rest=out.map((y,i)=>y.p?-1:i).filter(i=>i>=0);
@@ -1019,7 +1019,21 @@ async function cropAuto(src){const b=await aiBlob(src);if(!b)throw new Error('im
  if(S&&lim&&lim.images){const r=await S.json('Photo de bilan d\'un athlète. Donne la boîte qui entoure exactement le corps entier (du sommet du crâne / des cheveux aux orteils, et des extrémités des bras ou des mains de chaque côté). Réponds en JSON, valeurs entre 0 et 1 en fraction de la largeur et de la hauteur de l\'image : {"left":x,"right":x,"top":y,"bottom":y}',{images:[b],modelTier:'default'});if(r&&r.right>r.left&&r.bottom>r.top)return{l:+r.left,r:+r.right,t:+r.top,b:+r.bottom,ai:1}}
  throw{code:'unavailable'}}
 function cropBox(bb,ar){const h=bb.b-bb.t;const sx=CROP_M.side*h/ar;return{l:Math.max(0,bb.l-sx),r:Math.min(1,bb.r+sx),t:Math.max(0,bb.t-CROP_M.top*h),b:Math.min(1,bb.b+CROP_M.bot*h)}}
-function cropTo(src,C){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const W=im.naturalWidth,H=im.naturalHeight;const x=Math.round(C.l*W),y=Math.round(C.t*H),w=Math.round((C.r-C.l)*W),h=Math.round((C.b-C.t)*H);const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);cv.toBlob(b=>res(b),'image/jpeg',.93)};im.onerror=rej;im.src=src})}
+/* v676 · photos lourdes : une seule image décodée à la fois, puis libérée (l'iPhone tue la page quand la mémoire déborde) */
+let _imQ=Promise.resolve();const _thU=new WeakMap();
+const cvFree=c=>{try{c.width=c.height=0}catch(e){}};
+async function imLoad(src){let u=src,own=false;if(src instanceof Blob){u=URL.createObjectURL(src);own=true}else if(/^(idb|asset):/.test(String(src))){u=URL.createObjectURL(await srcBlob(src));own=true}
+ const im=new Image();im.crossOrigin='anonymous';const rel=()=>{im.onload=im.onerror=null;im.src='data:,';if(own)URL.revokeObjectURL(u)};
+ try{await new Promise((ok,ko)=>{im.onload=ok;im.onerror=()=>ko(new Error('image'));im.src=u})}catch(e){rel();throw e}return{im,W:im.naturalWidth,H:im.naturalHeight,free:rel}}
+function imUse(src,fn){const p=_imQ.then(async()=>{const L=await imLoad(src);try{return await fn(L)}finally{L.free();await new Promise(r=>setTimeout(r,30))}});_imQ=p.catch(()=>{});return p}
+const cvBlob=(cv,q)=>new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('image trop lourde')),'image/jpeg',q));
+async function cvThumb(im,x,y,w,h){const k=Math.min(1,480/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,x,y,w,h,0,0,c.width,c.height);const b=await cvBlob(c,.82);cvFree(c);return URL.createObjectURL(b)}
+async function thumbOf(blob){const h=_thU.get(blob);if(h)return h;return imUse(blob,async L=>{const h2=_thU.get(blob);if(h2)return h2;const u=await cvThumb(L.im,0,0,L.W,L.H);_thU.set(blob,u);return u})}
+/* vignette légère dans les grilles de bilan */
+function BTh({x,cls}){const[u,setU]=useState(()=>x.blob?_thU.get(x.blob)||null:null);useEffect(()=>{if(!x.blob)return;let ok=true;const h=_thU.get(x.blob);setU(h||null);if(!h)thumbOf(x.blob).then(t=>ok&&setU(t)).catch(()=>ok&&setU(x.src));return()=>{ok=false}},[x.blob]);if(!x.blob)return html`<${BImg} src=${x.src} alt="" className=${cls}/>`;return u?html`<img src=${u} alt="" className=${cls} decoding="async"/>`:html`<span className=${'imgph '+cls}></span>`}
+async function cropL(L,C){const x=Math.round(C.l*L.W),y=Math.round(C.t*L.H),w=Math.max(1,Math.round((C.r-C.l)*L.W)),h=Math.max(1,Math.round((C.b-C.t)*L.H));const k=Math.min(1,Math.sqrt(15.5e6/(w*h)))/* limite d'un canevas sur iPhone */;const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(L.im,x,y,w,h,0,0,cv.width,cv.height);
+ try{const b=await cvBlob(cv,.93);try{_thU.set(b,await cvThumb(cv,0,0,cv.width,cv.height))}catch(e){}return b}finally{cvFree(cv)}}
+function cropTo(src,C){return imUse(src,L=>cropL(L,C))}
 function CropEditor({src,box0,onApply,onClose}){const u=useSrc(src);const[C,setC]=useState(box0||{l:.08,r:.92,t:.04,b:.98});useUndo([C],[setC],'Recadrage');const[ar,setAr]=useState(.6);const ref=useRef();const dr=useRef(null);const[st,setSt]=useState(null);const[busy,setBusy]=useState(false);
  const down=(k,e)=>{e.preventDefault();e.stopPropagation();const b=ref.current.getBoundingClientRect();dr.current={k,b,x0:e.clientX,y0:e.clientY,C0:{...C}};e.currentTarget.setPointerCapture&&e.currentTarget.setPointerCapture(e.pointerId)};
  const move=e=>{const d=dr.current;if(!d)return;const dx=(e.clientX-d.x0)/d.b.width,dy=(e.clientY-d.y0)/d.b.height;const c={...d.C0};const mn=.08;
@@ -4818,7 +4832,7 @@ function CzCheckIn({c,edit,onClose}){const today=czIso(new Date());const L0=c.ci
     <div className="czbtns" style=${{marginTop:10}}><label className="czbtn"><${CIc} n="cam" s=${14}/>Importer des photos<input type="file" accept="image/*" multiple hidden onChange=${add}/></label>
      ${ph.length>0&&html`<button className="czbtn pri" disabled=${busy} onClick=${()=>czAutoAll(ph,setPh,setSt,setBusy,opts,req)}><${CIc} n="spark" s=${14}/>${busy?'Analyse en cours…':'Recadrer et ranger automatiquement'}</button>`}
      <span className="czmut">${ph.length?ph.filter(x=>x.p).length+' / '+ph.length+' rangées'+(miss.length?' · manque : '+miss.map(czPhN).join(', '):' · toutes les poses sont là'):''}${st?' · '+st.t:''}</span></div>
-    ${ph.length>0&&html`<div className="ckph2">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BImg} src=${x.src} className="ckim2"/><button className="ckx2" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>×</button>
+    ${ph.length>0&&html`<div className="ckph2">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BTh} x=${x} cls="ckim2"/><button className="ckx2" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>×</button>
      <div className="ckt2"><button className=${'ckcr2'+(x.crop?' on':'')} title="Recadrer" onClick=${()=>setCrI(i)}><${CIc} n="cam" s=${12}/></button><button className=${'ckbl2'+(x.blur&&x.blur.length?' on':'')} title="Zones de flou" onClick=${()=>setBlI(i)}><${CIc} n="pose" s=${12}/>${x.blur&&x.blur.length?x.blur.length:''}</button></div>
      <${Pick} v=${x.p} opts=${opts.map(k=>({v:k,l:czPhN(k)}))} ph="Pose ?" onSave=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v||''}:(v&&y.p===v?{...y,p:''}:y)))}/></div>`)}</div>`}</section>
    ${crI!=null&&ph[crI]&&html`<${CropEditor} src=${(ph[crI].orig||ph[crI]).src} box0=${ph[crI].crop} onClose=${()=>setCrI(null)} onApply=${(b,C)=>{setPh(ph.map((y,j)=>j===crI?{...y,orig:y.orig||{src:y.src,blob:y.blob},blob:b,src:URL.createObjectURL(b),crop:C,blur:[]}:y));setCrI(null)}}/>`}
@@ -9652,23 +9666,24 @@ const RcBtn=({onClick,label})=>html`<button className="rcb2" onClick=${onClick}>
    + affectation globale (une photo = une pose) par l'algorithme hongrois */
 const MP_B='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';let _mpPose=null,_mpQ=Promise.resolve();
 function mpLoad(){if(_mpPose)return _mpPose;_mpPose=new Promise((res,rej)=>{const go=async()=>{try{const pose=new Pose({locateFile:f=>MP_B+f});pose.setOptions({modelComplexity:1,enableSegmentation:true,smoothLandmarks:false,minDetectionConfidence:.3});let cur=null;pose.onResults(r=>{cur=r});await pose.initialize();
-  res({run:im=>{const p=_mpQ.then(async()=>{cur=null;await pose.send({image:im});return cur});_mpQ=p.catch(()=>{});return p}})}catch(e){_mpPose=null;rej(e)}};
+  res({run:im=>{const p=_mpQ.then(async()=>{cur=null;await Promise.race([pose.send({image:im}),new Promise((_,ko)=>setTimeout(()=>ko(new Error('timeout')),20000))]);const o=cur;cur=null;return o});_mpQ=p.catch(()=>{});return p}})}catch(e){_mpPose=null;rej(e)}};
   if(window.Pose)return go();const s=document.createElement('script');s.src=MP_B+'pose.js';s.crossOrigin='anonymous';s.onload=go;s.onerror=e=>{_mpPose=null;rej(e)};document.head.appendChild(s);setTimeout(()=>rej(new Error('timeout')),45000)});return _mpPose}
 function mpFeats(L,w,h){const ar=w/h;const P=L.map(p=>[p.x*ar,p.y,p.z,p.visibility||0]);const m=(a,b)=>[(P[a][0]+P[b][0])/2,(P[a][1]+P[b][1])/2];
  const sh=m(11,12),hp=m(23,24);const T=Math.hypot(sh[0]-hp[0],sh[1]-hp[1])+1e-6;const rel=i=>[(P[i][0]-sh[0])/T,(P[i][1]-sh[1])/T];const f=[];
  f.push((P[11][0]-P[12][0])/T,(P[23][0]-P[24][0])/T,P[11][2]-P[12][2],P[23][2]-P[24][2]);[0,2,5,7,8].forEach(i=>f.push(P[i][3]));f.push(P[7][3]-P[8][3]);
  [13,14,15,16,25,26,27,28].forEach(i=>f.push(...rel(i)));f.push((P[0][0]-sh[0])/T,P[0][2]-(P[11][2]+P[12][2])/2,Math.hypot(P[15][0]-P[16][0],P[15][1]-P[16][1])/T,Math.hypot(P[13][0]-P[14][0],P[13][1]-P[14][1])/T);
  [15,16].forEach(i=>f.push((P[i][0]-hp[0])/T,(P[i][1]-hp[1])/T));f.push((sh[0]-hp[0])/T,P[15][3],P[16][3],P[13][3],P[14][3],P[15][2]-P[11][2],P[16][2]-P[12][2]);return f}
-async function mpAnalyze(src){const M=await mpLoad();const u=src instanceof Blob?URL.createObjectURL(src):(String(src).startsWith('idb:')||String(src).startsWith('asset:'))?URL.createObjectURL(await srcBlob(src)):src;
- const im=new Image();im.crossOrigin='anonymous';im.src=u;await im.decode();const W0=im.naturalWidth,H0=im.naturalHeight;const r=await M.run(im);if(!r||!r.segmentationMask)throw new Error('nobody');
+async function mpAnalyze(src){return imUse(src,mpAnalyzeL)}
+async function mpAnalyzeL(L){const M=await mpLoad();const W0=L.W,H0=L.H;/* 720 px suffisent au modèle (il travaille en 256 px) */const k0=Math.min(1,720/Math.max(W0,H0));const im=document.createElement('canvas');im.width=Math.round(W0*k0);im.height=Math.round(H0*k0);im.getContext('2d').drawImage(L.im,0,0,im.width,im.height);
+ try{const r=await M.run(im);if(!r||!r.segmentationMask)throw new Error('nobody');
  const mk=r.segmentationMask;const c=document.createElement('canvas');const W=c.width=160,H=c.height=Math.round(160*H0/W0);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(mk,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
  let l=W,rr=0,t=H,b=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4]>128){if(x<l)l=x;if(x>rr)rr=x;if(y<t)t=y;if(y>b)b=y}if(rr<=l)throw new Error('nobody');
  const bb={l:l/W,r:(rr+1)/W,t:t/H,b:(b+1)/H};let x=null;
  if(r.poseLandmarks){const c2=document.createElement('canvas');c2.width=24;c2.height=40;const g2=c2.getContext('2d',{willReadFrequently:true});
   g2.drawImage(mk,bb.l*mk.width,bb.t*mk.height,(bb.r-bb.l)*mk.width,(bb.b-bb.t)*mk.height,0,0,24,40);const md=g2.getImageData(0,0,24,40).data;const MK=[];for(let i=0;i<md.length;i+=4)MK.push(md[i]>128?1:0);
-  g2.clearRect(0,0,24,40);g2.drawImage(im,bb.l*W0,bb.t*H0,(bb.r-bb.l)*W0,(bb.b-bb.t)*H0,0,0,24,40);const gd=g2.getImageData(0,0,24,40).data;const GR=[];for(let i=0;i<gd.length;i+=4)GR.push(Math.min(15,Math.round((gd[i]*.3+gd[i+1]*.59+gd[i+2]*.11)/16))/15);
+  g2.clearRect(0,0,24,40);g2.drawImage(im,bb.l*im.width,bb.t*im.height,(bb.r-bb.l)*im.width,(bb.b-bb.t)*im.height,0,0,24,40);const gd=g2.getImageData(0,0,24,40).data;const GR=[];for(let i=0;i<gd.length;i+=4)GR.push(Math.min(15,Math.round((gd[i]*.3+gd[i+1]*.59+gd[i+2]*.11)/16))/15);
   const mg=GR.reduce((a,v)=>a+v,0)/GR.length+1e-3;x=[...mpFeats(r.poseLandmarks,W0,H0),...MK,...GR.map(v=>v/mg),(bb.r-bb.l)*W0/((bb.b-bb.t)*H0)]}
- return{bb,x,ar:W0/H0}}
+ return{bb,x,ar:W0/H0}}finally{cvFree(im)}}
 function poseProba(x){const E=POSE_ET,P={};E.c.forEach(k=>P[k]=0);for(const[f,th,l,r]of E.t){let n=0;while(f[n]>=0)n=x[f[n]]<=th[n]?l[n]:r[n];P[E.c[-1-f[n]]]++}
  const O=E.oc.map(()=>0);for(const[f,th,l,r,V]of E.o){let n=0;while(f[n]>=0)n=x[f[n]]<=th[n]?l[n]:r[n];V[-1-f[n]].forEach((v,q)=>O[q]+=v/E.o.length)}
  let s=0;E.c.forEach(k=>{P[k]=P[k]/E.t.length*O[E.oc.indexOf(E.or[k]||'F')];s+=P[k]});E.c.forEach(k=>P[k]/=s||1);return P}
