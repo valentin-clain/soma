@@ -277,6 +277,10 @@
       var ws0 = co[0].coach_id;
       ENV = { uid: uid, email: SESSION.user.email, coach: true, co: true, ws: ws0, cid: null, name: nm,
         cids: co.filter(function (a) { return a.coach_id === ws0; }).map(function (a) { return a.cid; }) };
+      /* lecture seule : dans le doute (réponse impossible), on reste en lecture seule */
+      try { var rr = await sb.rpc('soma_co_ro_get'); ENV.ro = rr.error ? true : !!(rr.data && rr.data.me); } catch (e) { ENV.ro = true; }
+      /* bac à sable : on repart toujours de la vraie fiche */
+      if (ENV.ro || LS.getItem('soma.__codirty')) { LS.removeItem('soma.coach.v1'); LS.removeItem('soma.__codirty'); }
     } else ENV = coach
       ? { uid: uid, email: SESSION.user.email, coach: true, ws: uid, cid: coach.cid, name: nm }
       : { uid: uid, email: SESSION.user.email, coach: false, ws: ath.coach_id, cid: ath.cid, name: nm };
@@ -284,7 +288,6 @@
     if (LS.getItem('soma.__uid') && LS.getItem('soma.__uid') !== uid) wipeLocal();
     LS.setItem('soma.__uid', uid);
     if (!ENV.coach) { LS.setItem('soma.role', '"athlete"'); } else if (!LS.getItem('soma.role')) { LS.setItem('soma.role', '"coach"'); }
-    if (ENV.co) LS.setItem('soma.role', '"coach"');
     LS.setItem('soma.ath-as', JSON.stringify(ENV.cid || (ENV.cids || [])[0] || null));
     if (ENV.coach && !ENV.co && !(await hasData())) return importView();
     await launch();
@@ -324,6 +327,7 @@
     if (p.indexOf('data/users/' + ENV.uid + '/') === 0) return true;
     if (ENV.co) {
       var b = 'data/users/' + ENV.ws + '/coach/';
+      if (ENV.ro) return (ENV.cids || []).some(function (c) { return p === b + 'msgs/' + c; });
       return (ENV.cids || []).some(function (c) { return p.indexOf(b + 'ov/' + c + '~') === 0 || p === b + 'msgs/' + c || p === b + 'imp/' + c; });
     }
     if (ENV.coach) return true;
@@ -470,6 +474,8 @@
     },
     coList: async function () { var r = await sb.rpc('soma_co_list'); if (r.error) throw r.error; return r.data; },
     coInvite: async function (cid) { var r = await sb.rpc('soma_invite_co', { p_cid: cid }); if (r.error) throw r.error; return r.data; },
+    coRo: async function () { var r = await sb.rpc('soma_co_ro_get'); if (r.error) throw r.error; return r.data; },
+    coRoSet: async function (email, key, ro) { var r = await sb.rpc('soma_co_ro_set', { p_email: email || null, p_key: key || null, p_ro: !!ro }); if (r.error) throw r.error; },
     coGrant: async function (email, cid) { var r = await sb.rpc('soma_co_grant', { p_email: email, p_cid: cid }); if (r.error) throw r.error; },
     coRevoke: async function (email, cid) { var r = await sb.rpc('soma_co_revoke', { p_email: email || null, p_cid: cid }); if (r.error) throw r.error; },
     redeem: async function (k) { var r = await sb.rpc('soma_redeem', { k: k }); if (r.error) throw r.error; return r.data; },
