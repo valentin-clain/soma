@@ -1837,8 +1837,8 @@ const BIMG=(d,k)=>(typeof BBLOB!=='undefined'&&BBLOB[d]&&BBLOB[d][k])?'/_blob/'+
 function allBilans(){
  const base=Object.entries(ATHP&&ATHP!=='valentin-clain'?{}:BMAN).map(([key,o])=>{const d=o.d||key;const m=MENS_BY[key];return{id:'f'+key,d,w:o.w,n:o.n,src:'fitlog',ph:Object.fromEntries(o.k.map(k=>[k,BIMG(key,k)])),mens:m?Object.fromEntries(MENS.map(r=>[r[0],r[m.i]])):null,md:m&&m.md}});
  const ov=store.get('bilans-ovr',{});const u=store.get('bilans-user',[]).map(x=>({...x,id:x.id||legacyId(x),ph:x.ph||{},src:'user'}));
- let cb=[];try{cb=(czClient(ATHP||'valentin-clain').bilans||[]).map(b=>({...b,ph:b.ph||{},src:'coach',n:b.n||'Bilan saisi par ton coach'}))}catch(e){}
- const all=[...base.map(b=>ov[b.id]?{...b,...ov[b.id],edited:!ov[b.id].del||Object.keys(ov[b.id]).length>1}:b).filter(b=>!b.del),...u,...cb].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.src==='user'?1:-1));
+ let cb=[];try{cb=(czClient(ATHP||'valentin-clain').bilans||[]).map(b=>({...b,ph:b.ph||{},src:'coach',n:b.n||(b.own?'':'Bilan saisi par ton coach')}))}catch(e){}
+ const own={};cb.forEach(b=>{if(b.own)own[b.id]=b});const mg=b=>{const o=own[b.id];return o&&!((b.upd||0)>(o.upd||0))?{...b,...o,src:b.src,edited:true}:b};const all=[...base.map(b=>ov[b.id]?{...b,...ov[b.id],edited:!ov[b.id].del||Object.keys(ov[b.id]).length>1}:b).filter(b=>!b.del).map(mg),...u.map(mg),...cb.filter(b=>!b.own)].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.src==='user'?1:-1));
  /* v355 · les anciennes photos « relâchées » (face, profils, dos) sont en réalité des poses corrigées : on les range comme telles, sauf sur le tout premier bilan */
  if(ATHP&&ATHP!=='valentin-clain')return all;const first=all.find(b=>b.ph&&Object.keys(b.ph).length);return all.map(b=>b===first?b:{...b,ph:phRelaxToCorr(b.ph)})}
 const PH_R2C={front:'mp_front',right:'mp_side',left:'mp_side2',rear:'mp_back'};
@@ -2932,7 +2932,7 @@ function CheckIn({onBack,prepa,go,edit}){
   const hasM=Object.keys(mens).length>0;const hasF=Object.keys(focs).length>0;
   const b={id,d:f.d,n:f.n.trim(),w,jeun:f.jeun,note:f.note,mens:hasM?mens:null,md:hasM?dmy(f.d):null,ph:phs,cat,sens,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null};
   b.upd=Date.now();let ok=true;
-  if(edit&&edit.src==='fitlog'){const o=store.get('bilans-ovr',{});o[id]={d:b.d,n:b.n,w,jeun:b.jeun,note:b.note,mens:hasM?mens:(edit.mens||null),md:hasM?b.md:edit.md,ph:phs,sens,wb,cu,foc:b.foc,focN:b.focN};ok=store.set('bilans-ovr',o)}
+  if(edit&&edit.src==='fitlog'){const o=store.get('bilans-ovr',{});o[id]={d:b.d,n:b.n,w,jeun:b.jeun,note:b.note,mens:hasM?mens:(edit.mens||null),md:hasM?b.md:edit.md,ph:phs,sens,wb,cu,foc:b.foc,focN:b.focN,upd:b.upd};ok=store.set('bilans-ovr',o)}
   else{const u=store.get('bilans-user',[]).filter(y=>y.id!==id);ok=store.set('bilans-user',[...u,b].sort((x,y)=>x.d<y.d?-1:1))}
   if(!ok&&!SYNC.base)lost=-1;
   setBusy(false);if(edit){go('bilan:'+id);return}
