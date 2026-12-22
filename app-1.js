@@ -168,7 +168,7 @@ function usePTimer(k){const[,tick]=useState(0);const val=ptRead(k);
  useEffect(()=>{if(val&&val.left<=0&&!val.done){restEnd();set(x=>x&&{...x,done:1})}});
  return[val,set]}
 function restEnd(){try{if(aSet('restVib')&&navigator.vibrate)navigator.vibrate([180,90,180])}catch(e){}try{if(aSet('restSon')){const A=new(window.AudioContext||window.webkitAudioContext)();[0,.22].forEach(t=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=880;o.connect(g);g.connect(A.destination);g.gain.setValueAtTime(.0001,A.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,A.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+t+.18);o.start(A.currentTime+t);o.stop(A.currentTime+t+.2)})}}catch(e){}}
-let ATHP=null;const STORE_G=/^(cz-|cm-|role$|theme$|ath-as$|ath-view$|lastError$|coach)/;const skey=k=>'soma.'+(ATHP&&ATHP!=='valentin-clain'&&!STORE_G.test(k)?'p.'+ATHP+'.':'')+k;
+const skOf=(cid,k)=>'soma.'+(cid&&cid!=='valentin-clain'?'p.'+cid+'.':'')+k;let ATHP=null;const STORE_G=/^(cz-|cm-|role$|theme$|ath-as$|ath-view$|lastError$|coach)/;const skey=k=>'soma.'+(ATHP&&ATHP!=='valentin-clain'&&!STORE_G.test(k)?'p.'+ATHP+'.':'')+k;
 const store={get(k,d){try{const v=localStorage.getItem(skey(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(skey(k),JSON.stringify(v))}catch(e){}try{window.dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(e){}}};
 function usePersist(k,d){const[v,s]=useState(()=>store.get(k,d));const lj=useRef(JSON.stringify(v));
  /* n'écrit que si la valeur a vraiment changé (sinon un simple affichage repoussait une vieille copie dans le cloud) */
@@ -233,7 +233,7 @@ function tomb(k,id){raw.set(k+'-del',[...store.get(k+'-del',[]),id])}
 
 /* ── pesée rapide ── */
 function allWeightsUser(id0){const id=id0||(typeof ATHP!=='undefined'&&ATHP)||'valentin-clain';let X=[],P=[];try{if(id==='valentin-clain'&&typeof BMAN!=='undefined')X=Object.entries(BMAN).filter(([k,o])=>o&&+o.w).map(([k,o])=>({d:o.d||k,w:+o.w,src:'bilan',id:'f'+k,n:o.n}));const CB=(czClient(id)||{}).bilans||[];CB.forEach(b=>{if(+b.w)X.push({d:b.d,w:+b.w,src:'bilan',id:b.id,n:b.n})})}catch(e){}try{P=((CZS.ov(id,'pesees')||{}).list||[]).map(x=>({...x,src:'pesee',by:'coach'}))}catch(e){}
- const seen=new Set();return[...store.get('bilans-user',[]).map(b=>({d:b.d,w:b.w,src:'bilan',id:b.id,n:b.n})),...store.get('weights',[]).map(x=>({...x,src:'pesee'})),...X,...P].filter(x=>x&&x.d&&+x.w).filter(x=>{const k=x.d+'|'+(+x.w);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0))}
+ const OWN=new Set();try{((czClient(id)||{}).bilans||[]).forEach(b=>{if(b.own)OWN.add(b.id)})}catch(e){}const seen=new Set();return[...store.get('bilans-user',[]).filter(b=>b&&!OWN.has(b.id)).map(b=>({d:b.d,w:b.w,src:'bilan',id:b.id,n:b.n})),...store.get('weights',[]).map(x=>({...x,src:'pesee'})),...X,...P].filter(x=>x&&x.d&&+x.w).filter(x=>{const k=x.d+'|'+(+x.w);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0))}
 function WeightSheet({onClose}){
  const today=new Date().toISOString().slice(0,10);
  const[f,setF]=useState({d:today,w:'',jeun:true});const[err,setErr]=useState('');const[L,setL]=useState(store.get('weights',[]));
@@ -2888,7 +2888,7 @@ function FocSection({fc,setFc,last,edit}){const[FL,setFL0]=useState(()=>{const L
    <div className="focc focnewc"><input className="pbi" placeholder="Nouveau point (ex. acné, biceps)" value=${nw} onInput=${e=>setNw(e.target.value)} onKeyDown=${e=>{if(e.key==='Enter')add(nw)}}/>
     <div className="focsug">${nw.trim()?html`<button className="chip on" onClick=${()=>add(nw)}>+ Ajouter « ${nw.trim()} »</button>`:FOC_SUG.filter(n=>!FL.some(x=>x.n===n)).map(n=>html`<button key=${n} className="chip" onClick=${()=>add(n)}>+ ${n}</button>`)}</div></div></div></div>`}
 const _ckSaved=new WeakSet(),_ckOrig=new WeakSet();
-function CheckIn({onBack,prepa,go,edit}){
+function CheckIn({onBack,prepa,go,edit}){const whoR=useRef(ATHP);
  const today=new Date().toISOString().slice(0,10);
  const[f,setF]=useState(edit?{d:edit.d,n:edit.n||'',w:String(edit.w).replace('.',','),jeun:edit.jeun!==false,note:edit.note||''}:{d:today,n:'',w:'',jeun:true,note:''});
  const[ms,setMs]=useState(edit&&edit.mens?Object.fromEntries(Object.entries(edit.mens).map(([k,v])=>[k,String(v).replace('.',',')])):{});
@@ -2936,9 +2936,10 @@ function CheckIn({onBack,prepa,go,edit}){
   const focs={},focN={};const FLn=Object.fromEntries(focList().map(x=>[x.k,x.n]));for(const[k,x]of Object.entries(fc)){if(x.blob){const key='foc_'+id+'_'+k+'_'+Date.now();try{await IDB.put(key,x.blob);focs[k]='idb:'+key}catch(_){try{focs[k]=await shrink(x.src,1200)}catch(__){lost++}}}else focs[k]=x.src;focN[k]=FLn[k]||(edit&&edit.focN&&edit.focN[k])||'Point'}
   const hasM=Object.keys(mens).length>0;const hasF=Object.keys(focs).length>0;
   const b={id,d:f.d,n:f.n.trim(),w,jeun:f.jeun,note:f.note,mens:hasM?mens:null,md:hasM?dmy(f.d):null,ph:phs,cat,sens,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null};
-  b.upd=Date.now();let ok=true;
+  b.upd=Date.now();let ok=true;const _pw=ATHP;ATHP=whoR.current;try{
   if(edit&&edit.src==='fitlog'){const o=store.get('bilans-ovr',{});o[id]={d:b.d,n:b.n,w,jeun:b.jeun,note:b.note,mens:hasM?mens:(edit.mens||null),md:hasM?b.md:edit.md,ph:phs,sens,wb,cu,foc:b.foc,focN:b.focN,upd:b.upd};ok=store.set('bilans-ovr',o)}
   else{const u=store.get('bilans-user',[]).filter(y=>y.id!==id);ok=store.set('bilans-user',[...u,b].sort((x,y)=>x.d<y.d?-1:1))}
+  }finally{ATHP=_pw}
   if(!ok&&!SYNC.base)lost=-1;
   setBusy(false);if(edit){go('bilan:'+id);return}
   try{const D=JSON.parse(localStorage.getItem(DK)||'null');(D&&D.ph||[]).forEach(x=>{try{IDB.del('ckd_'+x.id);IDB.del('ckdo_'+x.id)}catch(e){}});localStorage.removeItem(DK)}catch(e){}
