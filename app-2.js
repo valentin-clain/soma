@@ -1534,7 +1534,7 @@ const CZS=(()=>{
   async fresh(cid,area){if(!base)return state!=='error';try{const dk=cid+'~'+area;const d=await docOf('ov',dk).get();if(d.exists){const x=d.data();if(x&&(x.upd||0)>(st.upd[dk]||0)){st.ov[cid]=st.ov[cid]||{};st.ov[cid][area]=czFixQO(czThaw(x.v||{}));st.upd[dk]=x.upd;save();emit()}}return true}catch(e){return false}},
   setMsgs(cid,L){if(coAth())return;st.msgs[cid]=L;st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:L,upd:Date.now()});emit()},
   msgs(cid){return st.msgs[cid]||[]},
-  addMsg(cid,m){if(coAth()){coTell();return}if(SOMA_CO&&!m.me&&!m.who)m={...m,who:CO_NAME};st.msgs[cid]=[...(st.msgs[cid]||[]),m];st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:st.msgs[cid],upd:Date.now()});emit()},
+  addMsg(cid,m){if(coAth()){coTell();return}if(SOMA_CO&&!m.me&&!m.who)m={...m,who:CO_NAME};st.msgs[cid]=[...(st.msgs[cid]||[]),m];st.upd['m~'+cid]=Date.now();save();push('msgs',cid,{v:st.msgs[cid],upd:Date.now()});emit();somaMsgPush({cid},m)},
   ck(k,d){return k in st.ck?st.ck[k]:d},
   setCk(k,val){mCk.d.add(k);st.ck[k]=val;st.upd['ck']=Date.now();save();push('ck','main',{v:st.ck,upd:Date.now()});emit()},
   imp(){return st.imp},
@@ -3410,7 +3410,7 @@ function Hist({cid}){useCS();const[q,setQ]=useState('');const L=CZS.st.hist.filt
 const czGrps=()=>(((CZS.ov('_grp','meta')||{}).list)||[]).filter(g=>!g.del);
 const czGrpSave=(L,l)=>CZS.set('_grp','meta','list',L,l||'Groupes');
 const czGMsgs=gid=>((CZS.ov('_gm',gid)||{}).list)||[];
-const czGSend=(gid,m,l)=>CZS.set('_gm',gid,'list',[...czGMsgs(gid),{at:Date.now(),...m}],l||'Groupe · message');
+const czGSend=(gid,m,l)=>{CZS.set('_gm',gid,'list',[...czGMsgs(gid),{at:Date.now(),...m}],l||'Groupe · message');somaMsgPush({grp:gid},m)};
 const czNowTs=()=>{const d=new Date();return czIso(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const CZ_GIC=['trophy','flame','lift','users','star','heart','mount','target'];const CZ_GCOL=['#F02D58','#FFC23D','#7CC79A','#6B8AA8','#FF8A1F','#9A7AC9'];
 const czWho=id=>{if(id==='coach')return'Coach';try{const r=czR(1).find(x=>x.id===id);return r?(r.full||r.n||id).split(' ')[0]:id}catch(e){return id}};
@@ -4568,6 +4568,7 @@ function SomaAccess(){useCS();if(SOMA_CO)return html`<${CoSelf}/>`;const E=windo
  const rev=async id=>{if(!confirm('Couper l\'accès de cet athlète à l\'app ?'))return;setBz(id);try{await window.SOMA_SUPA.revoke(id);await load()}catch(e){czToast('Impossible : '+(e.message||e))}setBz(null)};
  return html`<section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="lock" s=${16}/></span><div><h3>Mon compte</h3><small>${E.email||''} · coach${E.cid?' et athlète':''}</small></div></div>
   <div className="czbtns"><button className="czbtn" onClick=${()=>window.SOMA_SUPA.importZip()}><${CIc} n="upload"/>Importer une sauvegarde</button><button className="czbtn" onClick=${()=>window.SOMA_SUPA.signOut()}>Se déconnecter</button></div></section>
+  <${NotifCard}/>
   <${IcalCfg}/>
   <section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="users" s=${16}/></span><div><h3>Accès des athlètes</h3><small>une clé par athlète · usage unique · à donner en main propre</small></div></div>
   ${err&&html`<p className="sxerr">${err}</p>`}${L==null&&!err&&html`<p className="czmut">Chargement…</p>`}
@@ -4986,18 +4987,35 @@ function czProgLib(){const out=[];czR().filter(r=>czBase(r.id)).forEach(r=>{cons
 const czPtpl=()=>Object.entries(CZS.ov('_lib','ptpl')||{}).filter(([,v])=>v).map(([id,v])=>({...v,id,k:'tpl',sig:(v.W||[]).filter(d=>d.on).length+' séances · '+(v.nw||8)+' sem.'})).sort((a,b)=>(b.at||0)-(a.at||0));
 /* schéma exact d'une prog (séries, reps, % du max, tempo, repos), sans les kg : se recale sur les 1RM de l'athlète */
 function czTplW(cid,pid){try{const c=czClient(cid);const X=czProgTL(c).find(x=>x.p.id===pid);if(!X)return null;const V=X.live?c:czPmView(c,X.p);return czWzFrom(V).map(d=>({...d,ex:(d.ex||[]).map(e=>({...e,weeks:(e.weeks||[]).map(w=>({...(w.off?{off:1}:{}),sets:w.sets.map(({cr,crLock,...z})=>crLock&&cr===0?{...z,cr,crLock}:{...z,lk:{...(z.lk||{}),cr:0}})}))}))}))}catch(e){return null}}
-function ProgLib({sel,onSel,manage}){useCS();const[cat,setCat]=useState('tpl');const[q,setQ]=useState('');const L=czProgLib().filter(x=>x.k==='pub');const T=czPtpl();const G={};L.forEach(x=>{(G[x.sig]=G[x.sig]||[]).push(x)});const top=Object.entries(G).sort((a,b)=>b[1].length-a[1].length).slice(0,6);
+/* v675 · fiche d'une prog pré-faite : nom, infos, semaines, séances */
+const CZ_TPO=['Force','Hypertrophie','Force + volume','Sèche','Reprise','Santé'],CZ_TPN=['Débutant','Intermédiaire','Avancé','Tous niveaux'];
+function TplEdit({x,onClose}){const[f,setF]=useState(()=>{const{id,k,sig,...o}=clone(x);return{note:'',from:'',...o}});const U=p=>setF(z=>({...z,...p}));const[op,setOp]=useState(null);
+ const upD=(i,p)=>U({W:f.W.map((d,j)=>j===i?{...d,...p}:d)});const mv=(i,j)=>{if(i===j)return;const W=f.W.slice();const a=W[i],b=W[j];W[i]={...b,j:a.j};W[j]={...a,j:b.j};U({W});setOp(op===i?j:op)};
+ const wks=n=>{n=Math.max(1,Math.min(20,n));if(!f.fix)return U({nw:n});U({nw:n,W:f.W.map(d=>({...d,ex:(d.ex||[]).map(e=>{const w=(e.weeks||[]).slice(0,n);while(w.length&&w.length<n)w.push(clone(w[w.length-1]));return{...e,weeks:w}})}))})};
+ const sch=e=>{const w=(e.weeks||[])[0];return w&&w.sets&&w.sets.length?w.sets.length+' × '+(new Set(w.sets.map(s=>s.rep)).size===1?w.sets[0].rep:w.sets.map(s=>s.rep).join('-'))+' · '+[...new Set([Math.min(...w.sets.map(s=>s.int)),Math.max(...w.sets.map(s=>s.int))].map(v=>Math.round(v*100)))].join('–')+' %':(e.sets||3)+' séries'};
+ const save=()=>{const n=f.name.trim();if(!n)return czToast('Donne un nom à la prog');CZS.set('_lib','ptpl',x.id,{...f,name:n,from:(f.from||'').trim(),note:(f.note||'').trim(),upd:Date.now()},'Prog pré-faite modifiée : '+n);czToast('Prog enregistrée');onClose()};
+ const Chips=(k,L)=>html`<div className="tpc">${L.map(v=>html`<button key=${v} type="button" className=${'czbtn sm'+(f[k]===v?' pri':'')} onClick=${()=>U({[k]:f[k]===v?'':v})}>${v}</button>`)}</div>`;const st=e=>e.stopPropagation();
+ return html`<${Modal} wide title="Modifier la prog" eyebrow="Bibliothèque" onClose=${onClose}><div className="tpe">
+  <label className="tpf"><small>Nom</small><input className="czin" value=${f.name} onInput=${e=>U({name:e.target.value})} onKeyDown=${st}/></label>
+  <div className="tp2"><label className="tpf"><small>D'après</small><input className="czin" placeholder="Coach, athlète, source…" value=${f.from||''} onInput=${e=>U({from:e.target.value})} onKeyDown=${st}/></label>
+   <div className="tpf"><small>Durée</small><div className="tpw"><button type="button" className="czbtn sm" aria-label="Une semaine de moins" onClick=${()=>wks((f.nw||8)-1)}>−</button><b className="num">${f.nw||8}</b><span>semaine${(f.nw||8)>1?'s':''}</span><button type="button" className="czbtn sm" aria-label="Une semaine de plus" onClick=${()=>wks((f.nw||8)+1)}>+</button></div></div></div>
+  <div className="tpf"><small>Objectif</small>${Chips('obj',CZ_TPO)}</div><div className="tpf"><small>Niveau</small>${Chips('lvl',CZ_TPN)}</div>
+  <label className="tpf"><small>Notes</small><textarea className="czin" rows="3" placeholder="Pour qui, quand l'utiliser, points d'attention…" value=${f.note||''} onInput=${e=>U({note:e.target.value})} onKeyDown=${st}></textarea></label>
+  <div className="tpf"><small>Séances</small><div className="tpd">${f.W.map((d,i)=>d.on?html`<div key=${i} className=${'tpdr'+(op===i?' op':'')}><div className="tpdh"><select className="czin" aria-label="Jour" value=${i} onChange=${e=>mv(i,+e.target.value)}>${CZ_JN7.map((j,k)=>html`<option key=${j} value=${k}>${j}</option>`)}</select><input className="czin" aria-label="Nom de la séance" value=${d.nom||''} onInput=${e=>upD(i,{nom:e.target.value})} onKeyDown=${st}/><button type="button" className="czbtn sm" aria-expanded=${op===i} onClick=${()=>setOp(op===i?null:i)}>${(d.ex||[]).length} exos</button></div>
+    ${op===i&&html`<div className="tpx">${(d.ex||[]).map((e,k)=>html`<div key=${e.id||k}><b>${e.n}</b><small>${sch(e)}</small><input className="czin" placeholder="Consigne" value=${e.prec||''} onInput=${v=>upD(i,{ex:d.ex.map((y,q)=>q===k?{...y,prec:v.target.value}:y)})} onKeyDown=${st}/><button type="button" className="czxs2" title="Retirer l'exercice" onClick=${()=>upD(i,{ex:d.ex.filter((_,q)=>q!==k)})}><${CIc} n="trash" s=${12}/></button></div>`)}</div>`}</div>`:null)}${!f.W.some(d=>d.on)&&html`<p className="czmut">Aucune séance pour l'instant.</p>`}</div></div>
+  <div className="tpft"><button className="czbtn ghost" onClick=${onClose}>Annuler</button><button className="czbtn pri" onClick=${save}>Enregistrer</button></div></div></${Modal}>`}
+function ProgLib({sel,onSel,manage}){const[ted,setTed]=useState(null);useCS();const[cat,setCat]=useState('tpl');const[q,setQ]=useState('');const L=czProgLib().filter(x=>x.k==='pub');const T=czPtpl();const G={};L.forEach(x=>{(G[x.sig]=G[x.sig]||[]).push(x)});const top=Object.entries(G).sort((a,b)=>b[1].length-a[1].length).slice(0,6);
  const f=x=>!q||czFold(x.name+' '+(x.who||'')).includes(czFold(q));
  const renP=(x,v)=>{if(!v)return;const P=(CZS.ov(x.cid,'progs')||{})[x.pid];if(P)CZS.set(x.cid,'progs',x.pid,{...P,name:v},'Programmation renommée : '+v)};
  const renT=(x,v)=>{if(!v)return;const{id,k,sig,...o}=x;CZS.set('_lib','ptpl',id,{...o,name:v},'Prog pré-faite renommée : '+v)};
  const toT=x=>{const id='t'+Date.now().toString(36);const TW=czTplW(x.cid,x.pid);CZS.set('_lib','ptpl',id,{name:x.name,W:TW||x.W,nw:x.nw,...(TW?{fix:1}:{}),at:Date.now(),from:x.who},'Ajoutée aux pré-faites : '+x.name);setCat('tpl');czToast('Ajoutée aux progs pré-faites')};
  const newT=()=>{const id='t'+Date.now().toString(36);CZS.set('_lib','ptpl',id,{name:'Nouvelle prog '+(T.length+1),W:CZ_JN7.map(j=>({j,on:false,ex:[],act:[],mus:{},nom:''})),nw:8,at:Date.now()},'Prog pré-faite créée');setCat('tpl')};
  const delT=x=>CZS.set('_lib','ptpl',x.id,null,'Prog pré-faite supprimée : '+x.name);
- const Row=(x,i,isT)=>html`<div key=${(x.id||x.cid+x.pid)+i} className=${'plr'+(sel===x||(sel&&sel.id&&sel.id===x.id)?' on':'')} onClick=${()=>onSel&&onSel(x)}>
+ const Row=(x,i,isT)=>html`<div key=${(x.id||x.cid+x.pid)+i} className=${'plr'+(sel===x||(sel&&sel.id&&sel.id===x.id)?' on':'')} onClick=${()=>onSel?onSel(x):isT&&setTed(x)}>
    ${isT?html`<span className="pli"><${CIc} n="book" s=${15}/></span>`:html`<${Av} id=${x.cid} name=${x.who} s=${28}/>`}
-   <div className="plb"><b onClick=${e=>e.stopPropagation()}><${ECell} v=${x.name} onSave=${v=>isT?renT(x,v):renP(x,v)}/></b><small>${x.sig}${isT?(x.from?' · d\'après '+x.from:''):' · '+x.who+' · '+x.txt}</small></div>
-   <span className="pla" onClick=${e=>e.stopPropagation()}>${isT?html`<button className="czxs2" title="Supprimer" onClick=${()=>delT(x)}><${CIc} n="trash" s=${12}/></button>`:html`<button className="czxs2" title="Ajouter aux pré-faites" onClick=${()=>toT(x)}><${CIc} n="book" s=${12}/></button>`}</span></div>`;
- return html`<div className="plib2"><div className="plhd"><div className="czseg sm">${[['tpl','Pré-faites',T.length],['hist','Historique',L.length],['top','Les plus utilisées',top.length]].map(([k,l,n])=>html`<button key=${k} className=${cat===k?'on':''} onClick=${()=>setCat(k)}>${l}<i>${n}</i></button>`)}</div>
+   <div className="plb"><b onClick=${e=>e.stopPropagation()}><${ECell} v=${x.name} onSave=${v=>isT?renT(x,v):renP(x,v)}/></b><small>${x.sig}${isT?(x.obj?' · '+x.obj:'')+(x.lvl?' · '+x.lvl:'')+(x.from?' · d\'après '+x.from:''):' · '+x.who+' · '+x.txt}</small>${isT&&x.note?html`<small className="tpn">${x.note}</small>`:''}</div>
+   <span className="pla" onClick=${e=>e.stopPropagation()}>${isT?html`<button className="czbtn sm" onClick=${()=>setTed(x)}><${CIc} n="edit" s=${12}/>Modifier</button><button className="czxs2" title="Supprimer" onClick=${()=>delT(x)}><${CIc} n="trash" s=${12}/></button>`:html`<button className="czxs2" title="Ajouter aux pré-faites" onClick=${()=>toT(x)}><${CIc} n="book" s=${12}/></button>`}</span></div>`;
+ return html`<div className="plib2">${ted&&html`<${TplEdit} key=${ted.id} x=${ted} onClose=${()=>setTed(null)}/>`}<div className="plhd"><div className="czseg sm">${[['tpl','Pré-faites',T.length],['hist','Historique',L.length],['top','Les plus utilisées',top.length]].map(([k,l,n])=>html`<button key=${k} className=${cat===k?'on':''} onClick=${()=>setCat(k)}>${l}<i>${n}</i></button>`)}</div>
    <label className="czsearch sm"><${CIc} n="search" s=${13}/><input placeholder="Chercher…" value=${q} onInput=${e=>setQ(e.target.value)} onKeyDown=${e=>e.stopPropagation()}/></label>${cat==='tpl'&&html`<button className="czbtn sm" onClick=${newT}><${CIc} n="plus" s=${12}/>Nouvelle</button>`}</div>
   <div className="pll">${cat==='tpl'?(T.filter(f).length?T.filter(f).map((x,i)=>Row(x,i,true)):html`<p className="czmut">Aucune prog pré-faite. Crée-en une ou ajoute une prog de l'historique avec <${CIc} n="book" s=${11}/>.</p>`)
    :cat==='hist'?Object.entries(L.filter(f).reduce((a,x)=>{(a[x.who]=a[x.who]||[]).push(x);return a},{})).map(([who,X])=>html`<div key=${who} className="plg"><p className="czgl2">${who.toUpperCase()} · ${X.length}</p>${X.sort((a,b)=>(b.start||'')<(a.start||'')?-1:1).map((x,i)=>Row(x,i,false))}</div>`)
@@ -5515,17 +5533,21 @@ Règles : sois concret et précis, chiffre les écarts aux repères (TA optimale
 ${ctx}
 Réponds en JSON : {"niveau":"ok|surveiller|alerte","titre":"6 mots max","analyse":"3 à 5 phrases","actions":["3 actions max, courtes"],"medecin":"quand consulter, 1 phrase"}`}],{modelTier:'complex'});
   if(!r||!r.analyse)throw new Error('réponse vide');const D=czProtoData(c);const N=D.log.map((y,i)=>i===idx?{...y,ai:{lv:['ok','surveiller','alerte'].includes(r.niveau)?r.niveau:'surveiller',t:r.titre||'',a:r.analyse,ac:(r.actions||[]).slice(0,3),md:r.medecin||'',at:Date.now()}}:y);CZS.set(c.id,'proto','log',N,'Protocole · analyse Jarvis du relevé');return true}catch(e){czToast('Analyse impossible : '+(e.message||e));return false}}
-function ProtoLogForm({c,onDone,edit}){const D=czProtoData(c);const E=edit!=null?D.log[edit]:null;const blank=()=>({d:czIso(new Date()),ht:czTDef('ta'),ta:'',fc:'',eff:[],txt:''});
+/* v675 · bouton date : même cadre que les autres champs (le sélecteur natif de l'iPhone déborde), le calendrier natif s'ouvre au toucher */
+function DateBtn({v,max,on}){const r=useRef();const d=v?czD(v):null;const t=czIso(new Date());const l=!v?'Choisir':v===t?"Aujourd'hui":v===czAdd(t,-1)?'Hier':'';const tx=d?d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'long',...(v.slice(0,4)!==t.slice(0,4)?{year:'numeric'}:{})}):'';
+ return html`<span className="dtb czin" onClick=${()=>{try{r.current&&r.current.showPicker&&r.current.showPicker()}catch(e){}}}><${Ic} n="calendar" s=${16} w=${2}/><b>${l||tx}</b>${l&&tx?html`<small>${tx}</small>`:''}<input ref=${r} type="date" aria-label="Date du relevé" max=${max} value=${v} onChange=${e=>e.target.value&&on(e.target.value)}/></span>`}
+function ProtoLogForm({c,onDone,edit}){const[sx,setSx]=useState(false);const D=czProtoData(c);const E=edit!=null?D.log[edit]:null;const blank=()=>({d:czIso(new Date()),ht:czTDef('ta'),ta:'',fc:'',eff:[],txt:''});
  const[f,setF]=useState(()=>E?{d:E.d||czIso(new Date()),ht:E.ht||E.h||'',ta:E.ta||'',fc:E.fc||'',eff:E.eff||[],txt:E.txt||''}:blank());const[ok,setOk]=useState(0);const[ai,setAi]=useState(true);
  useEffect(()=>{if(!ok)return;const t=setTimeout(()=>setOk(0),3200);return()=>clearTimeout(t)},[ok]);
  const empty=!f.ta&&!f.fc&&!f.eff.length&&!f.txt;
  const save=()=>{if(empty)return;czTSave('ta',f.ht);const D2=czProtoData(c);let idx;if(E){idx=edit;const N=D2.log.map((y,i)=>i===edit?{...y,...f,upd:Date.now(),ai:null}:y);CZS.set(c.id,'proto','log',N,'Protocole · relevé modifié')}else{idx=D2.log.length;CZS.set(c.id,'proto','log',[...D2.log,{...f,h:czNowHM(),at:Date.now()}],'Protocole · relevé du jour')}
-  if(!E)setF(blank());setOk(Date.now());if(ai)setTimeout(()=>czProtoAI(c,idx),80);onDone&&onDone()};
+  if(!E){setF(blank());setSx(false)}setOk(Date.now());if(ai)setTimeout(()=>czProtoAI(c,idx),80);onDone&&onDone()};
  return html`<div className="plf">
-  <div className="plfr"><label><small>Date</small><input className="czin" type="date" max=${czIso(new Date())} value=${f.d} onChange=${e=>setF({...f,d:e.target.value||f.d})}/></label></div><div className="plfr"><label style=${{flex:1,minWidth:0,width:"100%",gridColumn:"1/-1"}}><small>Heure de la mesure</small><${TimePick} v=${f.ht} mem="ta" on=${h=>setF(x=>({...x,ht:h}))}/></label></div>
+  <div className="plfr"><label><small>Date</small><${DateBtn} v=${f.d} max=${czIso(new Date())} on=${d=>setF(x=>({...x,d}))}/></label></div><div className="plfr"><label style=${{flex:1,minWidth:0,width:"100%",gridColumn:"1/-1"}}><small>Heure de la mesure</small><${TimePick} v=${f.ht} mem="ta" on=${h=>setF(x=>({...x,ht:h}))}/></label></div>
   <div className="plfr"><label><small>Tension</small><input className="czin" placeholder="125/80" value=${f.ta} onInput=${e=>setF({...f,ta:e.target.value})} onKeyDown=${e=>e.stopPropagation()}/></label><label><small>FC repos</small><input className="czin" inputMode="numeric" placeholder="62" value=${f.fc} onInput=${e=>setF({...f,fc:e.target.value})} onKeyDown=${e=>e.stopPropagation()}/></label></div>
-  <div className="plfe">${CZ_EFF.map(e=>html`<button key=${e} className=${f.eff.includes(e)?'on':''} onClick=${()=>setF({...f,eff:f.eff.includes(e)?f.eff.filter(x=>x!==e):[...f.eff,e]})}>${e}</button>`)}</div>
-  <textarea className="czin" rows="2" placeholder="Ressenti, remarque, contexte (après café, après séance…)" value=${f.txt} onInput=${e=>setF({...f,txt:e.target.value})} onKeyDown=${e=>e.stopPropagation()}></textarea>
+  <button type="button" className=${'plsx'+(sx?' op':'')} aria-expanded=${sx} onClick=${()=>setSx(!sx)}><${Ic} n="pulse" s=${15} w=${2}/><b>Symptômes</b><small>${f.eff.length?(sx?f.eff.length+' coché'+(f.eff.length>1?'s':''):f.eff.join(' · ')):'aucun'}</small><${Ic} n="chev" s=${14}/></button>
+  ${sx&&html`<div className="plfe">${CZ_EFF.map(e=>html`<button key=${e} className=${f.eff.includes(e)?'on':''} onClick=${()=>setF({...f,eff:f.eff.includes(e)?f.eff.filter(x=>x!==e):[...f.eff,e]})}>${e}</button>`)}</div>`}
+  <textarea className="czin pltx" rows="2" placeholder="Ressenti, remarque, contexte (après café, après séance…)" value=${f.txt} onInput=${e=>setF({...f,txt:e.target.value})} onKeyDown=${e=>e.stopPropagation()}></textarea>
   <label className="plai"><input type="checkbox" checked=${ai} onChange=${e=>setAi(e.target.checked)}/><span>Analyse automatique après l'enregistrement</span></label>
   <div className="plfb">${E&&html`<button className="czbtn sm ghost" onClick=${()=>onDone&&onDone()}>Annuler</button>`}<button className="czbtn sm pri" disabled=${empty} onClick=${save}>${E?'Enregistrer les modifications':'Enregistrer le relevé'}</button></div>
   ${ok&&!E?html`<div className="plok" key=${ok}><span>✓</span><div><b>Relevé enregistré</b><small>${ai?'Analyse en cours, elle apparaît sous le relevé':'Ajouté à ton historique ci-dessous'}</small></div></div>`:''}</div>`}
@@ -6476,6 +6498,7 @@ function CoSelf(){useCS();const S=window.SOMA_SUPA;const E=S.env()||{};const[k,s
   <section className="czcard cfb"><div className="cfh"><span className="cfi"><${CIc} n="users" s=${16}/></span><div><h3>Mes fiches</h3><small>${R.length} athlète${R.length>1?'s':''} suivi${R.length>1?'s':''} · ajoutées par le coach principal</small></div></div>
   <div className="cochips">${R.map(r=>html`<span key=${r.id} className="cochip">${r.full||r.n}</span>`)}</div>
   <div className="coinv"><small>Une nouvelle clé ?</small><input className="czin" placeholder="COACH-XXXX-XXXX" value=${k} onInput=${e=>setK(e.target.value)}/><button className="czbtn pri" disabled=${bz||!k.trim()} onClick=${async()=>{setBz(1);try{await S.redeem(k.trim());czToast('Fiche ajoutée');setTimeout(()=>location.reload(),600)}catch(e){czToast('Impossible : '+(e.message||e))}setBz(0)}}>Ajouter</button></div></section>
+  <${NotifCard}/>
   <${IcalCfg}/>`}
 /* ═════ v627 · APPELS SŌMA (audio / vidéo) ═════
    Signalisation : table call_sig (Supabase, temps réel) · média : WebRTC pair à pair · app fermée : notification push (call-push).
@@ -6502,6 +6525,29 @@ window.somaCall=async function(o){const A=callApi();if(!A)return czToast('Les ap
  if(!tgt)return czToast((name||'Cet athlète')+' n\'a pas encore de compte Sōma : appel impossible pour l\'instant');
  dispatchEvent(new CustomEvent('soma-call',{detail:{to:tgt,cid,name,video:!!o.video}}))};
 function CallBtns({cid,name,sm}){if(!window.SOMA_SUPA)return null;return html`<span className=${'callbtns'+(sm?' sm':'')}><button className="czbtn sm" title=${'Appeler '+(name||'')} onClick=${()=>window.somaCall({cid,name})}><${CIc} n="phone" s=${13}/>Appeler</button><button className="czbtn sm" title="Appel vidéo" aria-label="Appel vidéo" onClick=${()=>window.somaCall({cid,name,video:1})}><${CIc} n="video" s=${13}/>${sm?'':'Vidéo'}</button></span>`}
+/* ═════ v675 · NOTIFICATIONS DES MESSAGES (app fermée) ═════ l'expéditeur prévient le serveur, qui vérifie les droits et n'alerte que les bons appareils */
+function somaMsgPush(to,m){try{const A=callApi();if(!A||!A.pushMsg||!m||m.sys||m.src==='note')return;const k=m.type||'text';const body=String(m.t||'').trim()||({audio:'Message vocal',image:'Photo',video:'Vidéo',file:'Fichier · '+(m.name||''),card:(m.card&&m.card.t)||'Élément partagé'}[k]||'Nouveau message');
+ let title=callMyName();if(to.grp){const g=czGrps().find(x=>x.id===to.grp);title+=g?' · '+g.n:''}
+ A.pushMsg(to,{title,body:body.slice(0,150),tag:'msg-'+(to.cid||to.dm||to.grp),data:{msg:1,cid:to.cid||null,grp:to.grp||null}})}catch(e){}}
+/* toucher la notification ouvre la bonne discussion */
+function somaOpenMsg(d){try{if(!d||!d.msg)return;const g=d.grp;if((window.__somaRole||'athlete')==='coach'&&!SOMA_ATHONLY){store.set('cz-inbox',g?{k:'grp',id:g}:{k:'ath',id:d.cid});dispatchEvent(new CustomEvent('cz-gosel',{detail:'msg'}));dispatchEvent(new CustomEvent('cm-go',{detail:'msg'}))}else dispatchEvent(new CustomEvent('soma-gotab',{detail:'msg'}))}catch(e){}}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='call-open'&&e.data.d)somaOpenMsg(e.data.d)});const bz=()=>{try{!document.hidden&&navigator.clearAppBadge&&navigator.clearAppBadge().catch(()=>{})}catch(e){}};document.addEventListener('visibilitychange',bz);bz();
+ const q=new URLSearchParams(location.search);if(q.get('msg')){const d={msg:1,cid:q.get('cid'),grp:q.get('grp')};history.replaceState(null,'',location.pathname);setTimeout(()=>somaOpenMsg(d),2500)}}catch(e){}
+/* carte « Notifications » : état de l'appareil, activation, test */
+function NotifCard({ath}){const A=callApi();const[p,setP]=useState(()=>{try{return window.Notification?Notification.permission:'na'}catch(e){return'na'}});const[reg,setReg]=useState(null);const[bz,setBz]=useState('');const[msg,setMsg]=useState('');
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent),sa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;const needI=ios&&!sa;
+ const load=()=>A&&A.devs&&A.devs().then(setReg).catch(()=>setReg([]));useEffect(()=>{if(!A)return;(p==='granted'?A.pushOn(false).catch(()=>{}):Promise.resolve()).then(load)},[]);
+ const here=(reg||[]).find(x=>x.here);const ok=p==='granted'&&!!here;
+ const on=async()=>{setBz('on');setMsg('');let r='error';try{r=await A.pushOn(true)}catch(e){setMsg('Erreur : '+String(e&&e.message||e).slice(0,80))}try{setP(Notification.permission)}catch(e){}await load();setBz('');if(r==='denied')setMsg('Refusées : réactive-les dans les réglages du téléphone, rubrique Sōma ou navigateur.')};
+ const test=async()=>{setBz('t');setMsg('Verrouille ton écran maintenant : la notification part dans 8 secondes.');let r=null;try{r=await A.pushTest(8)}catch(e){}setBz('');setMsg(r&&r.sent?'Envoyée à '+r.sent+' appareil'+(r.sent>1?'s':'')+'. Rien vu ? Vérifie que Sōma est autorisée dans les réglages et que le mode Concentration est coupé.':'Aucun appareil joint : touche « Activer ».')};
+ const steps=!A?['Ouvre la version installable : valentin-clain.github.io/soma']:needI?['Ouvre Sōma dans Safari','Partager, puis « Sur l\'écran d\'accueil »','Ouvre Sōma depuis sa nouvelle icône','Reviens ici et touche « Activer »']:null;
+ const st=!A?['off','Indisponible dans cet aperçu']:needI?['off','À installer sur l\'écran d\'accueil']:p==='na'?['off','Navigateur non compatible']:p==='denied'?['ko','Bloquées sur cet appareil']:ok?['ok','Actives sur cet appareil']:reg==null?['off','Vérification…']:['off','Pas encore activées ici'];
+ return html`<section className=${'ntc '+(ath?'glass psec':'czcard cfb')}><div className="ntch"><span className=${'ntci '+st[0]}><${CIc} n="chat" s=${18}/></span><div><h3>Notifications</h3><small className=${st[0]}><i></i>${st[1]}</small></div></div>
+  <p className="ntcp">Messages et appels, même quand Sōma est fermée. À activer une fois sur chaque appareil.</p>
+  ${steps&&html`<ol className="ntcl">${steps.map((x,i)=>html`<li key=${i}><span>${i+1}</span>${x}</li>`)}</ol>`}
+  ${A&&!needI&&p!=='na'&&html`<div className="ntcb">${!ok&&html`<button className="czbtn pri" disabled=${!!bz} onClick=${on}>${bz==='on'?'Activation…':'Activer sur cet appareil'}</button>`}<button className="czbtn" disabled=${!!bz||!(reg||[]).length} onClick=${test}>${bz==='t'?'Envoi…':'Tester'}</button></div>`}
+  ${msg&&html`<p className="ntcm">${msg}</p>`}
+  ${(reg||[]).length>0&&html`<p className="ntcd">${reg.map(x=>html`<span key=${x.k} className=${x.here?'on':''}>${x.n}${x.here?' · ici':''}</span>`)}</p>`}</section>`}
 function CallLayer(){const A=callApi();const[S,setS]=useState(null);const R=useRef({});const vL=useRef(),vR=useRef(),aR=useRef();const[sec,setSec]=useState(0);const[mute,setMute]=useState(false);const[cam,setCam]=useState(true);const[ask,setAsk]=useState(false);
  const st=()=>R.current;const upd=p=>{st().s={...(st().s||{}),...p};setS(st().s)};
  const send=(kind,data)=>{const s=st().s;if(!s)return;A.send(s.peer,s.id,kind,data||null).catch(()=>{})};
@@ -6520,7 +6566,7 @@ function CallLayer(){const A=callApi();const[S,setS]=useState(null);const R=useR
   R.current={s:{id,peer:d.to,cid:d.cid,name:d.name||'',video:d.video,out:1,phase:'ring'}};setS(R.current.s);
   try{await media(d.video)}catch(e){czToast('Micro'+(d.video?' / caméra':'')+' refusé : autorise-le dans les réglages du navigateur');cleanup();return}
   const me=callMyName();const ring=()=>send('ring',{name:me,video:!!d.video});ring();st().ringIv=setInterval(ring,3000);
-  A.push(d.to,{title:(d.video?'Appel vidéo':'Appel')+' · '+me,body:'Touche pour décrocher',tag:'call-'+id,data:{call:id}});
+  /* app fermée : la notification est renvoyée toutes les 10 s tant que ça sonne */const pg=()=>{if(st().s&&st().s.id===id&&st().s.phase==='ring')A.push(d.to,{title:(d.video?'Appel vidéo':'Appel')+' · '+me,body:'Touche pour décrocher',tag:'call-'+id,data:{call:id}})};pg();[10,20,30].forEach(n=>setTimeout(pg,n*1000));
   st().tmo=setTimeout(()=>{if(st().s&&st().s.phase==='ring'){send('bye',{why:'missed'});finish('missed')}},40000)};
  /* signaux reçus */
  const onSig=async r=>{const x=st();const s=x.s;const d=r.data||{};
@@ -6546,12 +6592,12 @@ function CallLayer(){const A=callApi();const[S,setS]=useState(null);const R=useR
   const h=e=>start(e.detail);addEventListener('soma-call',h);
   const sw=e=>{if(e.data&&e.data.t==='call-open')A.recent(20).then(L=>{const l=L.filter(r=>r.kind==='ring').at(-1);if(l)onSig(l)})};try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',sw)}catch(e){}
   /* notifications : déjà autorisées → abonnement silencieux ; sinon on propose une fois */
-  A.pushOn(false).then(p=>{if(p==='default'&&!store.get('call-ask-off',false))setTimeout(()=>setAsk(true),4000)}).catch(()=>{});
+  A.pushOn(false).then(p=>{if(p==='default'&&!store.get('push-ask-off',false))setTimeout(()=>setAsk(true),4000)}).catch(()=>{});
   const bye=()=>{if(st().s)try{send('bye',{why:'end'})}catch(e){}};addEventListener('pagehide',bye);
   return()=>{off();removeEventListener('soma-call',h);removeEventListener('pagehide',bye);try{navigator.serviceWorker.removeEventListener('message',sw)}catch(e){}}},[]);
  useEffect(()=>{if(S&&vL.current&&st().loc)vL.current.srcObject=st().loc},[S&&S.phase]);
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- const askBox=ask&&!S&&html`<div className="callask"><span className="callaskic"><${CIc} n="phone" s=${18}/></span><div><b>Recevoir les appels</b><small>${ios&&!standalone?'Sur iPhone : Partager › « Sur l\'écran d\'accueil », puis ouvre Sōma depuis l\'icône pour être prévenu.':'Autorise les notifications pour être prévenu même quand Sōma est fermée.'}</small></div>${!(ios&&!standalone)&&html`<button className="czbtn sm pri" onClick=${async()=>{const r=await A.pushOn(true);setAsk(false);czToast(r==='granted'?'Appels activés sur cet appareil':'Notifications refusées : réactive-les dans les réglages du navigateur')}}>Activer</button>`}<button className="callaskx" aria-label="Plus tard" onClick=${()=>{store.set('call-ask-off',true);setAsk(false)}}><${CIc} n="x" s=${14}/></button></div>`;
+ const askBox=ask&&!S&&html`<div className="callask"><span className="callaskic"><${CIc} n="phone" s=${18}/></span><div><b>Recevoir messages et appels</b><small>${ios&&!standalone?'Sur iPhone : Partager › « Sur l\'écran d\'accueil », puis ouvre Sōma depuis l\'icône pour être prévenu.':'Autorise les notifications pour être prévenu même quand Sōma est fermée.'}</small></div>${!(ios&&!standalone)&&html`<button className="czbtn sm pri" onClick=${async()=>{const r=await A.pushOn(true);setAsk(false);czToast(r==='granted'?'Notifications activées sur cet appareil':r==='error'?'Enregistrement impossible, réessaie':'Notifications refusées : réactive-les dans les réglages du téléphone')}}>Activer</button>`}<button className="callaskx" aria-label="Plus tard" onClick=${()=>{store.set('push-ask-off',true);setAsk(false)}}><${CIc} n="x" s=${14}/></button></div>`;
  if(!S)return askBox||null;
  const live=S.phase==='live'||S.phase==='reco';const vid=S.video;const ini=String(S.name||'?').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
  const tgl=(k)=>{const L=st().loc;if(!L)return;if(k==='mic'){L.getAudioTracks().forEach(t=>t.enabled=mute);setMute(!mute)}else{L.getVideoTracks().forEach(t=>t.enabled=!cam);setCam(!cam)}};
@@ -10584,7 +10630,6 @@ function AthDesk({go,demo}){useCS();const cid=ATHP||'valentin-clain';let C=null;
   ${W_('mis','admis',()=>{},html`${hd('check','Missions du jour',nd+'/'+M.length)}
    <div className="admil">${M.map(m=>html`<button key=${m.k} className=${done[m.k]?'on':''} onClick=${e=>{e.stopPropagation();if(m.k==='seance')go('seance');else setDone({...done,[m.k]:!done[m.k]})}}><span className="adck">${done[m.k]?html`<${Ic} n="check" s=${11} w=${2.6}/>`:''}</span><${Ic} n=${m.ic} s=${15}/><b>${m.t}</b></button>`)}</div>
    <div className="adeau" onClick=${e=>e.stopPropagation()}><span><${Ic} n="drop" s=${14}/>Eau</span><b className="num">${wL(eau)}</b><button onClick=${()=>setEau(Math.max(0,+(eau-.25).toFixed(2)))}>−</button><button onClick=${()=>setEau(+(eau+.25).toFixed(2))}>+</button></div>`)}
-  <div className="adw adwrap adbil"><${AthBilanCard} go=${go}/></div>
   <div className="adw adwrap adinj"><${TodayInj} go=${go}/><${RecToday}/></div>
   ${W_('mods','admods',()=>{},html`${hd('hub','Tout mon espace')}
    <div className="admg">${hubM().map(([k,l,ic,c])=>html`<button key=${k} style=${{'--c':c}} onClick=${e=>{e.stopPropagation();k[0]==='@'?go(k.slice(1)):athOpenMoi(go,k)}}><${Ic} n=${ic} s=${30} w=${1.6}/><small>${l}</small></button>`)}</div>`)}
@@ -10739,6 +10784,7 @@ function CmMore({setRole,toDesk,go}){useCS();const[acc,setAcc]=useState(false);c
  <button className="cmrow kk" style=${{'--kc':'#BF5AF2'}} onClick=${()=>go('alf')}><span className="cmchk"><${CIc} n="spark" s=${15}/></span><div><b>Alfred</b><small>Tâches, relances, priorités de la semaine</small></div><${CIc} n="chev" s=${14}/></button>
  <button className="cmrow kk" style=${{'--kc':'#0A84FF'}} onClick=${()=>setNf(true)}><span className="cmchk"><${CIc} n="plus" s=${15}/></span><div><b>Nouvel athlète</b><small>Créer une fiche (prénom, formule, tarif…)</small></div><${CIc} n="chev" s=${14}/></button>
  <div className="cmrow st"><span className="cmchk"><${CIc} n="upload" s=${15}/></span><div><b>Synchronisation</b><small>Les modifications partent sur l'ordinateur et chez l'athlète dès qu'elles sont enregistrées.</small></div><${CmSync}/></div>
+ ${window.SOMA_SUPA&&html`<${NotifCard}/>`}
  <button className="cmrow kk" style=${{'--kc':'#FF9F0A'}} onClick=${()=>setAcc(true)}><span className="cmchk"><${CIc} n="lock" s=${15}/></span><div><b>${window.SOMA_SUPA?'Accès & compte':'Passage Supabase'}</b><small>${window.SOMA_SUPA?'Clés des athlètes, déconnexion, import':'Exporter toutes les données pour la nouvelle version'}</small></div><${CIc} n="chev" s=${14}/></button>
  ${acc&&html`<${Modal} wide title=${window.SOMA_SUPA?'Accès & compte':'Passage Supabase'} onClose=${()=>setAcc(false)}><div className="cmacc">${window.SOMA_SUPA?html`<${SomaAccess}/>`:html`<${SomaExport}/>`}</div></${Modal}>`}
  <button className="cmrow" onClick=${toDesk}><span className="cmchk"><${CIc} n="grid" s=${15}/></span><div><b>Version ordinateur</b><small>Le poste coach complet (programmation, Vision, diète…)</small></div></button>
@@ -10791,7 +10837,7 @@ function CoachMobile({setRole,toDesk}){useCS();const[,re]=useState(0);
  useEffect(()=>{CZS.init();const rl=setTimeout(czProgRoll,6000),rl2=setInterval(czProgRoll,36e5);const f=()=>re(x=>x+1);addEventListener('cz-imp',f);try{CZ_IMP.load()}catch(e){}return()=>removeEventListener('cz-imp',f)},[]);
  const[v,setV]=useState(()=>store.get('cm-v',{t:'home'}));const HS=useRef([]);const vr=useRef(v);vr.current=v;const cmScR=useRef();useLayoutEffect(()=>{if(cmScR.done)return;cmScR.done=1;const el=cmScR.current;const y=CM_POS()[v.t+'|'+(v.id||'')]||0;if(!el||y<5)return;let n=0;const tk=()=>{if(++n>40)return;el.scrollTop=y;if(Math.abs(el.scrollTop-y)>4)setTimeout(tk,100)};tk()},[]);
  const show=n=>{setV(n);store.set('cm-v',{t:n.t,id:n.id});const P=CM_POS();delete P[n.t+'|'+(n.id||'')];const el=document.querySelector('.cmscr');if(el)el.scrollTop=0};
- const go=(t,id,opt,root)=>{if(t==='chat'){store.set('cz-inbox',{k:'ath',id});t='msg'}const n={t,id:id||null,opt:opt||null};if(root)HS.current=[];else HS.current.push(vr.current);if(HS.current.length>20)HS.current.shift();show(n)};
+ useEffect(()=>{const f=e=>go(e.detail);addEventListener('cm-go',f);return()=>removeEventListener('cm-go',f)},[]);const go=(t,id,opt,root)=>{if(t==='chat'){store.set('cz-inbox',{k:'ath',id});t='msg'}const n={t,id:id||null,opt:opt||null};if(root)HS.current=[];else HS.current.push(vr.current);if(HS.current.length>20)HS.current.shift();show(n)};
  const back=()=>{const p=HS.current.pop();if(p){if(p.t!=='msg')try{store.set('cz-inbox',null)}catch(e){}show(p);return true}show({t:'home'});return false};window.__cmBack=back;window.__cmBackChat=()=>{const p=HS.current[HS.current.length-1];if(p&&p.t==='ath'){try{store.set('cz-inbox',null)}catch(e){}back();return true}return false};
  let un=0;try{un=czInbox().reduce((a,x)=>a+x.un,0)}catch(e){}let hot=0;try{hot=czAlfTasks().filter(x=>x.k==='hot').length}catch(e){}
  const N=[['home',"Aujourd'hui",'home',hot],['aths','Athlètes','users',0],['msg','Messages','chat',un],['more','Plus','dots',0]];const cur=v.t==='ath'||v.t==='dos'?'aths':v.t==='fin'||v.t==='alf'?'more':v.t;

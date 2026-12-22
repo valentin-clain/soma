@@ -93,12 +93,20 @@ self.addEventListener('push', function (e) {
   var call = d.data && d.data.call;
   var scope = self.registration.scope;
   var o = { body: d.body || '', tag: d.tag || 'soma', renotify: true, icon: scope + 'icon-192.png', badge: scope + 'icon-192.png',
-    data: Object.assign({ url: scope + (call ? '?call=' + encodeURIComponent(call) : '') }, d.data || {}),
+    data: Object.assign({ url: scope + (call ? '?call=' + encodeURIComponent(call) : d.data && d.data.msg ? '?msg=1' + (d.data.cid ? '&cid=' + encodeURIComponent(d.data.cid) : '') + (d.data.grp ? '&grp=' + encodeURIComponent(d.data.grp) : '') : '') }, d.data || {}),
     vibrate: call ? [400, 200, 400, 200, 400, 200, 400] : [120], requireInteraction: !!call };
   if (call) o.actions = [{ action: 'open', title: 'Décrocher' }];
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
     /* app déjà au premier plan : l'écran d'appel s'affiche tout seul, pas besoin de notification */
-    if (call && cs.some(function (c) { return c.visibilityState === 'visible'; })) return;
+    var vis = cs.some(function (c) { return c.visibilityState === 'visible'; });
+    var ios = /iP(hone|ad|od)/.test(self.navigator.userAgent) || (/Macintosh/.test(self.navigator.userAgent) && /Safari/.test(self.navigator.userAgent) && !/Chrome/.test(self.navigator.userAgent));
+    if (vis && (call || (d.data && d.data.msg))) {
+      /* Safari coupe les notifications d'une app qui en reçoit sans les afficher : on l'affiche en silence puis on la range */
+      if (!ios) return;
+      o.silent = true;
+      return self.registration.showNotification(d.title || 'Sōma', o).then(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }); }).then(function () { return self.registration.getNotifications({ tag: o.tag }); }).then(function (L) { L.forEach(function (n) { n.close(); }); });
+    }
+    try { if (!vis && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(function () {}); } catch (x) {}
     return self.registration.showNotification(d.title || 'Sōma', o);
   }));
 });
@@ -107,7 +115,7 @@ self.addEventListener('notificationclick', function (e) {
   var url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   var call = e.notification.data && e.notification.data.call;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (c.url.indexOf(self.registration.scope) === 0) { c.postMessage({ t: 'call-open', call: call }); return c.focus(); } }
+    for (var i = 0; i < cs.length; i++) { var c = cs[i]; if (c.url.indexOf(self.registration.scope) === 0) { c.postMessage({ t: 'call-open', call: call, d: e.notification.data }); return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });

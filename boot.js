@@ -468,8 +468,17 @@
           sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
         }
         var js = sub.toJSON();
-        var r = await sb.from('push_subs').upsert({ endpoint: js.endpoint, uid: ENV.uid, sub: js, ua: navigator.userAgent.slice(0, 140), upd: new Date().toISOString() });
+        var r = await sb.rpc('soma_push_reg', { p_sub: js, p_ua: navigator.userAgent.slice(0, 140) });
+        if (r.error) console.warn('push', r.error.message);
         return r.error ? 'error' : 'granted';
+      },
+      /* messages : le serveur choisit les destinataires autorisés */
+      pushMsg: async function (msg, o) { try { var r = await sb.functions.invoke('call-push', { body: Object.assign({ msg: msg }, o || {}) }); return r.data; } catch (e) { return null; } },
+      pushTest: async function (wait) { var r = await sb.functions.invoke('call-push', { body: { self: 1, wait: wait || 0, title: 'Sōma', body: 'Les notifications marchent sur cet appareil.', tag: 'soma-test', data: { test: 1 } } }); return r.data; },
+      devs: async function () {
+        var ep = ''; try { var g = await navigator.serviceWorker.ready; var s = await g.pushManager.getSubscription(); ep = s ? s.endpoint : ''; } catch (e) {}
+        var r = await sb.from('push_subs').select('endpoint,ua,upd').eq('uid', ENV.uid).order('upd', { ascending: false }); if (r.error) throw r.error;
+        return (r.data || []).map(function (x) { var u = x.ua || ''; var n = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'PC' : /Mac/.test(u) ? 'Mac' : 'Appareil'; return { k: x.endpoint.slice(-14), n: n, upd: x.upd, here: x.endpoint === ep }; });
       }
     },
     coList: async function () { var r = await sb.rpc('soma_co_list'); if (r.error) throw r.error; return r.data; },
