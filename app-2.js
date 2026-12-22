@@ -999,14 +999,18 @@ async function czAutoAll0(ph,setPh,setSt,setBusy,opts,req){setBusy(true);let mp=
   try{const X=await imUse(o.blob||o.src,async L=>{let bb=null,ar=L.W/L.H;if(mp){try{const a=await mpAnalyzeL(L);A[i]=a;if(a&&a.bb){bb=a.bb;ar=a.ar}}catch(e){}}if(!bb)return{ar};const C=cropBox(bb,ar);return{C,b:await cropL(L,C)}});
    if(!X.C){try{X.C=cropBox(await cropAuto(o.blob||o.src),X.ar);X.b=await cropTo(o.blob||o.src,X.C)}catch(e){X.C=null}}
    if(X.C&&X.b){out[i]={...y,orig:o,blob:X.b,src:URL.createObjectURL(X.b),crop:X.C,blur:[]};nc++}else fc++}catch(e){fc++}}
- setSt({t:'Rangement par pose…'});const used=new Set();out.forEach((y,i)=>{out[i]={...y,p:''}});let ns=0,unc=0;
- try{const cols=opts.filter(k=>POSE_ET.c.includes(k));const idx=A.map((a,i)=>a&&a.x?i:-1).filter(i=>i>=0);if(idx.length&&cols.length){const res=poseAssign(idx.map(i=>poseProba(A[i].x)),cols,req);idx.forEach((i,k)=>{const q=res[k].p;if(q&&!used.has(q)&&res[k].q>=.3){out[i]={...out[i],p:q,pq:res[k].q};used.add(q);ns++}})}}catch(e){}
- const rest=out.map((y,i)=>y.p?-1:i).filter(i=>i>=0);
- if(rest.length){setSt({t:'Jarvis range les poses…'});const keys=opts.filter(k=>!used.has(k));const R2=keys.length?await czAiPoses(rest.map(i=>out[i]),keys).catch(()=>null):null;if(R2)rest.forEach((i,k)=>{const q=R2[k];if(q&&POSE_EN[q]&&!used.has(q)){out[i]={...out[i],p:q,pq:.5};used.add(q);ns++}})}
- out.forEach((y,i)=>{if(!y.p){const g=guessFromName(y.name||'');if(g&&!used.has(g)){out[i]={...y,p:g};used.add(g);ns++}}});
- const nu=out.filter(y=>!y.p).length;setPh(out);setBusy(false);
- const why=nu&&czAiPoses.err?(czAiPoses.err==='no'||czAiPoses.err==='not_granted'?'Jarvis n\'est pas autorisé sur cet appareil (Permissions de la page)':czAiPoses.err==='img'?'Jarvis ne reçoit pas les images ici':czAiPoses.err==='rate_limited'?'Jarvis saturé, réessaie dans 1 min':'Jarvis indisponible'):'';
- setSt({ok:nc+ns>0?1:0,t:[nc?nc+' recadrée'+(nc>1?'s':''):'',ns?ns+' rangée'+(ns>1?'s':''):'',fc?fc+' à recadrer à la main':'',nu?nu+' sans pose : choisis-la à la main':'',why].filter(Boolean).join(' · ')||'Analyse indisponible ici'})}
+ setSt({t:'Rangement par pose…'});const used=new Set();out.forEach((y,i)=>{out[i]={...y,p:''}});let ns=0;const corr=req.some(k=>/^mp_/.test(k));
+ try{/* poses corrigées demandées : on ne propose que les poses de la catégorie */const cols=(corr?req:opts).filter(k=>POSE_ET.c.includes(k));const idx=A.map((a,i)=>a&&a.x?i:-1).filter(i=>i>=0);if(idx.length&&cols.length){const res=poseAssign(idx.map(i=>poseProba(A[i].x)),cols,req);idx.forEach((i,k)=>{const q=res[k].p;if(q&&!used.has(q)&&res[k].q>=.3){out[i]={...out[i],p:q,pq:res[k].q};used.add(q);ns++}})}
+  /* v677 · 2e photo dans la même orientation = pose corrigée correspondante (cadre jaune : à vérifier) */
+  if(corr)idx.filter(i=>!out[i].p).map(i=>({i,o:poseOri(A[i].x)})).sort((a,b)=>b.o.q-a.o.q).forEach(({i,o})=>{/* la pose relâchée d'abord si elle est libre */const q=opts.includes(o.k)&&!used.has(o.k)?o.k:{front:'mp_front',right:'mp_side',left:'mp_side2',rear:'mp_back'}[o.k];if(q&&o.q>=.4&&opts.includes(q)&&!used.has(q)){out[i]={...out[i],p:q,pq:.29};used.add(q);ns++}})}catch(e){}
+ out.forEach((y,i)=>{if(!y.p){const g=guessFromName(y.name||'');if(g&&opts.includes(g)&&!used.has(g)){out[i]={...y,p:g};used.add(g);ns++}}});
+ const txt=(ns,nu,x)=>[nc?nc+' recadrée'+(nc>1?'s':''):'',ns?ns+' rangée'+(ns>1?'s':''):'',fc?fc+' à recadrer à la main':'',nu?nu+' pose'+(nu>1?'s':'')+' à choisir':'',x].filter(Boolean).join(' · ')||'Analyse indisponible ici';
+ const rest=out.filter(y=>!y.p);const nu=rest.length;setPh(out);setBusy(false);setSt({ok:nc+ns>0?1:0,t:txt(ns,nu)});
+ /* Jarvis complète en arrière-plan : tu peux continuer, choisir toi-même ou enregistrer sans l'attendre */
+ if(nu)(async()=>{const S=await czSample();if(!S||(S.up&&!(await S.up())))return;setSt({ok:1,t:txt(ns,nu,'Jarvis regarde le reste')});const keys=opts.filter(k=>!used.has(k));
+  const R2=keys.length?await Promise.race([czAiPoses(rest,keys).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),25000))]):null;let n2=0;
+  if(R2){const M={};rest.forEach((y,k)=>{const q=R2[k];if(q&&POSE_EN[q]&&!Object.values(M).includes(q)){M[y.id]=q;n2++}});setPh(p=>{const u=new Set(p.map(y=>y.p).filter(Boolean));return p.map(y=>{const q=M[y.id];if(!q||y.p||u.has(q))return y;u.add(q);return{...y,p:q,pq:.5}})})}
+  setSt({ok:1,t:txt(ns+n2,nu-n2)})})().catch(()=>{})}
 /* v275 · tout recadrer automatiquement (détection du corps, sinon Jarvis) */
 async function czCropAll(ph,setPh,setSt,setBusy){setBusy(true);let mp=true;try{await mpLoad()}catch(e){mp=false}const out=[...ph];let n=0,f=0;
  for(let i=0;i<out.length;i++){setSt({t:'Recadrage '+(i+1)+' / '+out.length+'…'});const y=out[i];const o=y.orig||{src:y.src,blob:y.blob};
@@ -1026,7 +1030,7 @@ async function imLoad(src){let u=src,own=false;if(src instanceof Blob){u=URL.cre
  const im=new Image();im.crossOrigin='anonymous';const rel=()=>{im.onload=im.onerror=null;im.src='data:,';if(own)URL.revokeObjectURL(u)};
  try{await new Promise((ok,ko)=>{im.onload=ok;im.onerror=()=>ko(new Error('image'));im.src=u})}catch(e){rel();throw e}return{im,W:im.naturalWidth,H:im.naturalHeight,free:rel}}
 function imUse(src,fn){const p=_imQ.then(async()=>{const L=await imLoad(src);try{return await fn(L)}finally{L.free();await new Promise(r=>setTimeout(r,30))}});_imQ=p.catch(()=>{});return p}
-const cvBlob=(cv,q)=>new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('image trop lourde')),'image/jpeg',q));
+const cvBlob=async(cv,q)=>{const d=cv.toDataURL('image/jpeg',q);const i=d.indexOf(',');if(d.length<100||!/^data:image\/jpeg/.test(d))throw new Error('image trop lourde');const s=atob(d.slice(i+1));const a=new Uint8Array(s.length);for(let k=0;k<s.length;k++)a[k]=s.charCodeAt(k);return new Blob([a],{type:'image/jpeg'})};
 async function cvThumb(im,x,y,w,h){const k=Math.min(1,480/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,x,y,w,h,0,0,c.width,c.height);const b=await cvBlob(c,.82);cvFree(c);return URL.createObjectURL(b)}
 async function thumbOf(blob){const h=_thU.get(blob);if(h)return h;return imUse(blob,async L=>{const h2=_thU.get(blob);if(h2)return h2;const u=await cvThumb(L.im,0,0,L.W,L.H);_thU.set(blob,u);return u})}
 /* vignette légère dans les grilles de bilan */
@@ -1899,13 +1903,16 @@ const czAiOff=()=>{const m=czAiMode();return m==='off'||(m==='claude'&&!czInClau
 const czAiMsg=()=>czAiMode()==='off'?"Jarvis est en pause (Réglages › Jarvis).":"Jarvis ne répond pas pour le moment.";
 const czJvParse=t=>{t=String(t||'').replace(/```(?:json)?/g,'');const i=Math.min(...['{','['].map(c=>{const k=t.indexOf(c);return k<0?1e9:k}));if(i>=1e9)throw new Error('réponse non JSON');const o=t[i],cl=o==='{'?'}':']';const j=t.lastIndexOf(cl);return JSON.parse(t.slice(i,j+1))};
 function czJvRelay(url){const b64=b=>new Promise((r,x)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=x;f.readAsDataURL(b)});
- const call=async(input,o={})=>{const images=o.images&&o.images.length?await Promise.all(o.images.map(b64)):[];
+ const hdr=async()=>{const H={'content-type':'application/json'};try{const sb=window.SOMA_SB;if(sb){const t=(await sb.auth.getSession()).data.session;if(t)H.Authorization='Bearer '+t.access_token}if(window.SOMA_CONFIG&&window.SOMA_CONFIG.anon)H.apikey=window.SOMA_CONFIG.anon}catch(e){}return H};
+ /* v677 · demande vide : 503 = pas de clé ou en panne, 400 = prêt (aucun coût). Réponse gardée 5 min */
+ let upA=0,upV=null;const up=async()=>{if(upV!=null&&Date.now()-upA<3e5)return upV;try{const c=new AbortController();const t=setTimeout(()=>c.abort(),5000);const r=await fetch(url,{method:'POST',headers:await hdr(),body:'{"messages":[]}',signal:c.signal});clearTimeout(t);upV=r.status!==503&&r.status!==404&&r.status<500}catch(e){upV=false}upA=Date.now();return upV};
+ const call=async(input,o={})=>{if(o.images&&o.images.length&&!(await up()))throw{code:'unavailable',message:'Jarvis n’est pas encore branché sur le site'};const images=o.images&&o.images.length?await Promise.all(o.images.map(b64)):[];
   const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
   const H={'content-type':'application/json'};try{const sb=window.SOMA_SB;if(sb){const t=(await sb.auth.getSession()).data.session;if(t)H.Authorization='Bearer '+t.access_token}if(window.SOMA_CONFIG&&window.SOMA_CONFIG.anon)H.apikey=window.SOMA_CONFIG.anon}catch(e){}
   const res=await fetch(url,{method:'POST',headers:H,body:JSON.stringify({messages:msgs,tier:o.modelTier||'default',json:!!o._json,images,app:'soma'}),signal:o.signal});
   if(!res.ok){let j={};try{j=await res.json()}catch(e){}throw{code:res.status===429?'rate_limited':res.status===402?'budget':'unavailable',message:j.error==='no_key'?'Jarvis : la clé API n’est pas encore ajoutée sur le serveur':j.error==='forbidden'||j.error==='auth'?'Jarvis : connexion requise':'Jarvis · '+res.status+(j.message?' · '+String(j.message).slice(0,120):'')}}
   const d=await res.json();const text=d.text||'';if(o.onText)try{o.onText({text,delta:text})}catch(e){}return{text,truncated:!!d.truncated}};
- const S=(i,o)=>call(i,o);S.json=async(i,o={})=>czJvParse((await call(i,{...o,_json:1})).text);S.limits=async()=>({images:true});S.jarvis=1;return S}
+ const S=(i,o)=>call(i,o);S.json=async(i,o={})=>czJvParse((await call(i,{...o,_json:1})).text);S.limits=async()=>({images:true});S.up=up;S.jarvis=1;return S}
 async function czSample(){if(czAiOff())return null;const u=czJvUrl();const relay=()=>{if(!u)return null;if(!CZS.jv||CZS.jv.u!==u)CZS.jv={u,S:czJvRelay(u)};return CZS.jv.S};
  if(czAiMode()==='jarvis'||!czInClaude())return relay();
  if(CZS.sample)return CZS.sample;try{if(window.claude){CZS.sample=await claude.use('sample')}}catch(e){}return CZS.sample||relay()}
@@ -9687,6 +9694,8 @@ async function mpAnalyzeL(L){const M=await mpLoad();const W0=L.W,H0=L.H;/* 720 p
 function poseProba(x){const E=POSE_ET,P={};E.c.forEach(k=>P[k]=0);for(const[f,th,l,r]of E.t){let n=0;while(f[n]>=0)n=x[f[n]]<=th[n]?l[n]:r[n];P[E.c[-1-f[n]]]++}
  const O=E.oc.map(()=>0);for(const[f,th,l,r,V]of E.o){let n=0;while(f[n]>=0)n=x[f[n]]<=th[n]?l[n]:r[n];V[-1-f[n]].forEach((v,q)=>O[q]+=v/E.o.length)}
  let s=0;E.c.forEach(k=>{P[k]=P[k]/E.t.length*O[E.oc.indexOf(E.or[k]||'F')];s+=P[k]});E.c.forEach(k=>P[k]/=s||1);return P}
+/* orientation du corps (face, dos, profils) */
+function poseOri(x){const P=poseProba(x),E=POSE_ET,G={};E.c.forEach(k=>{const o=E.or[k]||'F';G[o]=(G[o]||0)+P[k]});const s=P.left+P.right||1e-9;const o=Object.entries(G).sort((a,b)=>b[1]-a[1])[0];const k=o[0]===(E.or.front||'F')?'front':o[0]===E.or.rear?'rear':o[0]===E.or.left&&E.or.left!==E.or.right?'left':o[0]===E.or.right&&E.or.left!==E.or.right?'right':P.left>P.right?'left':'right';return{k,q:o[1]}}
 /* affectation optimale (hongrois) : lignes = photos, colonnes = poses ; coût = −log p */
 function hung(C){const n=C.length,m=C[0].length,N=Math.max(n,m);const a=Array.from({length:N},(_,i)=>Array.from({length:N},(_,j)=>i<n&&j<m?C[i][j]:0));
  const u=Array(N+1).fill(0),v=Array(N+1).fill(0),p=Array(N+1).fill(0),way=Array(N+1).fill(0);
