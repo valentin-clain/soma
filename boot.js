@@ -332,6 +332,8 @@
     }
     if (ENV.coach) return true;
     var w = 'data/users/' + ENV.ws + '/coach/';
+    /* groupes et messages privés dont il est membre : la base vérifie l'appartenance */
+    if (p.indexOf(w + 'ov/_gm~') === 0 || (p.indexOf(w + 'ov/_dm~') === 0 && p.slice((w + 'ov/_dm~').length).split('__').indexOf(ENV.cid) >= 0)) return true;
     return p.indexOf(w + 'ov/' + ENV.cid + '~') === 0 || p === w + 'msgs/' + ENV.cid;
   }
   function wsOf(p) { return p.split('/')[2]; }
@@ -371,12 +373,33 @@
       delete: async function () { if (!canWrite(path)) return; var r = await sb.from('kv').delete().eq('path', path); if (r.error) throw r.error; }
     };
   }
+  /* requête partielle : évite de télécharger toute une collection (l'historique pèse 20 Mo).
+     Les identifiants d'historique commencent par la date : trier par id = trier par date, sans ouvrir chaque ligne. */
+  function Query(path, q) {
+    var with_ = function (x) { return Query(path, Object.assign({}, q, x)); };
+    return {
+      where: function (f, op, v) { return with_({ where: (q.where || []).concat([[f, op, v]]) }); },
+      orderBy: function (f, dir) { return with_({ order: [f, dir] }); },
+      limit: function (n) { return with_({ limit: n }); },
+      get: async function () {
+        var r = sb.from('kv').select('id,data').eq('coll', path);
+        (q.where || []).forEach(function (w) { if (w[1] !== '==') throw new Error('where ' + w[1]); r = r.eq('data->>' + w[0], String(w[2])); });
+        if (q.order) r = r.order(q.order[0] === 'ts' && /\/hist$/.test(path) ? 'id' : 'data->' + q.order[0], { ascending: q.order[1] !== 'desc' });
+        if (q.limit) r = r.limit(q.limit);
+        r = await r; if (r.error) throw r.error;
+        return snapColl(r.data);
+      }
+    };
+  }
   function CollRef(path) {
     path = mapPath(path);
     return {
       id: leaf(path), path: path,
       doc: function (id) { return DocRef(path + '/' + id); },
       get: async function () { return snapColl(await readColl(path)); },
+      where: function (f, op, v) { return Query(path, { where: [[f, op, v]] }); },
+      orderBy: function (f, dir) { return Query(path, { order: [f, dir] }); },
+      limit: function (n) { return Query(path, { limit: n }); },
       onSnapshot: function (cb, onErr) {
         var cache = {}, alive = true, ch = null;
         var emit = function () { if (alive) cb(snapColl(Object.keys(cache).map(function (k) { return cache[k]; }))); };

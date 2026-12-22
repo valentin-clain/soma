@@ -191,7 +191,7 @@ const SYNC={db:null,uid:null,assets:null,base:null,state:'local',last:{},busy:{}
     const tomb=raw.get(k+'-del',[]);const local=raw.get(k,[]).map(b=>b.id?b:{...b,id:legacyId(b)});const m={...remote};
     local.forEach(b=>{const r=m[b.id];if(!r||(b.upd||0)>(r.upd||0))m[b.id]=b});tomb.forEach(id=>{delete m[id];if(remote[id])this.base.collection(c).doc(id).delete().catch(()=>{})});
     const merged=Object.values(m).sort((a,b)=>a.d<b.d?-1:1);this.last[k]=remote;raw.setV(k,merged);
-    for(const b of merged){const r=remote[b.id];const idb=b.foc&&Object.values(b.foc).some(v=>String(v||'').startsWith('idb:'));if(!r||idb||JSON.stringify(r)!==JSON.stringify(b))await this.push(k,b)}}
+    for(const b of merged){const r=remote[b.id];const idb=b.foc&&Object.values(b.foc).some(v=>String(v||'').startsWith('idb:'));if(!r||idb||czJ(r)!==czJ(b))await this.push(k,b)}}
    await this.pullDocs();
    this.state='ok';this.emit();
    try{const L=raw.get('bilans-user',[]);if(L.length)athMirror('bilans-user',L)}catch(_){}
@@ -204,16 +204,16 @@ const SYNC={db:null,uid:null,assets:null,base:null,state:'local',last:{},busy:{}
     const tomb=raw.get(k+'-del',[]);const local=raw.get(k,[]);const m={...remote};local.forEach(b=>{if(!b.id)return;const r=m[b.id];if(!r||(b.upd||0)>(r.upd||0))m[b.id]=b});tomb.forEach(id=>delete m[id]);
     const merged=Object.values(m).sort((a,b)=>a.d<b.d?-1:1);if(JSON.stringify(merged)!==JSON.stringify(local)){raw.setV(k,merged);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}this.last[k]=remote;
     for(const b of merged){const r=remote[b.id];if(!r||(b.upd||0)>(r.upd||0))await this.push(k,b)}}}catch(e){}
-  try{for(const k of SYNC_DOCS){const s=await this.base.collection('docs').doc(k).get();const r=s.exists?s.data():null;const lu=raw.get(k+'-upd',0);
+  try{const DS={};(await this.base.collection('docs').get()).docs.forEach(d=>{DS[d.id]=d.data()});for(const k of SYNC_DOCS){const r=DS[k]||null;const lu=raw.get(k+'-upd',0);
     if(k==='stock'&&r&&r.v&&typeof r.v==='object'){/* fusion article par article : la saisie la plus récente gagne, sur chaque appareil */
      const L=raw.get('stock',{})||{},M={...r.v};Object.entries(L).forEach(([id,x])=>{const y=M[id];if(!y||String(x&&x.at||'')>String(y&&y.at||''))M[id]=x});
-     const js=JSON.stringify(M);if(js!==JSON.stringify(L)){raw.setV('stock',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
-     if(js!==JSON.stringify(r.v)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
+     const js=czJ(M);if(js!==czJ(L)){raw.setV('stock',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
+     if(js!==czJ(r.v)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
     if(k==='somi'){/* Sōmi : l'éclosion n'est jamais perdue — on garde la version éclose, puis la plus récente */
      const L=raw.get('somi',null)||{},R=(r&&r.v)||{};const hL=!!(L.h||L.name),hR=!!(R.h||R.name);let M;
      if(hL&&!hR)M=L;else if(hR&&!hL)M=R;else M=(r&&(r.upd||0)>lu)?R:L;M={...M,h:(L.h&&R.h)?(L.h<R.h?L.h:R.h):(M.h||L.h||R.h),name:M.name||L.name||R.name};
-     const js=JSON.stringify(M);if(js!==JSON.stringify(L)){raw.setV('somi',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
-     if(!r||js!==JSON.stringify(R)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
+     const js=czJ(M);if(js!==czJ(L)){raw.setV('somi',M);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
+     if(!r||js!==czJ(R)){const upd=Date.now();raw.setV(k+'-upd',upd);await this.base.collection('docs').doc(k).set({v:M,upd}).catch(()=>{})}else raw.setV(k+'-upd',Math.max(lu,r.upd||0));continue}
     if(r&&(r.upd||0)>lu){raw.setV(k,r.v);raw.setV(k+'-upd',r.upd);try{dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(_){}}
     else if(raw.get(k,undefined)!==undefined&&(!r||lu>(r.upd||0)))await this.base.collection('docs').doc(k).set({v:raw.get(k,null),upd:lu||Date.now()}).catch(()=>{})}}catch(e){}finally{this.pulling=0}},
  async lift(s){if(!this.assets||typeof s!=='string'||!s.startsWith('idb:'))return s;try{const b=await IDB.get(s.slice(4));if(!b)return s;const r=await this.assets.upload(b);return'asset:'+r.id}catch(_){return s}},
@@ -222,7 +222,7 @@ const SYNC={db:null,uid:null,assets:null,base:null,state:'local',last:{},busy:{}
    if(x.foc){const fo={};let ch=0;for(const[p,s]of Object.entries(x.foc)){const n=s?await this.lift(s):s;fo[p]=n;if(n!==s)ch=1}if(ch){x={...x,foc:fo};const L=raw.get(k,[]).map(y=>y.id===b.id?{...y,foc:fo}:y);raw.setV(k,L);try{athMirror(k,L)}catch(_){}}}
    await this.base.collection(c).doc(b.id).set(x);this.last[k]={...(this.last[k]||{}),[b.id]:x}}catch(e){}finally{delete this.busy[k+b.id]}},
  local(k,v){if(!this.base)return;
-  if(SYNC_COLL[k]){const prev=this.last[k]||{};const now={};(v||[]).forEach(b=>{now[b.id]=b;if(JSON.stringify(prev[b.id])!==JSON.stringify(b))this.push(k,b)});
+  if(SYNC_COLL[k]){const prev=this.last[k]||{};const now={};(v||[]).forEach(b=>{now[b.id]=b;if(!prev[b.id]||czJ(prev[b.id])!==czJ(b))this.push(k,b)});
    Object.keys(prev).forEach(id=>{if(!now[id]){this.base.collection(SYNC_COLL[k]).doc(id).delete().catch(()=>{});delete this.last[k][id]}});return}
   if(SYNC_DOCS.includes(k)){const upd=Date.now();raw.setV(k+'-upd',upd);clearTimeout(this['t'+k]);this['t'+k]=setTimeout(async()=>{let val=v;
    if(k==='msgs2'&&Array.isArray(v)&&v.some(x=>String(x.src||'').startsWith('idb:'))){val=[];for(const x of v)val.push(x.src?{...x,src:await this.lift(x.src)}:x);raw.setV('msgs2',val)}
@@ -863,7 +863,8 @@ const PERI={pre:{k:'PRÉ-TRAINING',w:'45 à 60 min avant',items:[['Farine de riz
 async function postUpd(file){const cid=ATHP||'valentin-clain';if(!file)return;if(!CZS.assets){czToast('Envoi indisponible ici');return}try{czToast('Envoi de l\'update…');const r=await CZS.assets.upload(file);const src='asset:'+r.id;const type=String(file.type||'').startsWith('video')?'video':'image';const d=czIso(new Date());const ts=d+'T'+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0');const L=(CZS.ov(cid,'upd')||{})[d]||[];CZS.set(cid,'upd',d,[...L,{src,type,ts}],'Update post-séance ('+(type==='video'?'vidéo':'photo')+')');CZS.addMsg(cid,{me:1,ts,type,src,t:'Update post-séance'});czToast('Update envoyé à ton coach ✓')}catch(e){czToast('Envoi impossible : '+String(e&&e.message||e).slice(0,60))}}
 function PostUpdBtn({big}){const fi=useRef();useCS();const cid=ATHP||'valentin-clain';const n=((CZS.ov(cid,'upd')||{})[czIso(new Date())]||[]).length;
  return html`<span className=${big?'pupb':'pupc'} onClick=${e=>e.stopPropagation()}><input ref=${fi} type="file" accept="image/*,video/*" hidden onChange=${e=>{const f=e.target.files&&e.target.files[0];e.target.value='';postUpd(f)}}/><button className=${big?'gbtn':'gmc pupbtn'+(n?' on':'')} aria-label="Photo ou vidéo update post-séance" title="Photo ou vidéo update post-séance" onClick=${()=>fi.current&&fi.current.click()}><${Ic} n="cam" s=${big?20:23} w=${2}/>${big?(n?'Ajouter une autre photo / vidéo ('+n+' envoyée'+(n>1?'s':'')+')':'Photo ou vidéo update post-séance'):''}</button></span>`}
-function PeriCard({kind,id}){const p=PERI[kind];if(!p.items.length)return null;const m=mealMacro(p.items);const[ok0,setOk0]=usePersist('peri-'+id+kind,false);const[eaten,setEaten]=usePersistDay('eaten2',{},1);const ek=p.id?czTodayI()+'|'+p.id:null;const ok=ek?!!eaten[ek]:ok0;const setOk=v=>{if(ek)setEaten({...eaten,[ek]:v});else setOk0(v)};const[o,setO]=useState(false);
+function PeriCard(q){const p=PERI[q.kind];return p&&p.items.length?html`<${PeriCard1} ...${q}/>`:null}
+function PeriCard1({kind,id}){const p=PERI[kind];const m=mealMacro(p.items);const[ok0,setOk0]=usePersist('peri-'+id+kind,false);const[eaten,setEaten]=usePersistDay('eaten2',{},1);const ek=p.id?czTodayI()+'|'+p.id:null;const ok=ek?!!eaten[ek]:ok0;const setOk=v=>{if(ek)setEaten({...eaten,[ek]:v});else setOk0(v)};const[o,setO]=useState(false);
  return html`<div className=${'glass rmd'+(ok?' done':'')} role="button" tabIndex="0" onClick=${()=>setO(true)}>
   <span className="rmdi" style=${{background:`linear-gradient(135deg,${p.c1},${p.c2})`}}><${Ic} n=${p.ic} s=${17} c="#fff" w=${2}/></span>
   <span className="rmdt"><b>${p.k==='PRÉ-TRAINING'?'Pré-training':'Post-training'}</b><small>${p.w}</small></span>
@@ -1021,7 +1022,8 @@ function sessionPlan(ref,week=0){return SESSION.map(s=>{const ex=EX(s.n);const[a
 const numKg=t=>parseFloat(String(t).replace(',','.'))||0;
 const restSec=t=>{const m=/(\d+)\s*min/.exec(t),s=/(\d+)\s*s/.exec(t.replace(/min/,''));return (m?+m[1]*60:0)+(s?+s[1]:0)||60};
 const kgUnit=t=>/bras/.test(t)?' kg/bras':/jambe/.test(t)?' kg/jambe':' kg';
-function TempoLive({p}){if(!p||!p.tempo||!p.tempo.length)return null;const[ph,setPh]=useState(0);const labs=p.pfx==='e'?['ÉTIREMENT','PAUSE','CONTRACTION','PAUSE']:['CONTRACTION','PAUSE','ÉTIREMENT','PAUSE'];
+function TempoLive({p}){return p&&p.tempo&&p.tempo.length?html`<${TempoLive1} p=${p}/>`:null}
+function TempoLive1({p}){const[ph,setPh]=useState(0);const labs=p.pfx==='e'?['ÉTIREMENT','PAUSE','CONTRACTION','PAUSE']:['CONTRACTION','PAUSE','ÉTIREMENT','PAUSE'];
  useEffect(()=>{let i=0,t;const step=()=>{const d=Math.max(.4,+p.tempo[i]||0)*1000;t=setTimeout(()=>{i=(i+1)%4;setPh(i);step()},d)};step();return()=>clearTimeout(t)},[p.tempo.join('')]);
  return html`<div className="tlive">${p.tempo.map((t,i)=>html`<div key=${i} className=${'tl'+(i===ph?' on':'')}><b className="num">${t}</b><span>${labs[i]}</span></div>`)}</div>`}
 function RestRing({total,left}){const s=168,st=10,r=(s-st)/2,C=2*Math.PI*r;
@@ -1842,7 +1844,7 @@ const BIMG=(d,k)=>(typeof BBLOB!=='undefined'&&BBLOB[d]&&BBLOB[d][k])?'/_blob/'+
 function allBilans(){
  const base=Object.entries(ATHP&&ATHP!=='valentin-clain'?{}:BMAN).map(([key,o])=>{const d=o.d||key;const m=MENS_BY[key];return{id:'f'+key,d,w:o.w,n:o.n,src:'fitlog',ph:Object.fromEntries(o.k.map(k=>[k,BIMG(key,k)])),mens:m?Object.fromEntries(MENS.map(r=>[r[0],r[m.i]])):null,md:m&&m.md}});
  const ov=store.get('bilans-ovr',{});const u=store.get('bilans-user',[]).map(x=>({...x,id:x.id||legacyId(x),ph:x.ph||{},src:'user'}));
- let cb=[];try{cb=(czClient(ATHP||'valentin-clain').bilans||[]).map(b=>({...b,ph:b.ph||{},src:'coach',n:b.n||(b.own?'':'Bilan saisi par ton coach')}))}catch(e){}
+ let cb=[];try{cb=(czClient(ATHP||'valentin-clain').bilans||[]).map(b=>({...b,note:b.own?b.note:'',ph:b.ph||{},src:'coach',n:b.n||(b.own?'':'Bilan saisi par ton coach')}))}catch(e){}
  const own={};cb.forEach(b=>{if(b.own)own[b.id]=b});const mg=b=>{const o=own[b.id];return o&&!((b.upd||0)>(o.upd||0))?{...b,...o,src:b.src,edited:true}:b};const all=[...base.map(b=>ov[b.id]?{...b,...ov[b.id],edited:!ov[b.id].del||Object.keys(ov[b.id]).length>1}:b).filter(b=>!b.del).map(mg),...u.map(mg),...cb.filter(b=>!b.own)].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.src==='user'?1:-1));
  /* v355 · les anciennes photos « relâchées » (face, profils, dos) sont en réalité des poses corrigées : on les range comme telles, sauf sur le tout premier bilan */
  if(ATHP&&ATHP!=='valentin-clain')return all;const first=all.find(b=>b.ph&&Object.keys(b.ph).length);return all.map(b=>b===first?b:{...b,ph:phRelaxToCorr(b.ph)})}
@@ -3655,7 +3657,7 @@ function socView(id){if(socLive(id)){const s=socSnapBuild(id);const P=socSnap(id
 const _socPub={t:0,h:''};
 async function socPublish(id){try{if(!id||CZS.state==='error')return;const now=Date.now();if(now-_socPub.t<45e3){clearTimeout(_socPub.r);_socPub.r=setTimeout(()=>socPublish(id),45e3-(now-_socPub.t)+200);return}_socPub.t=now;const s=socSnapBuild(id);
  s.av=s.av?await socThumb(s.av,128):null;
- const h=JSON.stringify(s);if(h===_socPub.h)return;const old=socSnap(id);const{ts,...o2}=old||{};if(old&&JSON.stringify(o2)===h){_socPub.h=h;return}
+ const h=czJ(s);if(h===_socPub.h)return;const old=socSnap(id);const{ts,...o2}=old||{};if(old&&czJ(o2)===h){_socPub.h=h;return}
  if(h.length>230000){delete s.av;if(s.diet)delete s.diet.days}_socPub.h=h;CZS.put(id,'pub','snap',{...s,ts:now})}catch(e){}}
 function useSocPublish(){const me=ATHP||'valentin-clain';useEffect(()=>{let t;const f=()=>{clearTimeout(t);t=setTimeout(()=>socPublish(me),5000)};f();const u=CZS.sub(f);return()=>{clearTimeout(t);u()}},[me])}
 
