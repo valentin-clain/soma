@@ -3539,7 +3539,8 @@ function ParamsView({onBack,level,setLevel,mode,setMode,go}){const[pg,setPg]=use
   <//>`}
   ${pg==='app'&&html`<${PSec} t="APPAREILS & SANTÉ">
    <${PRow} ic="hrv" l="WHOOP" d=${whSub()}><${WhoopLink}/><//>
-   ${[['sante','Apple Santé / Google Fit','Pas, fréquence cardiaque','heart'],['balance','Balance connectée','Pesée automatique chaque matin','scale'],['agenda','Calendrier','Séances et bilans dans ton agenda','calendar']].map(([k,l,d,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${S[k]?'Connecté · '+d:d}><${Sw} on=${S[k]} set=${v=>u(k,v)} l=${l}/><//>`)}
+   <${BalanceRow}/>
+   ${[['sante','Apple Santé / Google Fit','Pas, fréquence cardiaque','heart'],['agenda','Calendrier','Séances et bilans dans ton agenda','calendar']].map(([k,l,d,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${S[k]?'Connecté · '+d:d}><${Sw} on=${S[k]} set=${v=>u(k,v)} l=${l}/><//>`)}
   <//>`}
   ${pg==='conf'&&html`<${SocPrivSec}/>`}
   ${pg==='conf'&&html`<${PSec} t="CONFIDENTIALITÉ">

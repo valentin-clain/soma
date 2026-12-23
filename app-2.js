@@ -850,6 +850,37 @@ function WhoopLink({cls}){const own=whOwn();const[s,setS]=useState(null),[q,setQ
  const off=async()=>{if(!q){setQ(true);return}setB(true);try{const r=await whCall('off');setS(r);await whPull()}catch(e){czToast('WHOOP ne répond pas, réessaie')}setB(false);setQ(false)};
  return s.on&&s.err!=='reconnecter'?(cls?null:html`<button className="btn ghost" disabled=${b} onClick=${off}>${q?'Confirmer':'Déconnecter'}</button>`):html`<button className=${cls||'btn ghost'} disabled=${b} style=${{color:'var(--gi)'}} onClick=${start}>${s.on?'Reconnecter':'Connecter'}</button>`}
 const whSub=()=>{const V=whV();if(!window.SOMA_SB)return 'Se connecte depuis le site Sōma';if(!V||!V.on)return 'Récupération, sommeil, VFC, effort';const m=Math.round((Date.now()-V.at)/6e4);return 'Connectée · '+(m<2?'à jour':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j')};
+/* v701 · balance connectée : la pesée arrive d'Apple Santé (zone « balance »), puis entre dans les pesées de l'athlète */
+async function blCall(a){const C=window.SOMA_CONFIG||{},t=(await window.SOMA_SB.auth.getSession()).data.session;if(!t)throw new Error('session');const r=await fetch(C.url+'/functions/v1/balance',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t.access_token,apikey:C.anon},body:JSON.stringify({a})});if(!r.ok)throw new Error(r.status);return await r.json()}
+const blV=()=>{try{const v=CZS.ov(whCid(),'balance');return v&&v.d?v:null}catch(e){return null}};
+const blLast=()=>{const V=blV();if(!V)return null;const k=Object.keys(V.d).sort().pop();return k?{d:k,...V.d[k]}:null};
+/* une pesée saisie à la main ou dans un bilan le même jour reste prioritaire ; une pesée supprimée ne revient pas */
+function blImport(){if(!whOwn())return 0;const V=blV();if(!V)return 0;const L=store.get('weights',[])||[],T=new Set(store.get('weights-del',[])||[]),by={};let O=[];try{O=allWeightsUser()}catch(e){O=L}O.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x.id)});
+ let n=0;const N=L.map(x=>{const b=String(x.id||'').startsWith('bal')&&V.d[x.d];if(b&&(b.w!==x.w)){n++;return{...x,w:b.w,h:b.h,upd:Date.now()}}return x});
+ Object.keys(V.d).sort().forEach(d=>{const id='bal'+d;if(T.has(id)||(by[d]||[]).length)return;const b=V.d[d];N.push({id,d,w:b.w,h:b.h,jeun:!b.h||b.h<'11:00',bal:1,ts:Date.parse(d+'T'+(b.h||'08:00')+':00')||Date.now(),upd:Date.now()});n++});
+ if(n)store.set('weights',N.sort((a,b)=>a.d<b.d?-1:1));return n}
+let _blT=0;const blAuto=async()=>{try{if(!whOwn()||Date.now()-_blT<12e3)return;_blT=Date.now();await CZS.fresh(whCid(),'balance');if(blImport())dispatchEvent(new Event('cz-sync'))}catch(e){}};
+setTimeout(blAuto,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(blAuto,1200)});
+const blSub=()=>{if(!window.SOMA_SB)return 'Se connecte depuis le site Sōma';const l=blLast();return l?fmtW(l.w)+' kg · '+(l.d===czIso(new Date())?"aujourd'hui":czDM(l.d))+(l.h?' à '+l.h:''):'Renpho et autres, via Apple Santé'};
+function BalanceSheet({onClose}){useCS();const[s,setS]=useState(null),[c,setC]=useState(false),[q,setQ]=useState(false);const l=blLast();
+ useEffect(()=>{let on=1;blCall('on').then(r=>on&&setS(r)).catch(()=>on&&setS({err:1}));const t=setInterval(async()=>{if(document.hidden)return;try{const r=await blCall('status');if(!on)return;setS(r);if(r.msg==='ok'){_blT=0;await blAuto()}}catch(e){}},6000);return()=>{on=0;clearInterval(t)}},[]);
+ const copy=async()=>{try{await navigator.clipboard.writeText(s.url);setC(true);setTimeout(()=>setC(false),2200)}catch(e){czToast('Copie impossible, appuie longtemps sur le lien')}};
+ const off=async()=>{if(!q){setQ(true);return}try{await blCall('off');onClose()}catch(e){czToast('Réessaie dans un instant')}};
+ const M={vide:'Raccourci reçu, mais sans poids',dates:'Raccourci reçu, il manque la date',illisible:'Raccourci reçu, poids ou date illisible'}[s&&s.msg];
+ const St=(n,t,x)=>html`<li><b className="num">${n}</b><div><strong>${t}</strong>${x}</div></li>`;
+ return html`<${GSheet} title="Balance" icon="scale" eyebrow="Via Apple Santé" onClose=${onClose}>${!s?html`<p className="whno">Connexion…</p>`:s.err?html`<p className="whno">Sōma ne répond pas, réessaie dans un instant.</p>`:html`<div className="bls">
+  <p className=${'bld'+(l?' ok':M?' ko':'')}><i></i>${l?html`<b className="num">${fmtW(l.w)} kg</b><span>${l.d===czIso(new Date())?"aujourd'hui":czDM(l.d)}${l.h?' à '+l.h:''}</span>`:html`<span>${M||'En attente de la première pesée'}</span>`}</p>
+  <button className="gbtn" onClick=${copy}><${Ic} n=${c?'check':'link'} s=${16} w=${2.2}/>${c?'Lien copié':'Copier mon lien'}</button>
+  <ol>
+   ${St(1,'Renpho',html`<span>Santé, ton profil, Apps, Renpho Health : tout activer</span>`)}
+   ${St(2,'Raccourcis, Automatisation, +',html`<span>App, choisis Renpho Health, « Est fermée », « Exécuter immédiatement »</span>`)}
+   ${St(3,'Rechercher des échantillons de santé',html`<span>Type : Poids. Trier par : Date de début, le plus récent d'abord. Limite : 30</span>`)}
+   ${St(4,'Obtenir le contenu de l\'URL',html`<span>Colle ton lien. Méthode : POST. Corps : JSON, avec deux champs Texte</span><span className="kv"><code>p</code>Échantillons de santé, détail Valeur</span><span className="kv"><code>d</code>Échantillons de santé, détail Date de début</span>`)}
+   ${St(5,'Lance-le une fois avec ▶',html`<span>Autorise tout. Ta pesée s'affiche ici</span>`)}
+  </ol>
+  <button className="whmore" onClick=${off}>${q?'Confirmer la coupure':'Couper la liaison'}</button></div>`}</${GSheet}>`}
+function BalanceRow(){useCS();const[o,setO]=useState(false);const own=whOwn();return html`<${PRow} ic="scale" l="Balance connectée" d=${blSub()} onClick=${own?()=>setO(true):undefined}/>${o&&html`<${BalanceSheet} onClose=${()=>setO(false)}/>`}`}
+
 /* ═════════ v700 · WHOOP : jour, sommeil, effort, tendances ═════════ */
 const WHN={powerlifting:'Force',weightlifting:'Haltérophilie',bodybuilding:'Bodybuilding','functional-fitness':'Fonctionnel',coaching:'Coaching','manual-labor':'Travaux',activity:'Activité',walking:'Marche',running:'Course',cycling:'Vélo',spin:'Vélo d\'appartement',stairmaster:'Escalier',elliptical:'Elliptique',hiking:'Randonnée',swimming:'Natation',stretching:'Étirements',yoga:'Yoga',sauna:'Sauna','ice-bath':'Bain froid',increase_relaxation:'Relaxation',meditation:'Méditation',skiing:'Ski',cardio:'Cardio'};
 const whName=n=>WHN[n]||(n?String(n).replace(/[-_]+/g,' ').replace(/^./,c=>c.toUpperCase()):'Activité');
