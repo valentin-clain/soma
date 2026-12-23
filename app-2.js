@@ -5236,7 +5236,8 @@ function wzGen(c,e,nw,reset){const W0=wzGen0(c,e,nw,reset);try{return czWzProg(c
 /* v547 · progression garantie semaine après semaine : si charge ET reps n'augmentent pas (hors deload / verrous), +1 rep dans la zone, sinon +1 cran de charge */
 function czWzProg(c,e,W){if(!c||!W.length)return W;const{ex,b}=wzBlk(c,e);const P=e.setp||[];const off=k=>!!(W[k]&&W[k].off)||!!(e.pil&&e.pil.off&&e.pil.off[k]);
  const st=czAddMode(ex)?czPlateStep(ex):((czCfg().step[ex.tp]||[2.5])[0]||2.5);const rm=+b.rm||0;
- for(let k=1;k<W.length;k++){if(off(k)||off(k-1))continue;if(W[k].sets.length!==W[k-1].sets.length)continue;W[k].sets.forEach((s,j)=>{const p=W[k-1].sets[j];if(!p||P[j]==='wu'||P[j]==='rp')return;const lk=s.lk||{};if(lk.rep&&lk.int)return;if(e.goal==='libre')return;
+ const PV=e.pil&&e.pil.i&&e.pil.i.length>=W.length?e.pil:null;const vou=k=>!!PV&&((PV.fx&&PV.fx[k])||PV.i[k]<PV.i[k-1]-1e-6||(PV.t&&PV.t[k]<PV.t[k-1]-1e-6));
+ for(let k=1;k<W.length;k++){if(off(k)||off(k-1)||vou(k))continue;if(W[k].sets.length!==W[k-1].sets.length)continue;W[k].sets.forEach((s,j)=>{const p=W[k-1].sets[j];if(!p||P[j]==='wu'||P[j]==='rp')return;const lk=s.lk||{};if(lk.rep&&lk.int)return;if(e.goal==='libre')return;
    const cr=x=>{try{return CZM.calcSet(c,ex,b,x).cr}catch(_){return null}};const a=cr(p),z=cr(s);if(a==null||z==null)return;if(z>a+1e-6||(s.rep>p.rep&&z>=a-1e-6))return;
    const up=(need)=>{if(lk.int||!(rm>0))return;let i=s.int;for(let g=0;g<40&&!need(cr({...s,int:i}));g++)i=Math.round((i+st/rm/3)*1000)/1000;s.int=Math.min(.97,i)};
    const hi=CZM.range(s.t,e.goal)[1];const o={rep:s.rep,int:s.int};if(!lk.rep&&p.rep<hi){s.rep=Math.max(s.rep,p.rep+1);up(v=>v>=a-1e-6);if(cr(s)>=a-1e-6)return;s.rep=o.rep;s.int=o.int}
@@ -5250,7 +5251,7 @@ function wzGen0(c,e,nw,reset){const ns0=Math.max(1,e.sets||3);const XW=e.xw||[];
    let int=lk.int?so.int:Math.round(Math.max(.3,base+dI)*1000)/1000;
    const PL=e.pil&&e.pil.t&&e.pil.t.length>=nw?e.pil:null;const b0=CZM.int(e.prof||'Normal',0,nw)+(PL?(PL.i[0]||0):0);
    /* v540 · pilotage : départ au milieu de la zone de reps, progression avec le tonnage piloté, jamais hors zone ; ce que la zone ne peut pas absorber passe dans l'intensité (charge) */
-   let rep;if(lk.rep)rep=so.rep;else if(gFree)rep=Math.max(1,+e.rep||15);else if(PL){const lo=Math.max(1,Math.min(r2,r1+Math.min(0,dR))),hi=Math.max(lo,r2);const m0=Math.min(hi,Math.max(lo,Math.round((r1+r2)/2)+dR));const need=m0*(PL.t[k]/(PL.t[0]||1))*Math.max(.3,b0+dI)/Math.max(.3,base+dI)*(ns0+(XW[0]||0))/ns;rep=Math.max(lo,Math.min(hi,Math.round(need)));if(!lk.int&&need>0&&Math.abs(need-rep)>=.5)int=Math.round(Math.max(.3,Math.min(.95,int*need/rep))*1000)/1000}
+   let rep;if(lk.rep)rep=so.rep;else if(gFree)rep=Math.max(1,+e.rep||15);else if(PL){const lo=Math.max(1,Math.min(r2,r1+Math.min(0,dR))),hi=Math.max(lo,r2);const m0=Math.min(hi,Math.max(lo,Math.round((r1+r2)/2)+dR));const need=m0*(PL.t[k]/(PL.t[0]||1))*Math.max(.3,b0+dI)/Math.max(.3,base+dI)*(ns0+(XW[0]||0))/ns;rep=Math.max(lo,Math.min(hi,Math.round(need)));if(!lk.int&&!(PL.fx&&PL.fx[k])&&need>0&&Math.abs(need-rep)>=.5)int=Math.round(Math.max(.3,Math.min(.95,int*need/rep))*1000)/1000}
    else rep=Math.max(1,Math.min(r2,Math.round(r2-(r2-r1)*k/Math.max(1,nw-1))+dR));
    const s={int,rep,t,lk};if(lk.cr&&so.cr!=null){s.cr=so.cr;s.crLock=true}const rx=so.rx!=null?so.rx:(e.rx||[])[j];if(rx)s.rx=rx;return s});
   /* warm up : reprend la série de référence (par défaut la suivante) à −pct % */
@@ -5361,7 +5362,7 @@ function WzLoads({c,W,save:save0,meta,setMeta,di,setDi,wk,setWk,cfg,side}){const
  const setCell=(k,w,j,key,raw)=>updE(k,e=>{let v;if(key==='t'){const s=String(raw).replace(/\D/g,'').slice(0,4);if(!s.length)v=[];else if(s.length<2)return e;else v=s.padEnd(4,'0').split('').map(Number)}else{v=parseFloat(String(raw).replace(',','.'));if(isNaN(v))return e;if(key==='int')v=v/100}const uk=key==='int'?({cr,crLock,...z})=>({...z,lk:{...(z.lk||{}),cr:0}}):z=>z;
   const weeks=e.weeks.map((x,wi)=>wi!==w?x:{...x,sets:x.sets.map((s,si)=>si!==j?s:(s=>({...s,[key]:v,...(key==='cr'?{crLock:true}:{}),lk:{...(s.lk||{}),[key]:1}}))(uk(s)))});return{...e,weeks:wzGen(c,{...e,weeks},nw)}});
 
- const back=()=>{const P=meta.pil;save(W.map(x=>({...x,ex:(x.ex||[]).map(e=>{const n=P?{...e,pil:(()=>{const C=czPilOf(P,e,nw);return{t:C.t,i:C.i}})()}:e;return{...n,weeks:wzGen(c,n,nw,true)}})})));setBk(false);czToast('Charges recalculées depuis le pilotage')};
+ const back=()=>{const P=meta.pil;save(W.map(x=>({...x,ex:(x.ex||[]).map(e=>{const n=P?{...e,pil:(()=>{const C=czPilOf(P,e,nw);return{t:C.t,i:C.i,off:czPilCurve(P,nw).off,fx:C.fx}})()}:e;return{...n,weeks:wzGen(c,n,nw,true)}})})));setBk(false);czToast('Charges recalculées depuis le pilotage')};
  const setTpAll=(k,t)=>{const q=String(t).replace(/\D/g,'');if(q.length<2)return;const v=q.padEnd(4,'0').slice(0,4).split('').map(Number);updE(k,e=>{const n={...e,t:v,tfree:false,weeks:e.weeks.map(x=>({...x,sets:x.sets.map(s=>({...s,t:v,lk:{...(s.lk||{}),t:0}}))}))};return{...n,weeks:wzGen(c,n,nw)}});czToast('Tempo '+v.join('')+' appliqué à toutes les séries et semaines')};
  const tmpAll=(k,v,sc)=>{updE(k,e=>({...e,weeks:e.weeks.map((x,wi)=>({...x,sets:x.sets.map((s,si)=>(sc==='all'||(sc==='week'&&wi===tmo.w)||(sc==='set'&&si===tmo.j))?{...s,t:v,lk:{...(s.lk||{}),t:1}}:s)}))}));setTmo(null)};
  const refill=(k,j)=>updE(k,e=>({...e,weeks:wzGen(c,e,nw,j==null?true:j)}));
@@ -7243,12 +7244,12 @@ function czPilBase(r,nw){r={dt:0,di:0,...(r||{})};const B=[];let T=1,I=0;
  for(let k=0;k<nw;k++){if(k>0){const p2=r.flip&&k>=Math.round(r.flip*nw);T*=1+(p2&&r.dt2!=null?r.dt2:r.dt);I+=(p2&&r.di2!=null?r.di2:r.di)}
   let t=T*(r.wave?(k%2?1-r.wave:1+r.wave/2):1),i=I,dl=false;if(r.cyc&&r.cyc.length){const C=r.cyc[k%r.cyc.length];t*=C[0];i+=C[1]}if(r.dlN>1&&k>0&&(k+1)%r.dlN===0){t*=1-(r.dlT||0);i-=(r.dlI||0);dl=true}B.push({t,i,dl})}
  if(r.ramp>0)B.forEach((x,k)=>{if(!x.dl)return;for(let j=1;j<=r.ramp&&k+j<nw;j++){const y=B[k+j];if(y.dl)break;y.t=x.t+(y.t-x.t)*j/(r.ramp+1);y.i=x.i+(y.i-x.i)*j/(r.ramp+1);y.rp=1}});return B}
-function czPilCurve(P,nw){P=P||{};const B=czPilBase(P.r,nw);const W=P.w||{};const out={t:[],i:[],dl:[],lk:[],rp:[],off:[]};let sT=1,sI=0;const ramp={};
+function czPilCurve(P,nw){P=P||{};const B=czPilBase(P.r,nw);const W=P.w||{};const out={t:[],i:[],dl:[],lk:[],rp:[],off:[],fx:[]};let sT=1,sI=0;const ramp={};
  let ko=0;for(let k=0;k<nw;k++){const x=W[k]||{};if(x.sht)sT*=x.sht;if(x.shi)sI+=x.shi;const kb=Math.max(0,k-ko);if(x.off)ko++;let t=B[kb].t*sT,i=B[kb].i+sI,dl=B[kb].dl,rp=!!B[kb].rp,lk=false;
   if(ramp[k]){const R=ramp[k];t=R.t+(t-R.t)*R.j/(R.n+1);i=R.i+(i-R.i)*R.j/(R.n+1);rp=true}
   if(x.dl){t=x.dl.t;i=x.dl.i;dl=true;lk=true;for(let j=1;j<=(x.dl.n||0)&&k+j<nw;j++)ramp[k+j]={t:x.dl.t,i:x.dl.i,j,n:x.dl.n}}
   if(x.t!=null){t=x.t;lk=true}if(x.i!=null){i=x.i;lk=true}
-  out.t.push(Math.max(.2,t));out.i.push(i);out.dl.push(dl);out.lk.push(lk);out.rp.push(rp);out.off.push(!!x.off)}return out}
+  out.t.push(Math.max(.2,t));out.i.push(i);out.dl.push(dl);out.lk.push(lk);out.rp.push(rp);out.off.push(!!x.off);out.fx.push(!!(x.i!=null||x.shi||dl||rp))}return out}
 const czPilOf=(P,e,nw)=>czPilCurve(e&&P&&P.ex&&P.ex[e.id]?P.ex[e.id]:P,nw);
 /* applique la courbe à tous les exercices (cellules saisies à la main conservées) */
 /* le pilotage reprend la main sur intensité et reps (tempos et charges forcées conservés) */
@@ -7256,7 +7257,7 @@ const czPilFix=e=>(e.weeks||[]).some(w=>(w.sets||[]).some(s=>s.crLock));
 /* v305 · une semaine est à (re)générer seulement si le nombre de semaines change ; une prog à charges fixées garde ses séries telles quelles */
 const czWzNeed=(e,nw)=>!e.weeks||e.weeks.length!==nw||(!czPilFix(e)&&!e.nsW&&e.weeks[0].sets.length!==(e.sets||3));
 const czWzFill=(c,e,nw)=>{if(czPilFix(e)&&e.weeks&&e.weeks.length){const L=e.weeks;return{...e,weeks:Array.from({length:nw},(_,k)=>L[k]||clone(L[L.length-1]))}}return{...e,weeks:wzGen(c,e,nw)}};
-function czPilApply(c,W,P,nw,P0){const G=czPilCurve(P,nw);return W.map(d=>({...d,ex:(d.ex||[]).map(e=>{const C=czPilOf(P,e,nw);if(czPilFix(e)){/* v305 · charges fixées à la main : le pilotage ne régénère rien ; il décale les kg du seul écart d'intensité que tu viens de demander, semaine par semaine (reps, séries, structure intactes) */if(!P0)return{...e,pil:{t:C.t,i:C.i,off:G.off}};const O=czPilOf(P0,e,nw);return{...e,pil:{t:C.t,i:C.i,off:G.off},weeks:e.weeks.map((w,k)=>{const dI=(C.i[k]||0)-(O.i[k]||0);if(Math.abs(dI)<1e-4)return w;const L=w.sets.filter(s=>s.int>0);const bm=L.length?L.reduce((a,s)=>a+s.int,0)/L.length:.8;const f=(bm+dI)/bm;return{...w,sets:w.sets.map(s=>!s.crLock||!(s.cr>0)?s:{...s,cr:Math.round(s.cr*f),int:Math.round(s.int*f*1000)/1000})}})}}const n={...e,pil:{t:C.t,i:C.i,off:G.off},weeks:(e.weeks||[]).map(w=>({...w,sets:(w.sets||[]).map(s=>({...s,lk:{...(s.lk||{}),int:0,rep:0}}))}))};const gen=wzGen(c,n,nw);if(!P0||!e.weeks||e.weeks.length!==nw)return{...n,weeks:gen};/* v309 · seules les semaines dont la courbe a bougé sont recalculées ; les autres restent strictement identiques */const O=czPilOf(P0,e,nw);const G0=czPilCurve(P0,nw);const ch=k=>Math.abs((C.i[k]||0)-(O.i[k]||0))>1e-4||Math.abs((C.t[k]||0)-(O.t[k]||0))>1e-4||!!G.off[k]!==!!G0.off[k];return{...e,pil:n.pil,weeks:e.weeks.map((w,k)=>ch(k)?gen[k]:w)}})}))}
+function czPilApply(c,W,P,nw,P0){const G=czPilCurve(P,nw);return W.map(d=>({...d,ex:(d.ex||[]).map(e=>{const C=czPilOf(P,e,nw);if(czPilFix(e)){/* v305 · charges fixées à la main : le pilotage ne régénère rien ; il décale les kg du seul écart d'intensité que tu viens de demander, semaine par semaine (reps, séries, structure intactes) */if(!P0)return{...e,pil:{t:C.t,i:C.i,off:G.off,fx:C.fx}};const O=czPilOf(P0,e,nw);return{...e,pil:{t:C.t,i:C.i,off:G.off,fx:C.fx},weeks:e.weeks.map((w,k)=>{const dI=(C.i[k]||0)-(O.i[k]||0);if(Math.abs(dI)<1e-4)return w;const L=w.sets.filter(s=>s.int>0);const bm=L.length?L.reduce((a,s)=>a+s.int,0)/L.length:.8;const f=(bm+dI)/bm;return{...w,sets:w.sets.map(s=>!s.crLock||!(s.cr>0)?s:{...s,cr:Math.round(s.cr*f),int:Math.round(s.int*f*1000)/1000})}})}}const n={...e,pil:{t:C.t,i:C.i,off:G.off,fx:C.fx},weeks:(e.weeks||[]).map(w=>({...w,sets:(w.sets||[]).map(s=>({...s,lk:{...(s.lk||{}),int:0,rep:0}}))}))};const gen=wzGen(c,n,nw);if(!P0||!e.weeks||e.weeks.length!==nw)return{...n,weeks:gen};/* v309 · seules les semaines dont la courbe a bougé sont recalculées ; les autres restent strictement identiques */const O=czPilOf(P0,e,nw);const G0=czPilCurve(P0,nw);const ch=k=>Math.abs((C.i[k]||0)-(O.i[k]||0))>1e-4||Math.abs((C.t[k]||0)-(O.t[k]||0))>1e-4||!!C.fx[k]!==!!O.fx[k]||!!G.off[k]!==!!G0.off[k];return{...e,pil:n.pil,weeks:e.weeks.map((w,k)=>ch(k)?gen[k]:w)}})}))}
 const czNrj=f=>Math.max(0,Math.min(100,100-f*.6));
 function czWkStats(c,W,nw){return Array.from({length:nw},(_,k)=>{const L=wzWeek(c,W,k);let im=0,n=0;W.forEach(d=>(d.on?(d.ex||[]):[]).forEach(e=>{const r=wzCalc(c,e,k);if(r&&r.S.length){im+=r.im;n++}}));const D=L.days.filter(Boolean);return{ton:L.ton,im:n?im/n:0,fat:D.reduce((a,x)=>a+x.fat,0),nrj:D.length?D.reduce((a,x)=>a+czNrj(x.fat),0)/D.length:100,ses:D.length}})}
 
@@ -7272,7 +7273,7 @@ function WzPilot({c,W,save,meta,setMeta,wk,setWk}){const nw=meta.nw;const S=czWk
  const redo=()=>{const s=RD.current.pop();if(!s)return;H.current.push({pil:meta.pil,W});setMeta({...meta,pil:s.pil});save(s.W);bump(x=>x+1)};
  const UR=useRef();UR.current={undo,redo};
  useEffect(()=>{const k=ev=>{const t=ev.target;if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))return;if(document.querySelector('.czmodal .geundo'))return;if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();ev.stopImmediatePropagation();ev.shiftKey?UR.current.redo():UR.current.undo()}else if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='y'){ev.preventDefault();ev.stopImmediatePropagation();UR.current.redo()}};addEventListener('keydown',k,true);return()=>removeEventListener('keydown',k,true)},[]);
- const putS=X=>{if(!cur)put({...P,auto:0,...X});else put({...P,ex:{...(P.ex||{}),[sc]:{...(P.ex&&P.ex[sc]||{r:P.r,w:{}}),...X}}})};
+ const mkS=X=>!cur?{...P,auto:0,...X}:{...P,ex:{...(P.ex||{}),[sc]:{...(P.ex&&P.ex[sc]||{r:P.r,w:{}}),...X}}};const putS=X=>put(mkS(X));
  const T0=S[0]?S[0].ton:0;const TM=CZM.tmax(c);const tmT=TM.SQUAT+TM.BENCH+TM.DEADLIFT;
  const exT=cur?Array.from({length:nw},(_,k)=>{const r=wzCalc(c,cur.e,k);return r?r.ton:0}):null;const exI=cur?Array.from({length:nw},(_,k)=>{const r=wzCalc(c,cur.e,k);return r?r.im:0}):null;
  const tonA=cur?exT:S.map(x=>x.ton);const imA=cur?exI:S.map(x=>x.im);const base=tonA[0]||1;
@@ -7300,6 +7301,9 @@ function WzPilot({c,W,save,meta,setMeta,wk,setWk}){const nw=meta.nw;const S=czWk
    if(mode==='snap'){x[key]=val;delete x[key==='t'?'sht':'shi'];w[k]=x}
    else if(mode==='shift'){delete x[key];if(key==='t')x.sht=val/(C0.t[k]||1);else x.shi=val-C0.i[k];w[k]=x}
    else if(mode==='keep'){x[key]=val;w[k]=x;for(let j=k+1;j<nw;j++){w[j]={...(w[j]||{}),[key]:key==='t'?CC.t[j]:CC.i[j]}}}});
+  const vi=vals&&vals.i!=null&&!isNaN(vals.i)&&(mode==='snap'||mode==='shift'||mode==='keep')?vals.i:null;
+  if(vi!=null){const goal=imA[k]+(vi-CV.i[k]);const imOf=w2=>{const NP=mkS({w:w2}),A=czPilApply(c,W,NP,nw,P);let a=0,n=0;A.forEach(d=>(d.on?(d.ex||[]):[]).forEach(e=>{if(cur&&e.id!==sc)return;const r=wzCalc(c,e,k);if(r&&r.S.length){a+=r.im;n++}}));return n?a/n:0};
+   for(let g=0;g<5;g++){const d=goal-imOf(w);if(Math.abs(d)<.0012)break;const y={...w[k]};if(mode==='shift')y.shi=(y.shi||0)+d;else y.i+=d;w[k]=y}}
   putS({w});setEd(null)};
  /* glisser un point de la courbe : seule la semaine bouge (la suite reste sur la règle) */
 
