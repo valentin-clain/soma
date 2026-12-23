@@ -2498,6 +2498,13 @@ function Nouveautes({mob,hd}){useCS();const[rd,setRd]=useState(()=>store.get('cz
   ${all&&html`<${NvAll} X=${X} rd=${rd} open=${x=>{setAll(false);open(x)}} onClose=${()=>setAll(false)}/>`}
   ${op&&html`<${NvSheet} x=${op} onClose=${()=>setOp(null)}/>`}
  </section>`}
+const czThuPast=()=>{const t=czAlfThu();return t>czIso(new Date())?czAdd(t,-7):t};
+function CzTasse({open}){useCS();const thu=czThuPast();let E=[];try{E=czR().filter(r=>!r.me&&!r.archived&&r.mode!=='Présentiel'&&czBase(r.id))}catch(e){}
+ const L=E.map(r=>{let b=null;try{b=czBilansOf(czClient(r.id)).filter(x=>x.d>=thu).sort((a,b)=>a.d<b.d?1:-1)[0]||null}catch(e){}return{r,b}}).sort((a,b)=>(b.b?1:0)-(a.b?1:0));
+ const n=L.filter(x=>x.b).length;if(!L.length)return'';
+ return html`<section className="czcard d6c"><div className="czch"><h3>Bilans de la semaine</h3><small className="czmut">depuis le ${czDM(thu)}</small></div>
+  <div className="d6cup"><${CmMug} pc=${n/L.length}/><div><b className="num">${n}<em> / ${L.length}</em></b><small>${n>=L.length?'Tout le monde a rendu son bilan.':n?'Il en manque '+(L.length-n)+'.':'Aucun reçu pour l\'instant.'}</small></div></div>
+  <div className="d6cl">${L.map(({r,b})=>html`<button key=${r.id} className=${b?'ok':''} title=${b?'Bilan du '+czDM(b.d):'Bilan attendu'} onClick=${()=>open(r.id)}><span><${Av} id=${r.id} name=${r.n} s=${34}/>${b&&html`<i><${CIc} n="check" s=${9}/></i>`}</span><small>${(r.prenom||r.n||'').split(' ')[0]}</small></button>`)}</div></section>`}
 function Cockpit({open}){useCS();const[flt,setFlt]=useState(()=>store.get('cz-flt','all'));const[srt,setSrt]=useState(()=>store.get('cz-srt','etat'));
  useEffect(()=>{store.set('cz-flt',flt);store.set('cz-srt',srt)},[flt,srt]);
  const mon=czMon();const fri=czAdd(mon,4);const wk='S'+weekNow().wn;const R=czR();const active=R.filter(c=>c.mode!=='Présentiel');
@@ -2528,7 +2535,7 @@ function Cockpit({open}){useCS();const[flt,setFlt]=useState(()=>store.get('cz-fl
  const IB=(()=>{try{return czInbox().filter(x=>x.un>0).sort((a,b)=>a.ts<b.ts?1:-1)}catch(e){return[]}})();const unT=IB.reduce((a,x)=>a+x.un,0);
  const DM=(()=>{try{return czAlfTasks().filter(x=>x.k==='hot'&&!IB.some(y=>y.id===x.id))}catch(e){return[]}})();
  const goMsg=x=>{try{store.set('cz-inbox',{k:x.k||'ath',id:x.id})}catch(_){}dispatchEvent(new CustomEvent('cz-gosel',{detail:'msg'}))};
- const PE=(()=>{const t=czIso(new Date());const out=[];R.filter(r=>!r.me&&!r.archived).forEach(r=>{let c=null;try{c=czClient(r.id)}catch(_){}if(!c)return;let L=[];try{L=czProgsOf(c)}catch(_){}const cur=L.find(p=>t>=p.start&&t<czAdd(p.start,7*p.nw));if(!cur)return;const end=czAdd(cur.start,7*cur.nw);const nxt=L.some(p=>p.start>=end);const dl=Math.round((czD(end)-czD(t))/864e5);if(dl<=14)out.push({r,p:cur,end,dl,nxt})});return out.sort((a,b)=>a.dl-b.dl)})();
+ const PE=(()=>{const t=czIso(new Date());const out=[];R.filter(r=>!r.me&&!r.archived).forEach(r=>{let c=null;try{c=czClient(r.id)}catch(_){}if(!c)return;let L=[];try{L=czProgsOf(c)}catch(_){}const cur=L.find(p=>t>=p.start&&t<czAdd(p.start,7*p.nw));if(!cur)return;const end=czAdd(cur.start,7*cur.nw);const nxt=L.some(p=>p.start>=end);const dl=Math.round((czD(end)-czD(t))/864e5);out.push({r,p:cur,end,dl,nxt})});return out.sort((a,b)=>a.dl-b.dl)})();const PE14=PE.filter(x=>x.dl<=14).length;
  return html`<div className=${'czpage dash d5 d6'+(full?' d5f':'')}>${full&&html`<div className="d5scrim" onClick=${()=>setFull(null)}></div><button className="d5x czx" aria-label="Fermer" onClick=${()=>setFull(null)}><${CIc} n="x"/></button>`}
   <header className="d5h"><div className="d5hl"><p className="d3eye">${JN[dj]} ${czLong(czIso(new Date()))} · ${wk}</p><h1>${h<5||h>=18?'Bonsoir':'Bonjour'}, ${SOMA_CO?CO_NAME.split(' ')[0]:'Valentin'}.</h1></div>
    <${Nouveautes} hd/>
@@ -2546,8 +2553,9 @@ function Cockpit({open}){useCS();const[flt,setFlt]=useState(()=>store.get('cz-fl
    <section className="czcard d3pr d6t"><div className="czch"><h3>Hors cadre</h3><div className="d3chips d6ch">${GRP.map(([g,l,ic])=>{const n=gN(g);return(g==='all'||n)?html`<button key=${g} title=${l} className=${grp===g?'on':''} onClick=${()=>setGrp(g)}><${CIc} n=${ic} s=${12}/>${g==='all'?l:''}<i>${n}</i></button>`:''})}</div></div>
     ${TD.length?html`<div className="d7g">${TD.map((x,i)=>html`<div key=${hk(x)+i} role="button" tabIndex="0" className=${'d7c lv'+x.lv} onClick=${()=>open(x.s.r.id)}><div className="d7h"><${Av} id=${x.s.r.id} name=${x.s.r.n} s=${22}/><b>${x.s.r.n}</b><button className="d7x" title="Masquer cette alerte (3 semaines)" aria-label="Masquer" onClick=${e=>{e.stopPropagation();hide(x)}}><${CIc} n="x" s=${11}/></button></div><p><${CIc} n=${tIc(x)} s=${12}/><span>${x.t}</span></p></div>`)}</div>`:html`<p className="czok">Tout est dans le cadre.</p>`}
     ${Object.keys(dis).length?html`<button className="d7rs" onClick=${()=>{setDis({});store.set('cz-hc-dis',{})}}>Réafficher les alertes masquées</button>`:''}</section>
-   <section className="czcard d6e"><div className="czch"><h3>Fins de prog</h3><small className="czmut">≤ 2 semaines</small></div><div className="d6l">
-    ${PE.length?PE.map(x=>html`<button key=${x.r.id} className="d6p" onClick=${()=>open(x.r.id)}><b className="num">${x.dl<=0?'0':x.dl}<small> j</small></b><div><span>${x.r.n}</span><small>${czNoEm(x.p.name||'Programmation')} · fin ${czDM(x.end)}</small></div>${x.nxt?html`<em className="ok">suite prête</em>`:html`<em className="todo">à préparer</em>`}</button>`):html`<p className="czempty">Aucune prog ne se termine dans les 2 semaines.</p>`}</div></section>
+   <section className="czcard d6e"><div className="czch"><h3>Fins de prog</h3><small className="czmut">${PE14?PE14+' sous 2 semaines':'rien sous 2 semaines'}</small></div><div className="d6l">
+    ${PE.length?PE.map(x=>html`<button key=${x.r.id} className="d6p" onClick=${()=>open(x.r.id)}><b className="num">${x.dl<=0?'0':x.dl}<small> j</small></b><div><span>${x.r.n}</span><small>${czNoEm(x.p.name||'Programmation')} · fin ${czDM(x.end)}</small></div>${x.nxt?html`<em className="ok">suite prête</em>`:x.dl<=14?html`<em className="todo">à préparer</em>`:''}</button>`):html`<p className="czempty">Aucune prog en cours.</p>`}</div></section>
+   <${CzTasse} open=${open}/>
   </div></div>`}
 /* ───────── EN-TÊTE CLIENT ───────── */
 const CZ_TGRP=[{k:'ov',l:'Vue d\'ensemble',i:'grid',m:['ov']},{k:'plan',l:'Plan',i:'target',m:['vis','prog']},{k:'diet',l:'Diète',i:'food',m:['diet']},{k:'corps',l:'Corps & force',i:'body',m:['body','force']},{k:'proto',l:'Protocole',i:'syr',m:['proto']},{k:'dos',l:'Dossier',i:'note',m:['fiche','comp','docs','suc','cfg']}];
@@ -2614,7 +2622,7 @@ function Overview({c,r,cur,setTab}){
   <${Expect} c=${c}/>
  </div>`}
 function TierLine({r,f=1}){const T=[[5*f,'Santé'],[6*f,'Athlète'],[7*f,'Élite']];const x=v=>Math.max(0,Math.min(100,v<5*f?v/(5*f)*55:55+(v-5*f)/(3*f)*45));
- return html`<div className="cztier"><div className="cztb"><i style=${{width:x(r)+'%'}}></i><b style=${{left:x(r)+'%'}}></b>${T.map(([v,l])=>html`<span key=${l} style=${{left:x(v)+'%'}}><em>${l} ${fmt(v,1)}</em></span>`)}</div></div>`}
+ return html`<div className="cztier"><div className="cztb"><i style=${{width:x(r)+'%'}}></i><b style=${{left:x(r)+'%'}}></b>${T.map(([v,l])=>html`<span key=${l} style=${{left:x(v)+'%'}}><em><u>${l}</u>${fmt(v,1)}</em></span>`)}</div></div>`}
 
 /* ───────── TIMELINE ───────── */
 function TLChart({c,h=260,around,onPick,sel,rg,ev}){const[hv,setHv]=useState(null);const[pk,setPk]=useState(null);const box=useRef();const[cw,setCw]=useState(1000);
@@ -2885,7 +2893,7 @@ function czWeekLoad(c,wi){const out={ton:0,fat:0,byPat:{},byMus:{},byDay:[]};c.p
   d.ex.forEach((e,i)=>{const b=c.maquette.ex.find(x=>x.seance===d.seance&&x.idx===i+1);const wk=b&&b.weeks[wi];if(!wk||wk.off)return;const ex=CZM.exo(e.n);const sets=wk.sets.map(s=>CZM.calcSet(c,ex,b,s));
    const t=sets.reduce((a,s)=>a+s.ton,0),f=sets.reduce((a,s)=>a+s.fat,0);dt+=t;df+=f;dtime+=sets.reduce((a,s)=>a+(s.work||s.tut)+s.rest,0);const mus=(e.focus||ex.m||'AUTRE').toUpperCase();out.byMus[mus]=(out.byMus[mus]||0)+t;if(ex.patron)out.byPat[ex.patron]=(out.byPat[ex.patron]||0)+t});
   out.ton+=dt;out.fat+=df;out.byDay.push({ton:dt,fat:df,time:dtime})});return out}
-function czFatLbl(f){return f<45?['','légère','#2CBE6B']:f<70?['','modérée','#9A8A2E']:f<90?['','élevée','#FF9A1F']:['','très élevée','#D0405A']}
+function czFatLbl(f){return f<45?['','légère','#2CBE6B']:f<70?['','modérée','#F2B705']:f<90?['','élevée','#FF9A1F']:['','très élevée','#FF7062']}
 const czDot=c=>html`<i className="czdot" style=${{background:c}}></i>`;
 /* nombre de semaines du bloc : ajoute (recopie la dernière, intensité recalculée) ou retire la dernière semaine sur tous les exercices */
 function czBlockLen(c,n){const ops=c.maquette.ex.map(b=>{let W=b.weeks.slice(0,n);while(W.length<n){const last=W.at(-1)||{w:0,sets:[{int:.6,rep:10,t:CZ_T0}]};W.push({w:(last.w||W.length)+1,sets:clone(last.sets)})}
@@ -2966,7 +2974,7 @@ function ProgIn({c,cur,nav,w0}){const days=c.planning.days;const[showR,setShowR]
   <div className="pgone pgunit pgsum"><section className="czcard czload">${html`
    <div className="czlg"><small>Tonnage semaine</small><b>${fmt(WL.ton/1000,1)} t <i>/ ${fmt(tmT/1000,1)} t max</i><em className=${WL.ton>tmT?'over':''}>${tmT?fmt(WL.ton/tmT*100)+' %':''}</em></b>
     <div className="czpat2">${CZ_PATRON.map(p=>{const v=WL.byPat[p]||0,mx=TM[p]||1;const f=v/mx;return html`<div key=${p} className=${f>1?'over':''} title=${p+' : '+fmt(v/1000,1)+' / '+fmt(mx/1000,1)+' t'}><span>${p[0]}</span><div><i style=${{width:Math.min(100,f*100)+'%'}}></i></div><b>${fmt(f*100)}%</b></div>`})}</div></div>
-   <div className="czlg"><small>Fatigue nerveuse · ${d.type==='Séance'?d.nom:'—'}</small><b style=${{color:fl[2]}}>${fmt(tot.f)} <i>/ 100 · ${fl[1]}</i></b><${CzGauge} v=${tot.f} max=${110} c=${fl[2]} lo=${45} hi=${90}/></div>`}</section><${VidBanner} c=${c}/><div className="pgrl"><button className="czbtn sm ghost" onClick=${()=>setShowR(!showR)}><${CIc} n="check" s=${13}/>${showR?'Masquer le réalisé':'Voir le réalisé de S'+(wi+1)}</button></div>${showR&&html`<${ProgTrack} c=${c} bilan=${1} ws0=${(()=>{const P=czProgRef(c);return P?czAdd(P.start,7*wi):null})()}/>`}</div>
+   <div className="czlg"><small>Fatigue nerveuse · ${d.type==='Séance'?czCasse(d.nom):'—'}</small><b style=${{color:fl[2]}}>${fmt(tot.f)} <i>/ 100 · ${fl[1]}</i></b><${CzGauge} v=${tot.f} max=${110} c=${fl[2]} lo=${45} hi=${90}/></div>`}</section><${VidBanner} c=${c}/><div className="pgrl"><button className="czbtn sm ghost" onClick=${()=>setShowR(!showR)}><${CIc} n="check" s=${13}/>${showR?'Masquer le réalisé':'Voir le réalisé de S'+(wi+1)}</button></div>${showR&&html`<${ProgTrack} c=${c} bilan=${1} ws0=${(()=>{const P=czProgRef(c);return P?czAdd(P.start,7*wi):null})()}/>`}</div>
   ${pv==='week'&&html`<${ProgCurve} c=${c} wi=${wi} setWi=${setWi}/>`}
 
   ${spv&&html`<${SpeView} x=${spv.x} onClose=${()=>setSpv(null)} onEdit=${()=>{setSpe({k:spv.k,a:czSpeA(spv.x)});setSpv(null)}} onDel=${()=>{saveSpe((d.extra||[]).filter((_,j)=>j!==spv.k),'séance spécifique retirée');setSpv(null)}}/>`}
@@ -3019,7 +3027,7 @@ function ProgWeekPlan({c,days,wi,onOpen}){const P0=czProgRef(c);const ws=P0?czAd
    const tags=[...CP.map(p=>[p.k==='abdos'?'body':'heart',p.short]),rd.vac&&['vac','Vacuum'],rd.resp&&['wind','Respiration'],rt.pas&&['steps',fmt(rt.pas/1000,0)+'k pas'],...(x.extra||[]).map(e=>['bolt',e.t||'Séance spé.'])].filter(Boolean);
    return html`<button key=${x.j} className=${'pwpd'+(se?'':' rest')+(!se&&lbl==='Repos'&&!tags.length?' rest0':'')} onClick=${()=>onOpen(di)}>
     ${(()=>{const k=TK.find(z=>z.j===di);if(!k||!se)return null;const[sl,sc]=CZ_TRK_SL[k.status];return html`<span className=${'pwps s-'+k.status} style=${{'--sc':sc}}><i></i>${sl}${k.st?html`<em>${k.st.sd}/${k.st.st} séries${k.st.ko?' · ✗'+k.st.ko:''}</em>`:''}</span>`})()}
-    <div className="pwph"><small>${x.j}</small><b>${lbl}</b>${se&&TT[di]&&html`<i className="pwpi">${TT[di].n} exos · ${fmt(TT[di].t/1000,1)} t</i><span className="pwpbar"><u style=${{width:Math.max(6,TT[di].t/TM*100)+'%'}}></u></span>`}</div>
+    <div className="pwph"><small>${x.j}</small><b>${czCasse(lbl)}</b>${se&&TT[di]&&html`<i className="pwpi">${TT[di].n} exos · ${fmt(TT[di].t/1000,1)} t</i><span className="pwpbar"><u style=${{width:Math.max(6,TT[di].t/TM*100)+'%'}}></u></span>`}</div>
     ${tags.length>0&&html`<div className="pwpt">${tags.map(([ic,t],k)=>html`<span key=${k} title=${t}><${CIc} n=${ic} s=${11}/><em>${t}</em></span>`)}</div>`}</button>`})}</div></section>`}
 
 /* ───────── DIÈTE ───────── */
@@ -10900,7 +10908,7 @@ const LgIc=({n,s=22})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill
 const CM_KIC={hot:['chat',LG.ember],got:['chat',LG.sand],simple:['chat',LG.sand],rel:['cam',LG.stone],rel2:['cam',LG.ember],maj:['check',LG.moss],cy:['rise',LG.wine],comp:['trophy',LG.gold]};
 function cmHeroShrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{try{const W=1400,k=Math.min(1,W/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))}catch(e){ko(e)}};im.onerror=ko;im.src=u})}
 function CmHome({go}){useCS();let T=[];try{T=czAlfTasks().filter(x=>CM_URG[x.k]&&x.id&&x.r)}catch(e){}let un=0;try{un=czInbox().reduce((a,x)=>a+x.un,0)}catch(e){}
- const thu=czAlfThu();const NB=[];try{czR().filter(r=>!r.archived&&czBase(r.id)).forEach(r=>{let c=null;try{c=czClient(r.id)}catch(e){}if(!c)return;try{czBilansOf(c).filter(b=>b.d>=thu).forEach(b=>NB.push({r,c,b}))}catch(e){}})}catch(e){}NB.sort((a,b)=>a.b.d<b.b.d?1:-1);
+ const thu=czThuPast();const NB=[];try{czR().filter(r=>!r.archived&&czBase(r.id)).forEach(r=>{let c=null;try{c=czClient(r.id)}catch(e){}if(!c)return;try{czBilansOf(c).filter(b=>b.d>=thu).forEach(b=>NB.push({r,c,b}))}catch(e){}})}catch(e){}NB.sort((a,b)=>a.b.d<b.b.d?1:-1);
  const hot=T.filter(x=>x.k==='hot');const rel=T.filter(x=>x.k==='rel'||x.k==='rel2');const rest=T.filter(x=>x.k!=='hot'&&x.k!=='rel'&&x.k!=='rel2');
  const row=x=>{const K=CM_KIC[x.k]||['dot','#9C9185'];return html`<button key=${x.k+x.id+(x.key||'')} className=${'cmrow kk'+(x.k==='hot'?' hot':'')} style=${{'--kc':K[1]}} onClick=${()=>/hot|got|simple/.test(x.k)?go('chat',x.id):go('ath',x.id)}><span className="cmav"><${Av} id=${x.id} name=${x.r.n} s=${38}/><i className="cmki"><${CIc} n=${K[0]} s=${10}/></i></span><div><b>${x.t}</b>${x.sub&&html`<small>${x.sub}</small>`}</div>${x.ts?html`<time>${ctWhen(x.ts)}</time>`:html`<${CIc} n="chev" s=${14}/>`}</button>`};
  const K=[['letter',LG.sand,un,'non lu'+(un>1?'s':''),()=>go('msg')],['photo',LG.moss,NB.length,'bilan'+(NB.length>1?'s':'')+' reçu'+(NB.length>1?'s':''),()=>{const e=document.getElementById('cmnb');e&&e.scrollIntoView({behavior:'smooth'})}],['bell',LG.ember,hot.length+rel.length,'à relancer',()=>{const e=document.getElementById('cmrl');e&&e.scrollIntoView({behavior:'smooth'})}]];
