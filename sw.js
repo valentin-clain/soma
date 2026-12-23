@@ -40,7 +40,7 @@ self.addEventListener('fetch', function (e) {
   var isBlob = url.pathname.indexOf('/_blob/') >= 0;
   var scopeP = new URL(self.registration.scope).pathname;
   var rel = url.pathname.indexOf(scopeP) === 0 ? url.pathname.slice(scopeP.length) : '';
-  if (/^somi\/pack-hd/.test(rel)) return;
+  if (/^somi\/(pack-hd|sick)/.test(rel)) return;
   if (!isBlob && !FILE_DIRS.test(rel)) return;
   e.respondWith(serve(e.request, url));
 });
