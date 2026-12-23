@@ -562,6 +562,28 @@
     window.__SOMA_SEED = S; window.__SOMA_CAV = CAV;
   }
 
+  /* l'app est chiffrée sur le site : la clé vient de Supabase, uniquement pour un membre connecté */
+  function hasOwn(o) { for (var k in (o || {})) return true; return false; }
+  function b64(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  async function gunzip(buf) {
+    if (window.DecompressionStream) return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    if (!window.fflate) await new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    return new TextDecoder().decode(window.fflate.gunzipSync(new Uint8Array(buf)));
+  }
+  async function unlock(url) {
+    var file = fetch(url).then(function (r) { if (!r.ok) throw new Error('fichier ' + r.status); return r.arrayBuffer(); });
+    file.catch(function () {});
+    var open = async function (k) { var u = new Uint8Array(await file), key = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12)); };
+    var k0 = LS.getItem('soma.__ak'), raw = null;
+    if (k0) { try { raw = await open(k0); } catch (e) { await file; } }
+    if (!raw) {
+      var r = await sb.rpc('soma_app_key'); if (r.error) throw r.error;
+      if (!r.data) throw new Error('ce compte n’a pas accès à l’app');
+      raw = await open(r.data); try { LS.setItem('soma.__ak', r.data); } catch (e) {}
+    }
+    return JSON.parse(await gunzip(raw));
+  }
+
   async function launch() {
     if (window.__somaUpd) { location.reload(); return; }
     cafe('Ton café coule · ton carnet s\'ouvre');
@@ -571,6 +593,15 @@
     window.__SOMA_ENV = ENV;
     document.documentElement.classList.add(ENV.coach ? 'soma-coach' : 'soma-ath');
     var src = $('#soma-main'), code = src.textContent;
+    if (src.dataset.bin) {
+      try { var P = await unlock(src.dataset.bin); code = P.main; }
+      catch (e) { return fatal('Ouverture impossible : ' + errTxt(e)); }
+      window.__SOMA_LIB = P.lib; if (window.__SOMA_SEED && !hasOwn(window.__SOMA_SEED.lib)) window.__SOMA_SEED.lib = P.lib;
+      var cs = $('#soma-css'); if (cs) cs.textContent = P.css;
+      var ms = document.createElement('script'); ms.textContent = code; document.body.appendChild(ms);
+      if (P.tail) { var ts = document.createElement('script'); ts.textContent = P.tail; document.body.appendChild(ts); }
+      hideShell(); return;
+    }
     if (src.dataset.src) {
       try { code = (await Promise.all(src.dataset.src.split(',').map(function (f) { return fetch(f, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); }); }))).join(''); }
       catch (e) { return fatal('Fichiers de l’app introuvables : ' + errTxt(e)); }
