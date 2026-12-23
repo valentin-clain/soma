@@ -729,11 +729,12 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
   ${!demo.paye&&html`<button className="gpay" onClick=${()=>go('moi')}><${Ic} n="card" s=${12}/>Paiement en attente</button>`}
   <header className="ghd nhd"><div><p className="gdate">${dayLong()}</p><h2 className="hello">${hello()}, ${athFirst()}.</h2></div><div className="nhdb"><button className="nhubb nwkb" aria-label="Ma semaine" onClick=${()=>{setWkO(true);somaHap&&somaHap(8)}}><${Ic} n="calendar" s=${18} w=${2.2}/></button><${AthHub} go=${go}/></div></header>
   <${TodayInj} go=${go}/>
+  <${WhHome} go=${go}/>
   <div className="gtiles">
-   ${whDay()&&html`<button className="glass gt" onClick=${()=>athOpenMoi(go,'whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">${whDay().rec}<small>%</small></b></button>`}
+   
    <button className="glass gt" onClick=${()=>setSh('poids')}><span className="gtl"><${Ic} n="scale" s=${13}/>Poids</span><b className="num">${+now.v>0?kg(now.v):'—'}${+now.v>0?html`<small>kg</small>`:''}</b>${+now.v>0&&dw?html`<span className=${'gtd '+(dw>0?'up':'dn')}>${dw>0?'+':'−'}${kg(Math.abs(dw))}</span>`:''}</button>
    ${ATH_SEE.kcal!==false&&html`<button className="glass gt" onClick=${()=>setSh('kcal')}><span className="gtl"><${Ic} n="flame" s=${13}/>Kcal</span><b className="num">${fmt(n.kcal)}</b></button>`}
-   ${!whDay()&&(()=>{let s=null;try{s=athSessList(ATHP||'valentin-clain','day')[0]}catch(e){}const di=(new Date().getDay()+6)%7;let cl='';try{const P=(typeof ATH_CARDIO!=='undefined'&&ATH_CARDIO[di])||[];const X=(typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[];cl=X.length?X[0].t:P.length?((WEEKP[di]||{}).s||P[0].short||'Cardio'):''}catch(e){}const cmin=(()=>{try{const X0=((typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[])[0];if(X0&&X0.min)return X0.min+' min';const m=String(((ATH_CARDIO[di]||[])[0]||{}).full||'').match(/(\d+)\s*min/);return m?m[1]+' min':''}catch(e){return''}})();
+   ${(()=>{let s=null;try{s=athSessList(ATHP||'valentin-clain','day')[0]}catch(e){}const di=(new Date().getDay()+6)%7;let cl='';try{const P=(typeof ATH_CARDIO!=='undefined'&&ATH_CARDIO[di])||[];const X=(typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[];cl=X.length?X[0].t:P.length?((WEEKP[di]||{}).s||P[0].short||'Cardio'):''}catch(e){}const cmin=(()=>{try{const X0=((typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[])[0];if(X0&&X0.min)return X0.min+' min';const m=String(((ATH_CARDIO[di]||[])[0]||{}).full||'').match(/(\d+)\s*min/);return m?m[1]+' min':''}catch(e){return''}})();
     return html`<button className="glass gt" onClick=${()=>go('seance')}><span className="gtl"><${Ic} n=${s?'lift':cl?'heart':'bed'} s=${13}/>${s?'Séance':cl?'Cardio':'Séance'}</span><b className="num gts">${s?s.nom:cl?(cmin||athMusN(cl)):'Repos'}</b>${s?html`<span className="gtd">${s.n} exos</span>`:cl&&html`<span className="gtd">${athMusN(cl).replace(/^Cardio\/?/,'')||'Cardio'}</span>`}</button>`})()}
   </div>
   ${WEEK_NOTE&&html`<button className="glass gnote2" onClick=${()=>setSh('note')}><span className="av">${czCoachIni()}</span><p>${WEEK_NOTE}</p></button>`}
@@ -743,7 +744,7 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
    <span className="gmic"><${Ic} n=${m.ic} s=${m.wide?22:20}/></span>${m.wide&&m.ch&&m.ch.length?html`<div className="gmtx"><b>${m.t}</b><div className="gmch">${m.ch.map(([ic,l])=>html`<span key=${l}><${Ic} n=${ic} s=${11}/>${l}</span>`)}</div></div>`:html`<b>${m.t}</b>${m.d&&html`<small>${m.d}</small>`}`}
    <button className="gmc" aria-label=${(done[m.k]?'Décocher ':'Cocher ')+m.t} onClick=${e=>{e.stopPropagation();tg(m.k)}}>${done[m.k]&&html`<${Ic} n="check" s=${12} w=${2.6}/>`}</button></div>`)}</div>
 
-  ${sh==='poids'&&html`<${GSheet} title="Poids" icon="scale" onClose=${close}><${WeightStrip} daily=${demo.prepa} pts=${stripPts(demo.prepa)}/><button className="gbtn" onClick=${()=>{setSh(null);setWsT(true)}}><${Ic} n="plus" s=${14} w=${2.4}/>Pesée</button></${GSheet}>`}
+  ${sh==='poids'&&html`<${GSheet} title="Poids" icon="scale" onClose=${close}><${WeightStrip} daily=${demo.prepa} pts=${stripPts(demo.prepa)}/><button className="gbtn" onClick=${()=>{setSh(null);setWsT(true)}}><${Ic} n="plus" s=${14} w=${2.4}/>Pesée</button>${blLast()&&blSC()&&blTel()==='ios'&&whOwn()?html`<button className="gbtn" style=${{marginTop:8}} onClick=${blRun}><${Ic} n="scale" s=${15} w=${2}/>Depuis ma balance</button>`:null}</${GSheet}>`}
   ${wsT&&html`<${WeightSheet} onClose=${()=>setWsT(false)}/>`}
   ${wkO&&html`<${WeekSheet} onClose=${()=>setWkO(false)}/>`}
   ${sh==='kcal'&&html`<${GSheet} title="Nutrition du jour" icon="flame" onClose=${close}><p className="gkbig num">${fmt(n.kcal)}<small>kcal</small></p>

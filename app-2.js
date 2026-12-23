@@ -861,24 +861,25 @@ function blImport(){if(!whOwn())return 0;const V=blV();if(!V)return 0;const L=st
  if(n)store.set('weights',N.sort((a,b)=>a.d<b.d?-1:1));return n}
 let _blT=0;const blAuto=async()=>{try{if(!whOwn()||Date.now()-_blT<12e3)return;_blT=Date.now();await CZS.fresh(whCid(),'balance');if(blImport())dispatchEvent(new Event('cz-sync'))}catch(e){}};
 setTimeout(blAuto,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(blAuto,1200)});
-const blSub=()=>{if(!window.SOMA_SB)return 'Se connecte depuis le site Sōma';const l=blLast();return l?fmtW(l.w)+' kg · '+(l.d===czIso(new Date())?"aujourd'hui":czDM(l.d))+(l.h?' à '+l.h:''):'Renpho et autres, via Apple Santé'};
-function BalanceSheet({onClose}){useCS();const[s,setS]=useState(null),[c,setC]=useState(false),[q,setQ]=useState(false);const l=blLast();
- useEffect(()=>{let on=1;blCall('on').then(r=>on&&setS(r)).catch(()=>on&&setS({err:1}));const t=setInterval(async()=>{if(document.hidden)return;try{const r=await blCall('status');if(!on)return;setS(r);if(r.msg==='ok'){_blT=0;await blAuto()}}catch(e){}},6000);return()=>{on=0;clearInterval(t)}},[]);
- const copy=async()=>{try{await navigator.clipboard.writeText(s.url);setC(true);setTimeout(()=>setC(false),2200)}catch(e){czToast('Copie impossible, appuie longtemps sur le lien')}};
+const blSub=()=>{if(!window.SOMA_SB)return 'Se connecte depuis le site Sōma';const l=blLast();return l?fmtW(l.w)+' kg · '+(l.d===czIso(new Date())?"aujourd'hui":czDM(l.d))+(l.h?' à '+l.h:''):'Ton poids arrive tout seul'};
+const blTel=()=>{const u=navigator.userAgent||'';return /android/i.test(u)?'and':/iphone|ipad|ipod/i.test(u)||(/macintosh/i.test(u)&&navigator.maxTouchPoints>1)?'ios':'pc'};
+const blSC=()=>{const u=((CZS.ov('_lib','cfg')||{}).blLink)||'';return /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}\/?$/i.test(u)?u:''};
+const blRun=()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Soma poids')};
+/* v702 · deux gestes : installer, envoyer */
+function BalanceSheet({onClose}){useCS();const[s,setS]=useState(null),[c,setC]=useState(false),[q,setQ]=useState(false),[au,setAu]=useState(false);const l=blLast(),tel=blTel(),sc=blSC();
+ useEffect(()=>{let on=1;blCall('on').then(r=>on&&setS(r)).catch(()=>on&&setS({err:1}));const t=setInterval(async()=>{if(document.hidden)return;try{const r=await blCall('status');if(!on||!r.on)return;setS(r);if(r.msg==='ok'){_blT=0;await blAuto()}}catch(e){}},5000);return()=>{on=0;clearInterval(t)}},[]);
+ const copy=async()=>{try{await navigator.clipboard.writeText(s.url);setC(true);setTimeout(()=>setC(false),2600);return true}catch(e){czToast('Copie impossible, réessaie');return false}};
+ const inst=()=>{copy();setTimeout(()=>{location.href=sc},350)};
  const off=async()=>{if(!q){setQ(true);return}try{await blCall('off');onClose()}catch(e){czToast('Réessaie dans un instant')}};
- const M={vide:'Raccourci reçu, mais sans poids',dates:'Raccourci reçu, il manque la date',illisible:'Raccourci reçu, poids ou date illisible'}[s&&s.msg];
- const St=(n,t,x)=>html`<li><b className="num">${n}</b><div><strong>${t}</strong>${x}</div></li>`;
- return html`<${GSheet} title="Balance" icon="scale" eyebrow="Via Apple Santé" onClose=${onClose}>${!s?html`<p className="whno">Connexion…</p>`:s.err?html`<p className="whno">Sōma ne répond pas, réessaie dans un instant.</p>`:html`<div className="bls">
-  <p className=${'bld'+(l?' ok':M?' ko':'')}><i></i>${l?html`<b className="num">${fmtW(l.w)} kg</b><span>${l.d===czIso(new Date())?"aujourd'hui":czDM(l.d)}${l.h?' à '+l.h:''}</span>`:html`<span>${M||'En attente de la première pesée'}</span>`}</p>
-  <button className="gbtn" onClick=${copy}><${Ic} n=${c?'check':'link'} s=${16} w=${2.2}/>${c?'Lien copié':'Copier mon lien'}</button>
-  <ol>
-   ${St(1,'Renpho',html`<span>Santé, ton profil, Apps, Renpho Health : tout activer</span>`)}
-   ${St(2,'Raccourcis, Automatisation, +',html`<span>App, choisis Renpho Health, « Est fermée », « Exécuter immédiatement »</span>`)}
-   ${St(3,'Rechercher des échantillons de santé',html`<span>Type : Poids. Trier par : Date de début, le plus récent d'abord. Limite : 30</span>`)}
-   ${St(4,'Obtenir le contenu de l\'URL',html`<span>Colle ton lien. Méthode : POST. Corps : JSON, avec deux champs Texte</span><span className="kv"><code>p</code>Échantillons de santé, détail Valeur</span><span className="kv"><code>d</code>Échantillons de santé, détail Date de début</span>`)}
-   ${St(5,'Lance-le une fois avec ▶',html`<span>Autorise tout. Ta pesée s'affiche ici</span>`)}
-  </ol>
-  <button className="whmore" onClick=${off}>${q?'Confirmer la coupure':'Couper la liaison'}</button></div>`}</${GSheet}>`}
+ const M={vide:'Reçu, mais sans poids',dates:'Reçu, il manque la date',illisible:'Reçu, poids illisible',test:'Liaison active, en attente d\'une pesée'}[s&&s.msg];
+ const Bt=({n,ic,t,d,on,href})=>html`<${href?'a':'button'} className="blb" href=${href} target=${href?'_blank':undefined} rel=${href?'noopener':undefined} onClick=${on}><b className="num">${n}</b><span><strong>${t}</strong><small>${d}</small></span><${Ic} n=${ic} s=${19} w=${2}/></${href?'a':'button'}>`;
+ return html`<${GSheet} title="Balance" icon="scale" eyebrow="Ton poids, sans le taper" onClose=${onClose}>${!s?html`<p className="whno">Connexion…</p>`:s.err?html`<p className="whno">Sōma ne répond pas, réessaie dans un instant.</p>`:html`<div className="bls">
+  <p className=${'bld'+(l?' ok':s.msg==='test'?' ok':M?' ko':'')}><i></i>${l?html`<b className="num">${fmtW(l.w)} kg</b><span>${l.d===czIso(new Date())?"aujourd'hui":czDM(l.d)}${l.h?' à '+l.h:''}</span>`:html`<span>${M||'En attente de la première pesée'}</span>`}</p>
+  ${tel==='ios'?(sc?html`<${Bt} n="1" ic="plus" t="Installer" d="Ajoute le raccourci, puis colle : ton lien est déjà copié" on=${inst}/><${Bt} n="2" ic="send" t="Envoyer mon poids" d="Autorise la première fois" on=${blRun}/>
+   <button className="whmore" aria-expanded=${au} onClick=${()=>setAu(!au)}>Le rendre automatique</button>${au&&html`<p className="blp">Raccourcis, Automatisation, +, App. Choisis l'appli de ta balance, « Est fermée », « Exécuter immédiatement », puis Soma poids.</p>`}`:html`<p className="whno">Le raccourci iPhone arrive. En attendant, saisis ta pesée depuis l'accueil.</p>`)
+  :tel==='and'?html`<${Bt} n="1" ic="plus" t="Installer HC Webhook" d="Google Play, puis autorise seulement Poids" href="https://play.google.com/store/apps/details?id=com.hcwebhook.app"/><${Bt} n="2" ic=${c?'check':'link'} t=${c?'Lien copié':'Copier mon lien'} d="Colle-le dans HC Webhook, format JSON" on=${copy}/><p className="blp">Dans l'appli de ta balance, active Health Connect. Ensuite, tout est automatique.</p>`
+  :html`<p className="whno">Ouvre Sōma sur ton téléphone pour relier ta balance.</p>`}
+  <button className="whmore dim" onClick=${off}>${q?'Confirmer la coupure':'Couper la liaison'}</button></div>`}</${GSheet}>`}
 function BalanceRow(){useCS();const[o,setO]=useState(false);const own=whOwn();return html`<${PRow} ic="scale" l="Balance connectée" d=${blSub()} onClick=${own?()=>setO(true):undefined}/>${o&&html`<${BalanceSheet} onClose=${()=>setO(false)}/>`}`}
 
 /* ═════════ v700 · WHOOP : jour, sommeil, effort, tendances ═════════ */
@@ -944,6 +945,10 @@ function WhTend({D,days}){const[p,setP]=usePersist('wh-per',30);const[k,setK]=us
  ${C2.length>1&&html`<${WhCard} cls="o2" t="Selon la nuit" r="récup · VFC"><div className="whcp">${C2}</div></${WhCard}>`}</div>
  <div className="whcol"><${WhCard} t="Mesures" r="moyenne" cls=${'ms o1'+(p?'':' nod')}>${KS.map(q=>{const L=val(q,from,t);if(L.length<2)return null;const a=whAvg(L.map(x=>x[1]));const pv=p?val(q,czAdd(from,-p),czAdd(from,-1)):[];const b=pv.length>=Math.min(7,p/2)?whAvg(pv.map(x=>x[1])):null;const df=b!=null?a-b:null,W=WHM[q];const fl=df!=null&&Math.abs(df)<(q==='kc'?20:W[3]||whU(q)===''?.05:.5);const h=whU(q)===''&&q!=='st';
   return html`<button key=${q} className="whm" aria-pressed=${k===q} onClick=${()=>{setK(q)}}><span><${Ic} n=${W[1]} s=${16} c=${W[5]}/>${W[0]}</span><${Mini} vs=${L.map(x=>x[1])} c=${W[5]} h=${24}/><b className="num">${whF(q,a)}<small>${whU(q)}</small></b><i className="num" style=${{color:df==null||fl||!W[4]?'var(--gm)':df*W[4]>0?'#2BEA8A':'#FFB020'}}>${df==null?'':fl?'=':(df>0?'+':'−')+(h?Math.round(Math.abs(df)*60)+' min':fmt(Math.abs(df),W[3]))}</i></button>`})}</${WhCard}></div>`}
+function WhHome({go}){useCS();const V=whV();if(!V)return null;const t=czIso(new Date());const d=[t,czAdd(t,-1)].find(x=>V.d[x]&&V.d[x].rec!=null);if(!d)return null;const o=V.d[d];
+ const R=(v,c,b,u,l)=>{const r=18,C=2*Math.PI*r;return html`<span className="whh1"><svg width="42" height="42" viewBox="0 0 42 42"><circle cx="21" cy="21" r=${r} fill="none" stroke="rgba(255,255,255,.09)" stroke-width="4.5"/><circle className="whk1" style=${{'--k':c}} cx="21" cy="21" r=${r} fill="none" stroke=${c} stroke-width="4.5" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C*(1-Math.max(.01,Math.min(1,v||0)))} transform="rotate(-90 21 21)"/></svg><span><b className="num">${b}${u&&html`<small>${u}</small>`}</b><i>${l}</i></span></span>`};
+ return html`<button className="glass whh" aria-label="WHOOP" onClick=${()=>athOpenMoi(go,'whoop')}><span className="whh0">${R(o.rec/100,whRc(o.rec),o.rec,'%',d===t?'Récup':'Récup hier')}${R((o.sp||0)/100,'#5AA9FF',o.sp==null?'—':o.sp,'%','Sommeil')}${R((o.st||0)/21,'#FF8A3D',fmt(o.st,1),'','Effort')}</span>
+  <span className="whh2">${[[whH(o.sh||0),'dormi'],[o.hrv==null?'—':o.hrv+' ms','VFC'],[o.rhr==null?'—':o.rhr+' bpm','repos']].map(([v,l])=>html`<span key=${l}><b className="num">${v}</b>${l}</span>`)}</span></button>`}
 function WhoopPage({onBack,bt,cid,coach}){useCS();const V=whV(cid),D=(V&&V.d)||{};
  const days=useMemo(()=>{const K=Object.keys(D).sort();if(!K.length)return[];const L=[];let x=K[0];const e=K[K.length-1];while(x<=e&&L.length<420){L.push(x);x=czAdd(x,1)}return L},[V&&V.at]);
  const last=days[days.length-1];const[d0,setD]=useState(null);const d=d0&&D[d0]?d0:last;const[tab,setTab]=useState('jour');
@@ -10755,6 +10760,7 @@ function AthDesk({go,demo}){useCS();const cid=ATHP||'valentin-clain';let C=null;
    <div className="adhtx"><p className="adey">${dayLong()}</p><h2>${cw?czNoEm(cw.ph):'Ma prépa'}${cw&&cw.s!=null?html`<small> · semaine ${cw.s}</small>`:''}</h2>
     ${goal?html`<div className="adgoal"><b className="num">J-${gj}</b><span><small>${goal.kind==='compet'?'Compétition':'Objectif'}</small>${goal.n||'Objectif'} · ${czDM(goal.d)}</span></div>`:''}
     <div className="adhk">${wN&&html`<span><small>Poids</small><b className="num">${kg(wN.w)}<i>kg</i></b>${dW!=null&&html`<em className=${dW>0?'up':'dn'}>${dW>0?'+':'−'}${kg(Math.abs(dW))} en 4 sem.</em>`}</span>`}<span><small>Bilans</small><b className="num">${B.length}</b></span><span><small>Missions</small><b className="num">${nd}/${M.length}</b></span></div></div>`)}
+  ${whV()&&html`<div key="wh" data-full="1" className="adw adwhp"><${WhHome} go=${go}/></div>`}
   ${W_('sea','adsea',()=>go('seance'),html`${hd('lift','Séance du jour','Ouvrir')}
    ${S?html`<b className="adbig">${S.nom}</b><p className="admut">${S.n} exercice${S.n>1?'s':''}${S.ton?' · '+fmt(S.ton/1000,1)+' t prévues':''}${S.cd?' · '+S.cd:''}</p><div className="adexl">${(S.lines||[]).slice(0,6).map((l,i)=>html`<span key=${i}><i>${i+1}</i>${String(l).split(' — ')[0].replace(/^\d+\.\s*/,'')}</span>`)}</div><button className="adcta" onClick=${e=>{e.stopPropagation();go('seance')}}><${Ic} n="play" s=${14}/>Voir la séance</button>`:html`<b className="adbig">Repos</b><p className="admut">Récupération : marche légère, sommeil, hydratation.</p>`}`)}
   ${W_('nut','adnut',()=>go('nutri'),html`${hd('flame','Nutrition du jour','Repas')}
