@@ -1069,7 +1069,7 @@ function GuidedSeance({demo,onExit}){
   </div>
 
   ${step==='pre'&&html`
-   <div className="glass gpre"><p className="c2k">Avant de commencer</p><h2 className="hello" style=${{fontSize:28,marginTop:4}}>${nom}</h2>
+   <div className="glass gpre gpre3">${czFerS(s)&&html`<div className="gprf"><${Fer} f=${czFerS(s)} z=${1.05}/></div>`}<p className="c2k">Avant de commencer</p><h2 className="hello">${czCasse(nom)}</h2>
     <p className="sl" style=${{marginTop:4}}>${EXS.length} exercices · ${total} séries · ${s.dur.slice(0,4).replace(':',' h ')} min estimées</p></div>
    <${PeriCard} kind="pre" id=${si}/>
    <div className="seg" style=${{alignSelf:'center'}}>${['Série par série','Exo par exo'].map(m=>html`<button key=${m} aria-pressed=${mode===m} onClick=${()=>setMode(m)}>${m}</button>`)}</div>

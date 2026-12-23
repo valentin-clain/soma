@@ -780,7 +780,7 @@ function SkReveal({x,onClose,onSee}){const[ph,setPh]=useState(0);
   <div className="skrv-vig"></div><div className="skrv-fog"></div>
   <div className="skrv-stage">
    <div className="skrv-rays"></div><div className="skrv-flash"></div>
-   <div className="skrv-badge"><${Badge3D} b=${x} s=${160}/></div>
+   <div className="skrv-badge"><${Badge3D} b=${x} s=${250}/></div>
    ${sp.map((st,i)=>html`<i key=${i} className="skrv-sp" style=${st}></i>`)}
    <svg className="skrv-rock" viewBox="0 0 300 300"><defs><radialGradient id="skrvg" cx="50%" cy="52%" r="50%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".5" stop-color="#E0A65A" stop-opacity=".8"/><stop offset="1" stop-color="#7A1F2E" stop-opacity="0"/></radialGradient><filter id="skrvb"><feGaussianBlur stdDeviation="2.4"/></filter><linearGradient id="skrvst" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a544d"/><stop offset=".45" stop-color="#36312d"/><stop offset="1" stop-color="#171513"/></linearGradient><filter id="skrvtx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
     <ellipse cx="150" cy="268" rx="96" ry="12" fill="#000" opacity=".55" filter="url(#skrvb)" className="skrv-shadow"/>
