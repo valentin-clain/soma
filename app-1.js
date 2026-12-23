@@ -494,10 +494,10 @@ function Trio(){
 </div>
  </div>`}
 
-function Gauge({v,label,icon,sub,big,locked}){const s=big?70:52,st=big?6:5,r=(s-st)/2,c=2*Math.PI*r;
+function Gauge({v,label,icon,sub,big,locked,c:gc='var(--glow)'}){const s=big?70:52,st=big?6:5,r=(s-st)/2,c=2*Math.PI*r;
  return html`<div className="gauge" style=${{width:s+(big?0:6)}}>
-  <div style=${{position:'relative',width:s,height:s}}><svg width=${s} height=${s}><circle cx=${s/2} cy=${s/2} r=${r} fill="none" stroke="var(--gtrack)" stroke-width=${st}/>${!locked&&html`<circle className="garc" cx=${s/2} cy=${s/2} r=${r} fill="none" stroke="var(--glow)" stroke-width=${st} stroke-linecap="round" stroke-dasharray=${c} stroke-dashoffset=${c*(1-v)} transform=${`rotate(-90 ${s/2} ${s/2})`}/>`}</svg>
-  <div className="gin"><${Ic} n=${icon} s=${big?14:11} c="var(--glow)"/><b className="num" style=${{fontSize:big?20:14}}>${locked?'—':sub}</b></div></div>
+  <div style=${{position:'relative',width:s,height:s}}><svg width=${s} height=${s}><circle cx=${s/2} cy=${s/2} r=${r} fill="none" stroke="var(--gtrack)" stroke-width=${st}/>${!locked&&html`<circle className="garc" cx=${s/2} cy=${s/2} r=${r} fill="none" style=${{'--gcw':gc}} stroke=${gc} stroke-width=${st} stroke-linecap="round" stroke-dasharray=${c} stroke-dashoffset=${c*(1-v)} transform=${`rotate(-90 ${s/2} ${s/2})`}/>`}</svg>
+  <div className="gin"><${Ic} n=${icon} s=${big?14:11} c=${gc}/><b className="num" style=${{fontSize:big?20:14}}>${locked?'—':sub}</b></div></div>
   <span className="glab">${label}</span></div>`}
 
 function Delta({o}){const d=o.v-o.p;if(!d)return null;const up=d>0;const t=o.pts?Math.abs(Math.round(d))+' %':o.time?Math.abs(Math.round(d))+' min':(Math.abs(d)/o.p*100).toFixed(0)+' %';
@@ -558,7 +558,7 @@ function LockScreen({demo,onGo,onDone}){const[go,setGo]=useState(false);const re
  return html`<div ref=${ref} className=${'glock'+(go?' go':'')} onTouchStart=${e=>{y0.current=e.touches[0].clientY}} onTouchMove=${e=>{if(y0.current!=null&&y0.current-e.touches[0].clientY>46)enter()}} onKeyDown=${e=>{if(e.key==='Enter'||e.key==='ArrowDown'||e.key===' ')enter()}} tabIndex="0">
   <div className="glkbg"><${MountainBg}/><${LockScene}/></div>
   <div className="glkin">
-   <div className="glktop"><p className="gdate">${dayLong()}</p>${demo.whoop&&html`<span className="glkr"><${Ic} n="bolt" s=${12}/>Récup <b className="num">58</b></span>`}</div>
+   <div className="glktop"><p className="gdate">${dayLong()}</p>${whDay()&&html`<span className="glkr"><${Ic} n="bolt" s=${12}/>Récup <b className="num">${whDay().rec}</b></span>`}</div>
    <h1 className="glkh">${hello()},<br/>${athFirst()}.</h1>
    <div className="glkw">
     ${S&&html`<div className="glass glks"><span className="glksi"><${Ic} n=${S.ic} s=${20}/></span><div><span className="gdate">${S.k==='repos'?"Aujourd'hui":'Entraînement du jour'}</span><b>${S.t}</b></div></div>`}
@@ -729,10 +729,10 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
   <header className="ghd nhd"><div><p className="gdate">${dayLong()}</p><h2 className="hello">${hello()}, ${athFirst()}.</h2></div><div className="nhdb"><button className="nhubb nwkb" aria-label="Ma semaine" onClick=${()=>{setWkO(true);somaHap&&somaHap(8)}}><${Ic} n="calendar" s=${18} w=${2.2}/></button><${AthHub} go=${go}/></div></header>
   <${TodayInj} go=${go}/>
   <div className="gtiles">
-   ${demo.whoop&&html`<button className="glass gt" onClick=${()=>setSh('whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">58<small>%</small></b></button>`}
+   ${whDay()&&html`<button className="glass gt" onClick=${()=>setSh('whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">${whDay().rec}<small>%</small></b></button>`}
    <button className="glass gt" onClick=${()=>setSh('poids')}><span className="gtl"><${Ic} n="scale" s=${13}/>Poids</span><b className="num">${+now.v>0?kg(now.v):'—'}${+now.v>0?html`<small>kg</small>`:''}</b>${+now.v>0&&dw?html`<span className=${'gtd '+(dw>0?'up':'dn')}>${dw>0?'+':'−'}${kg(Math.abs(dw))}</span>`:''}</button>
    ${ATH_SEE.kcal!==false&&html`<button className="glass gt" onClick=${()=>setSh('kcal')}><span className="gtl"><${Ic} n="flame" s=${13}/>Kcal</span><b className="num">${fmt(n.kcal)}</b></button>`}
-   ${!demo.whoop&&(()=>{let s=null;try{s=athSessList(ATHP||'valentin-clain','day')[0]}catch(e){}const di=(new Date().getDay()+6)%7;let cl='';try{const P=(typeof ATH_CARDIO!=='undefined'&&ATH_CARDIO[di])||[];const X=(typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[];cl=X.length?X[0].t:P.length?((WEEKP[di]||{}).s||P[0].short||'Cardio'):''}catch(e){}const cmin=(()=>{try{const X0=((typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[])[0];if(X0&&X0.min)return X0.min+' min';const m=String(((ATH_CARDIO[di]||[])[0]||{}).full||'').match(/(\d+)\s*min/);return m?m[1]+' min':''}catch(e){return''}})();
+   ${!whDay()&&(()=>{let s=null;try{s=athSessList(ATHP||'valentin-clain','day')[0]}catch(e){}const di=(new Date().getDay()+6)%7;let cl='';try{const P=(typeof ATH_CARDIO!=='undefined'&&ATH_CARDIO[di])||[];const X=(typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[];cl=X.length?X[0].t:P.length?((WEEKP[di]||{}).s||P[0].short||'Cardio'):''}catch(e){}const cmin=(()=>{try{const X0=((typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[])[0];if(X0&&X0.min)return X0.min+' min';const m=String(((ATH_CARDIO[di]||[])[0]||{}).full||'').match(/(\d+)\s*min/);return m?m[1]+' min':''}catch(e){return''}})();
     return html`<button className="glass gt" onClick=${()=>go('seance')}><span className="gtl"><${Ic} n=${s?'lift':cl?'heart':'bed'} s=${13}/>${s?'Séance':cl?'Cardio':'Séance'}</span><b className="num gts">${s?s.nom:cl?(cmin||athMusN(cl)):'Repos'}</b>${s?html`<span className="gtd">${s.n} exos</span>`:cl&&html`<span className="gtd">${athMusN(cl).replace(/^Cardio\/?/,'')||'Cardio'}</span>`}</button>`})()}
   </div>
   ${WEEK_NOTE&&html`<button className="glass gnote2" onClick=${()=>setSh('note')}><span className="av">${czCoachIni()}</span><p>${WEEK_NOTE}</p></button>`}
@@ -749,8 +749,8 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
    ${ATH_SEE.macros!==false&&html`<div className="gmac">${[['Protéines',n.P,'var(--gacc)'],['Glucides',n.G,'var(--glow)'],['Lipides',n.L,'var(--leather)']].map(([a,v,c])=>html`<div key=${a}><span>${a}</span><b className="num">${fmt(v)} g</b><div className="mbar"><i style=${{width:Math.min(100,v*{Protéines:4,Glucides:4,Lipides:9}[a]/n.kcal*100)+'%',background:c}}></i></div></div>`)}</div>`}
    <${OffChip} n=${demo.offN||0} used=${Object.values(dayVal(store.get('offdays',null),{},1)).filter(Boolean).length}/>
    <button className="gbtn" onClick=${()=>{setSh(null);go('nutri')}}>Voir les repas</button></${GSheet}>`}
-  ${sh==='whoop'&&html`<${GSheet} title="Récupération" icon="bolt" eyebrow="WHOOP" onClose=${close}><div className="grow"><${Gauge} v=${.81} label="Sommeil" icon="moon" sub="81"/><${Gauge} v=${.58} label="Récup" icon="bolt" sub="58" big/><${Gauge} v=${.62} label="VFC · ms" icon="hrv" sub="62"/></div>
-   <div className="verdict"><span className="vt"><${Ic} n="gauge" s=${14}/> On lève le pied</span><span className="vc"><${Ic} n="bed" s=${14}/> sieste</span><span className="vc"><${Ic} n="drop" s=${14}/> +50 cL</span></div></${GSheet}>`}
+  ${sh==='whoop'&&whDay()&&(()=>{const o=whDay(),mx=Math.max(1,...WH_SER().hrv,o.hrv||0);return html`<${GSheet} title="Récupération" icon="bolt" eyebrow="WHOOP" onClose=${close}><div className="grow whgg"><${Gauge} v=${(o.sp||0)/100} label="Sommeil" icon="moon" c="#5AA9FF" sub=${o.sp==null?'—':o.sp+'%'}/><${Gauge} v=${o.rec/100} label="Récup" icon="bolt" c=${o.rec>66?'#2BEA8A':o.rec>33?'#FFC53D':'#FF4D5E'} sub=${o.rec+'%'} big/><${Gauge} v=${(o.hrv||0)/mx} label="VFC ms" icon="hrv" c="#A77BFF" sub=${o.hrv==null?'—':o.hrv}/></div>
+   <div className="whk">${[['Dormi',o.sh!=null&&whH(o.sh)],['Profond',o.deep!=null&&whH(o.deep)],['FC repos',o.rhr!=null&&o.rhr+' bpm'],['Effort',o.st!=null&&fmt(o.st,1)]].filter(x=>x[1]).map(([l,v])=>html`<span key=${l}><b className="num">${v}</b><small>${l}</small></span>`)}</div></${GSheet}>`})()}
   ${sh==='note'&&html`<${GSheet} title="Note du coach" icon="chat" eyebrow="Cette semaine" onClose=${close}><p className="gtxt">${WEEK_NOTE}</p><button className="gbtn" onClick=${()=>{setSh(null);go('msg')}}>Répondre</button></${GSheet}>`}
   ${H&&html`<${GSheet} title=${H.l} icon=${H.ic} onClose=${close}><div className="ghbig">${(()=>{const s=150,r=64,C=2*Math.PI*r;return html`<svg width=${s} height=${s}><circle cx="75" cy="75" r=${r} fill="none" stroke="var(--gtrack)" stroke-width="10"/><circle cx="75" cy="75" r=${r} fill="none" stroke=${H.c} stroke-width="10" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C*(1-Math.min(1,H.v/H.mx))} transform="rotate(-90 75 75)" style=${{transition:'stroke-dashoffset .5s'}}/></svg>`})()}<p><b className="num">${H.f(H.v)}</b><small>/ ${H.f(H.mx)} ${H.u}</small></p></div>
    <div className="gstep"><button onClick=${()=>setH[H.k](Math.max(0,Math.round((H.v-stepH[H.k])*100)/100))}>−</button><button className="pri" onClick=${()=>setH[H.k](Math.round((H.v+stepH[H.k])*100)/100)}>+ ${H.k==='eau'?'25 cL':fmt(stepH[H.k])}</button></div>
@@ -3537,7 +3537,8 @@ function ParamsView({onBack,level,setLevel,mode,setMode,go}){const[pg,setPg]=use
    <${PRow} ic="moon" l="Silence"><span className="pdnd"><input className="psel" type="time" value=${q[0]} onChange=${e=>setQ([e.target.value,q[1]])}/> → <input className="psel" type="time" value=${q[1]} onChange=${e=>setQ([q[0],e.target.value])}/></span><//>
   <//>`}
   ${pg==='app'&&html`<${PSec} t="APPAREILS & SANTÉ">
-   ${[['whoop','WHOOP','Récupération, HRV, sommeil','hrv'],['sante','Apple Santé / Google Fit','Pas, fréquence cardiaque','heart'],['balance','Balance connectée','Pesée automatique chaque matin','scale'],['agenda','Calendrier','Séances et bilans dans ton agenda','calendar']].map(([k,l,d,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${S[k]?'Connecté · '+d:d}><${Sw} on=${S[k]} set=${v=>u(k,v)} l=${l}/><//>`)}
+   <${PRow} ic="hrv" l="WHOOP" d=${whSub()}><${WhoopLink}/><//>
+   ${[['sante','Apple Santé / Google Fit','Pas, fréquence cardiaque','heart'],['balance','Balance connectée','Pesée automatique chaque matin','scale'],['agenda','Calendrier','Séances et bilans dans ton agenda','calendar']].map(([k,l,d,ic])=>html`<${PRow} key=${k} ic=${ic} l=${l} d=${S[k]?'Connecté · '+d:d}><${Sw} on=${S[k]} set=${v=>u(k,v)} l=${l}/><//>`)}
   <//>`}
   ${pg==='conf'&&html`<${SocPrivSec}/>`}
   ${pg==='conf'&&html`<${PSec} t="CONFIDENTIALITÉ">

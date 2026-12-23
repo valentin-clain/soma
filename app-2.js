@@ -186,7 +186,7 @@ function Explorer({go,demo}){try{syncAnat()}catch(e){}const P=points();const las
    <${ZTile} ic="hist" l="HISTORIQUE" v=${HX.wk} u="sem." mini=${html`<${Mini} vs=${HX.R.filter(r=>r.w).map(r=>r.w)}/>`} onClick=${()=>go('hist')}/>
    ${m1&&html`<${ZTile} ic="ruler" l="MENSURATIONS" v=${g?'+'+fmt(g[1],1):'—'} u="cm" sub=${g?g[0].toLowerCase():''} onClick=${()=>go('bilans:mens')}/>`}
    ${(()=>{const J=czJr(ATHP||'valentin-clain');const t=czIso(new Date());const n=Object.keys(J.days[t]||{}).length;return html`<${ZTile} wide ic="journal" l="JOURNAL" v=${n+' / '+J.cfg.qs.length} u="" sub=${n>=J.cfg.qs.length?'complet aujourd\'hui':'questions du jour'} onClick=${()=>go('journal')}/>`})()}
-   <${ZTile} wide ic="bolt" l="WHOOP" lock=${!demo.whoop} v=${demo.whoop?WH_BASE().n:null} u=${demo.whoop?'/ 30 j':''} sub=${demo.whoop?'base de référence':'non connecté'} onClick=${()=>go('succes:whoop')}/>
+   <${ZTile} wide ic="bolt" l="WHOOP" lock=${!whOn()} v=${whOn()?WH_BASE().n:null} u=${whOn()?'jours':''} sub=${whOn()?'mesurés':'non connecté'} onClick=${()=>go('succes:whoop')}/>
   </div></div>`}
 
 /* ── SIMULATEUR · carrousel d'objectifs ── */
@@ -344,7 +344,7 @@ function SKT(){try{athLiveSync()}catch(e){}const r=sbdRatio(SBDH[SBDH.length-1])
    {id:'m_hon',ic:'flag',T:['Honnête','Lucide','Transparent'],TL:[["Honnête", 1], ["Lucide", 3], ["Transparent", 6], ["Limpide", 10], ["Exemplaire", 20]],ext:10,desc:"Écarts déclarés et bilans de ressenti remplis : l'honnêteté envers soi.",u:'écarts déclarés + bilans ressenti',v:craq+ev,f:lin(1,2)},
    {id:'m_off',ic:'moon',T:['Patient','Stratège du repos'],TL:[["Patient", 1], ["Sage", 3], ["Stratège du repos", 6], ["Maître du tempo", 10]],ext:4,desc:"Semaines OFF et décharges respectées.",u:'semaines OFF / décharge respectées',v:offs,f:lin(1,2),req:['m_res',1]}]},
   {k:'rec',t:'Récupération',ic:'moon',c:'#2B4A6B',n:[
-   {id:'r_whoop',ic:'bolt',T:['Mesuré','Quantifié','Data-driven'],TL:[["Mesuré", 7], ["Quantifié", 30], ["Calibré", 90], ["Data-driven", 180], ["Une année mesurée", 365]],ext:180,desc:"Jours de récupération mesurés au WHOOP.",u:'jours WHOOP',v:(ATHP&&ATHP!=='valentin-clain')?0:WH_BASE().n,f:lin(7,14),lock:'WHOOP'},
+   {id:'r_whoop',ic:'bolt',T:['Mesuré','Quantifié','Data-driven'],TL:[["Mesuré", 7], ["Quantifié", 30], ["Calibré", 90], ["Data-driven", 180], ["Une année mesurée", 365]],ext:180,desc:"Jours de récupération mesurés au WHOOP.",u:'jours WHOOP',v:WH_BASE().n,f:lin(7,14),lock:'WHOOP'},
    {id:'r_eval',ic:'moon',T:['À l\'écoute','Fin connaisseur de soi'],TL:[["À l'écoute", 1], ["Attentif", 3], ["Fin connaisseur", 6], ["Expert de soi", 12]],ext:6,desc:"Bilans récupération remplis.",u:'bilans récup',v:evList('recup').length,f:lin(1,2)}]}];
  /* v234 · paliers rééquilibrés : une progression jusqu'au niveau Olympia */
  const SKX={
@@ -372,7 +372,7 @@ function SKT(){try{athLiveSync()}catch(e){}const r=sbdRatio(SBDH[SBDH.length-1])
  const all={};B.forEach(b=>b.n.forEach(x=>{if(x.TL){const T=x.TL;x.f=n=>n<T.length?T[n][1]:Math.max(.5,T[T.length-1][1]+x.ext*(n-T.length+1));x.nm=n=>n<T.length?T[n][0]:'Au-delà +'+(n-T.length+1)}
   let L=0;while(L<999&&x.v!=null&&isFinite(x.v)&&(x.inv?x.v<=x.f(L):x.v>=x.f(L)))L++;const rk=x.TL?Math.min(5,Math.floor(L*6/(x.TL.length+1))):Math.min(5,Math.floor(L/5));x.L=L;x.rank=rk;x.tier=x.TL?-1:L%5;
   x.title=x.TL?(L?x.nm(L-1):'Avant '+x.nm(0).toLowerCase()):x.T.length===1?x.T[0]+(rk?' · rang '+(rk+1):''):(x.T[Math.min(rk,x.T.length-1)])+(rk>=x.T.length?' +'+(rk-x.T.length+1):'');x.next=x.f(L);x.prev=L?x.f(L-1):(x.inv?x.f(0)+2:0);x.pr=x.inv?Math.max(0,Math.min(1,(x.prev-x.v)/(x.prev-x.next||1))):Math.max(0,Math.min(1,(x.v-x.prev)/(x.next-x.prev||1)));x.lv=L?Math.min(5,rk+1):0;x.n=x.TL?x.T[0]:x.T[0];x.k=x.id;all[x.id]=x}));
- B.forEach(b=>b.n.forEach(x=>{x.locked=(x.lock==='WHOOP'&&!(store.get('demo',DEMO0)||{}).whoop)||(x.req&&all[x.req[0]]&&all[x.req[0]].L<x.req[1]);x.u0=x.u}));
+ B.forEach(b=>b.n.forEach(x=>{x.locked=(x.lock==='WHOOP'&&!whOn())||(x.req&&all[x.req[0]]&&all[x.req[0]].L<x.req[1]);x.u0=x.u}));
  return{B,all,tot:Object.values(all).reduce((a,x)=>a+x.L,0)}}
 function badges(){return Object.values(SKT().all)}
 const BCOL=['var(--gtrack)','#B98A62','#A9B1BA','#FFB81F','#B08968','var(--gacc)'];
@@ -775,7 +775,7 @@ function SuccesView({onBack,go,demo}){const P=points();const{tot}=SKT();
   <div className="sucH"><svg viewBox="0 0 120 120" className="sucR"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gtrack)" stroke-width="8"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--gacc)" stroke-width="8" stroke-linecap="round" stroke-dasharray=${326.7} stroke-dashoffset=${326.7*(1-P.pr)} transform="rotate(-90 60 60)" className="sucA"/></svg>
    <div className="sucC"><small>NIVEAU</small><b className="num">${P.L}</b></div><p className="sucT">${P.title}</p><span className="sucN num">${tot} paliers</span></div>
   <div className="zgrid">${DOMS.map(([k,t,ic,c],i)=>html`<button key=${k} className=${'glass zdom'+(k==='mind'?' wide':'')} style=${{'--zc':c,animationDelay:i*.06+'s'}} onClick=${()=>go('succes:'+k)}><span className="zdi"><${Ic} n=${ic} s=${18} c="#fff" w=${2}/></span><b>${t}</b>${mini[k]?html`<${Mini} vs=${mini[k]} c=${c}/>`:html`<div className="zdq"><${Ic} n="plus" s=${14} w=${2.4}/></div>`}<small>${sub[k]}</small></button>`)}
-   <${ZTile} wide ic="bolt" l="WHOOP" lock=${!demo.whoop} v=${demo.whoop?WH_BASE().n:null} u=${demo.whoop?'/ 30 j':''} sub=${demo.whoop?'récup · sommeil · VFC':'connecte un WHOOP pour débloquer'} onClick=${()=>go('succes:whoop')}/></div>
+   <${ZTile} wide ic="bolt" l="WHOOP" lock=${!whOn()} v=${whOn()?WH_BASE().n:null} u=${whOn()?'jours':''} sub=${whOn()?'récup · sommeil · VFC':'connecte un WHOOP pour débloquer'} onClick=${()=>go('succes:whoop')}/></div>
   <${SkillTree} compact go=${go}/>
  </${Zin}>`}
 function WSheet({w,onClose}){return html`<${GSheet} title=${w.t} eyebrow=${w.eb} icon=${w.ic} onClose=${onClose}>${w.body}</${GSheet}>`}
@@ -804,7 +804,7 @@ function Domain({k,onBack,bt,demo}){const[o,setO]=useState(null);const[ev,setEv]
  if(k==='recup'){const offs=HX.R.filter(r=>/OFF|décharge|Décharge|vacances/i.test(r.th));
   W.push({t:'Décharges',eb:'Semaines OFF / décharge',ic:'moon',v:offs.length,u:'sem.',sub:'respectées',c:'#B08968',body:html`<div className="hwk">${offs.map(r=>html`<div key=${r.d}><span>${dmy0(r.d)}</span><b className="num">${fmt(r.w,1)}</b><em></em><i>${r.th.replace(/^P\d[·\s]*/,'')}</i></div>`)}</div>`});
   W.push({t:'Rebonds',eb:'Rebonds post-prépa',ic:'scale',v:HX.reb,u:'',sub:'absorbés',c:'#B08968',body:html`<${Ins}>${HX.reb} rebonds de poids gérés sans sortir du cadre.</${Ins}>`});
-  W.push({t:'WHOOP',eb:'Base de référence',ic:'bolt',v:demo.whoop?WH_BASE().n:null,u:'/ 30 j',sub:demo.whoop?'jours mesurés':'non connecté',c:'#B08968',go:'whoop'});
+  W.push({t:'WHOOP',eb:'Base de référence',ic:'bolt',v:whOn()?WH_BASE().n:null,u:'jours',sub:whOn()?'mesurés':'non connecté',c:'#B08968',go:'whoop'});
  }
  if(k==='mind'){const craq=(store.get('craqs',[])||[]).length;
   W.push({t:'Constance',eb:'Semaines sous suivi',ic:'calendar',v:HX.wk,u:'sem.',sub:'sans abandon',mini:HX.R.map((_,i)=>i),c:'#A23347',body:html`<${ZSpark} pts=${HX.R.map((r,i)=>[lab(r.d),i+1])} c="#A23347" f=${v=>fmt(v)+' sem.'}/>`});
@@ -812,16 +812,16 @@ function Domain({k,onBack,bt,demo}){const[o,setO]=useState(null);const[ev,setEv]
   W.push({t:'Scène',eb:'Exposition',ic:'trophy',v:COMPS.length,u:'',sub:'passages sur scène',c:'#A23347',body:html`<${Ins} ic="trophy">S'exposer construit la confiance.</${Ins}>`});
   W.push({t:'Honnêteté',eb:'Écarts déclarés',ic:'flag',v:craq,u:'',sub:'déclarés au coach',c:'#A23347',body:html`<${Ins} ic="flag">Déclarer un écart, c'est garder le contrôle. ${craq} écart(s) déclaré(s).</${Ins}>`});
  }
- if(k==='whoop'&&demo.whoop){const S=WH_SER();
+ if(k==='whoop'&&whOn()){const S=WH_SER();
   W.push({t:'Récupération',eb:'Moyenne 7 j',ic:'bolt',v:fmt(S.rec.slice(-7).reduce((a,x)=>a+x,0)/7),u:'%',mini:S.rec,c:'#1FCB6B',body:html`<${ZSpark} pts=${S.rec.map((v,i)=>[S.d[i],v])} c="#1FCB6B" f=${v=>fmt(v)+' %'}/>`});
-  W.push({t:'Sommeil',eb:'Durée moyenne',ic:'moon',v:fmt(S.sl.slice(-7).reduce((a,x)=>a+x,0)/7,1),u:'h',mini:S.sl,c:'#A23347',body:html`<${ZSpark} pts=${S.sl.map((v,i)=>[S.d[i],v])} c="#A23347" f=${v=>fmt(v,1)+' h'}/>`});
-  W.push({t:'VFC',eb:'Variabilité cardiaque',ic:'hrv',v:fmt(S.hrv.slice(-7).reduce((a,x)=>a+x,0)/7),u:'ms',mini:S.hrv,body:html`<${ZSpark} pts=${S.hrv.map((v,i)=>[S.d[i],v])} f=${v=>fmt(v)+' ms'}/>`});
-  W.push({t:'Effort',eb:'Strain',ic:'flame',v:fmt(S.st.slice(-7).reduce((a,x)=>a+x,0)/7,1),u:'',mini:S.st,c:'var(--gacc)',body:html`<${ZSpark} pts=${S.st.map((v,i)=>[S.d[i],v])} c="var(--gacc)" f=${v=>fmt(v,1)}/>`});
+  W.push({t:'Sommeil',eb:'Durée moyenne',ic:'moon',v:fmt(S.sl.slice(-7).reduce((a,x)=>a+x,0)/7,1),u:'h',mini:S.sl,c:'#5AA9FF',body:html`<${ZSpark} pts=${S.sl.map((v,i)=>[S.d[i],v])} c="#5AA9FF" f=${v=>fmt(v,1)+' h'}/>`});
+  W.push({t:'VFC',eb:'Variabilité cardiaque',ic:'hrv',v:fmt(S.hrv.slice(-7).reduce((a,x)=>a+x,0)/7),u:'ms',mini:S.hrv,c:'#A77BFF',body:html`<${ZSpark} pts=${S.hrv.map((v,i)=>[S.d[i],v])} c="#A77BFF" f=${v=>fmt(v)+' ms'}/>`});
+  W.push({t:'Effort',eb:'Strain',ic:'flame',v:fmt(S.st.slice(-7).reduce((a,x)=>a+x,0)/7,1),u:'',mini:S.st,c:'#FF8A3D',body:html`<${ZSpark} pts=${S.st.map((v,i)=>[S.d[i],v])} c="#FF8A3D" f=${v=>fmt(v,1)}/>`});
  }
  const H={train:['lift','Entraînement','#FFC53D'],food:['food','Alimentation','#2BEA8A'],prep:['trophy','Prépas','#FF6683'],recup:['moon','Récupération','#B08968'],mind:['spark','Mental','#A77BFF'],whoop:['bolt','WHOOP','#2BEA8A']}[k]||['star','Succès'];
  return html`<${Zin}><${Back} onBack=${onBack} t=${bt||'Succès'}/>
-  <${Hero} ic=${H[0]} eb="Évolution" t=${H[1]} c1=${H[2]}>${k==='whoop'&&demo.whoop&&html`<div className="whb"><div className="mmb"><i style=${{width:WH_BASE().n/30*100+'%',background:'linear-gradient(90deg,#2BEA8A,#1FCB6B)'}}></i></div><small>Base de référence · ${WH_BASE().n} / 30 jours <span className="demo">DÉMO</span></small></div>`}</${Hero}>
-  ${k==='whoop'&&!demo.whoop?html`<div className="glass wlock"><span><${Ic} n="lock" s=${26} w=${1.8}/></span><b>WHOOP non connecté</b><small>Récup, sommeil, VFC et effort se débloquent dès le premier jour</small></div>`:
+  <${Hero} ic=${H[0]} eb="Évolution" t=${H[1]} c1=${H[2]}>${k==='whoop'&&whOn()&&WH_BASE().n<30&&html`<div className="whb"><div className="mmb"><i style=${{width:Math.min(100,WH_BASE().n/30*100)+'%',background:'linear-gradient(90deg,#2BEA8A,#1FCB6B)'}}></i></div><small>Base de référence · ${WH_BASE().n} / 30 jours</small></div>`}</${Hero}>
+  ${k==='whoop'&&!whOn()?html`<div className="glass wlock"><span><${Ic} n="lock" s=${26} w=${1.8}/></span><b>WHOOP non connecté</b><small>${window.SOMA_SB?'Récup, sommeil, VFC et effort se débloquent dès le premier jour':'Se connecte depuis le site Sōma'}</small><${WhoopLink} cls="btn"/></div>`:
   html`<div className="zgrid">${W.map((w,i)=>html`<button key=${w.t} className=${'glass ztile zw'+(W.length%2&&i===W.length-1?' wide':'')} style=${{'--zc':w.c||H[2],animationDelay:i*.05+'s'}} onClick=${()=>w.go?null:setO(w)}>
    <span className="ztl"><${Ic} n=${w.ic} s=${14} w=${2}/>${w.t.toUpperCase()}</span>${w.v!=null?html`<b className="ztv num">${w.v}<small>${w.u}</small></b>`:html`<b className="ztv zq"><${Ic} n="lock" s=${16} w=${2}/></b>`}
    ${w.mini&&html`<${Mini} vs=${w.mini} c=${w.c||'var(--glow)'}/>`}${w.sub&&html`<span className="zts">${w.sub}</span>`}</button>`)}</div>`}
@@ -829,10 +829,27 @@ function Domain({k,onBack,bt,demo}){const[o,setO]=useState(null);const[ev,setEv]
   ${o&&html`<${WSheet} w=${o} onClose=${()=>setO(null)}/>`}${ev&&html`<${EvalSheet} d=${k} idx=${ev.idx} onClose=${()=>{setEv(false);rf(x=>x+1)}}/>`}${eh&&html`<${EvalHist} d=${k} onClose=${()=>{setEh(false);rf(x=>x+1)}} onEdit=${i=>{setEh(false);setEv({idx:i})}}/>`}
  </${Zin}>`}
 const dmy0=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'';
-/* WHOOP · base de référence (porté depuis le 26/10/26) — séries de démonstration */
-const WH0='2026-10-26';
-function WH_BASE(){const n=Math.max(1,Math.min(30,Math.round((new Date()-new Date(WH0+'T00:00:00'))/864e5)));return{n}}
-function WH_SER(){const n=WH_BASE().n;const d=[],rec=[],sl=[],hrv=[],st=[];for(let i=0;i<n;i++){const x=new Date(WH0+'T12:00:00');x.setDate(x.getDate()+i);d.push(x.toISOString().slice(8,10)+'/'+x.toISOString().slice(5,7));const s=Math.sin(i*1.7)+Math.cos(i*.9);rec.push(Math.round(52+i*.9+s*9));sl.push(+(6.6+i*.04+Math.sin(i*1.3)*.5).toFixed(1));hrv.push(Math.round(58+i*.6+s*5));st.push(+(12+Math.cos(i*1.1)*3).toFixed(1))}return{d,rec,sl,hrv,st}}
+/* v698 · WHOOP : données réelles, rangées par le service dans la fiche de l'athlète (zone « whoop ») */
+const whCid=()=>ATHP||'valentin-clain';
+const whV=cid=>{try{const v=CZS.ov(cid||whCid(),'whoop');return v&&v.d?v:null}catch(e){return null}};
+const whDay=()=>{const V=whV(),o=V&&V.d[czIso(new Date())];return o&&o.rec!=null?o:null};
+function WH_BASE(){const V=whV();return{n:V?Object.values(V.d).filter(o=>o.rec!=null).length:0}}
+function WH_SER(){const V=whV(),r={d:[],rec:[],sl:[],hrv:[],st:[]};if(V)Object.keys(V.d).sort().slice(-30).forEach(k=>{const o=V.d[k];if(o.rec==null||o.sh==null||o.hrv==null||o.st==null)return;r.d.push(k.slice(8,10)+'/'+k.slice(5,7));r.rec.push(o.rec);r.sl.push(o.sh);r.hrv.push(o.hrv);r.st.push(o.st)});return r}
+const whOn=()=>WH_SER().d.length>0;
+const whH=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+/* chacun ne relie que sa propre WHOOP : jamais depuis la fiche d'un autre */
+const whOwn=()=>!!(window.SOMA_SB&&SOMA_ENV&&!SOMA_CO&&whCid()===(SOMA_ENV.cid||'valentin-clain'));
+async function whCall(a,x){const C=window.SOMA_CONFIG||{},t=(await window.SOMA_SB.auth.getSession()).data.session;if(!t)throw new Error('session');const r=await fetch(C.url+'/functions/v1/whoop',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t.access_token,apikey:C.anon},body:JSON.stringify({a,...x})});return await r.json()}
+const whPull=async()=>{const c=whCid();const u=(whV(c)||{}).at;await CZS.fresh(c,'whoop');if((whV(c)||{}).at!==u)dispatchEvent(new Event('cz-sync'))};
+let _whT=0;const whAuto=async()=>{try{if(!whOwn()||Date.now()-_whT<6e4)return;_whT=Date.now();await whPull();const V=whV();if(!V||!V.on)return;const r=await whCall('sync');if(r&&r.n!=null)await whPull()}catch(e){}};
+setTimeout(whAuto,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(whAuto,900)});
+function WhoopLink({cls}){const own=whOwn();const[s,setS]=useState(null),[q,setQ]=useState(false),[b,setB]=useState(false);
+ useEffect(()=>{if(own)whCall('status').then(setS).catch(()=>setS({}))},[]);
+ if(!own||!s)return null;
+ const start=async()=>{setB(true);try{const r=await whCall('start');if(r&&r.url){location.href=r.url;return}czToast(r&&r.e==='cles'?'Clés WHOOP pas encore en place':'WHOOP ne répond pas, réessaie')}catch(e){czToast('WHOOP ne répond pas, réessaie')}setB(false)};
+ const off=async()=>{if(!q){setQ(true);return}setB(true);try{const r=await whCall('off');setS(r);await whPull()}catch(e){czToast('WHOOP ne répond pas, réessaie')}setB(false);setQ(false)};
+ return s.on&&s.err!=='reconnecter'?(cls?null:html`<button className="btn ghost" disabled=${b} onClick=${off}>${q?'Confirmer':'Déconnecter'}</button>`):html`<button className=${cls||'btn ghost'} disabled=${b} style=${{color:'var(--gi)'}} onClick=${start}>${s.on?'Reconnecter':'Connecter'}</button>`}
+const whSub=()=>{const V=whV();if(!window.SOMA_SB)return 'Se connecte depuis le site Sōma';if(!V||!V.on)return 'Récupération, sommeil, VFC, effort';const m=Math.round((Date.now()-V.at)/6e4);return 'Connectée · '+(m<2?'à jour':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j')};
 
 /* ── HISTORIQUE · phase par phase ── */
 function HistView({onBack}){const[op,setOp]=useState(null);const[nc,setNc]=useState(false);const ph=HX.phases;const nb=allBilans().length;
