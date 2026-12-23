@@ -343,7 +343,7 @@ const P={link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0
  screen:'M3 4h18v12H3zM8 20h8M12 16v4',
  clip:'M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7',
  send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',
- calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',swap:'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+ calendar:'M8 5h8a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5H8a4.5 4.5 0 0 1-4.5-4.5V9.5A4.5 4.5 0 0 1 8 5zM3.8 10.4h16.4M8.3 3v3.6M15.7 3v3.6',swap:'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
  moon:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
  hrv:'M2 12h4l2-5 4 10 3-7 2 2h5',
  bolt:'M13 2L4 14h7l-1 8 9-12h-7z',
@@ -736,7 +736,6 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
     return html`<button className="glass gt" onClick=${()=>go('seance')}><span className="gtl"><${Ic} n=${s?'lift':cl?'heart':'bed'} s=${13}/>${s?'Séance':cl?'Cardio':'Séance'}</span><b className="num gts">${s?s.nom:cl?(cmin||athMusN(cl)):'Repos'}</b>${s?html`<span className="gtd">${s.n} exos</span>`:cl&&html`<span className="gtd">${athMusN(cl).replace(/^Cardio\/?/,'')||'Cardio'}</span>`}</button>`})()}
   </div>
   ${WEEK_NOTE&&html`<button className="glass gnote2" onClick=${()=>setSh('note')}><span className="av">${czCoachIni()}</span><p>${WEEK_NOTE}</p></button>`}
-  <${RecToday}/>
   ${(()=>{let hc=false;try{const X=czAthExtra();hc=!!(X&&X.compl&&X.compl.length)}catch(e){}const nh=habits.length+(hc?1:0);return html`<div className=${'ghab n'+nh}>${habits.map(h=>html`<button key=${h.k} className="glass gh" onClick=${()=>setSh({hab:h.k})}>${ring(h.v/h.mx,h.c)}<span><b className="num">${h.f(h.v)}</b><small>${h.l}</small></span></button>`)}${hc&&html`<${ComplCard} hab=${1} ring=${ring}/>`}</div>`})()}
   <div className="gsec"><h3>Missions</h3><span className="num">${nd}/${M.length}</span></div>
   <div className="gmis">${M.map(m=>html`<div key=${m.k} role="button" tabIndex="0" className=${'glass gmi'+(done[m.k]?' on':'')+(m.wide?' wide':'')} onClick=${()=>m.k==='seance'?go('seance'):setSh({mis:m})} onKeyDown=${e=>{if(e.key==='Enter')m.k==='seance'?go('seance'):setSh({mis:m})}}>
@@ -1919,15 +1918,37 @@ function TierBar({r,lo=4,hi=8}){const f=TIER_F[ME.sexe];const x=v=>Math.max(0,Ma
   <div className="tbl">${TIERS.map(([v,l])=>html`<span key=${l} style=${{left:x(v*f)+'%'}}>${fmt(v*f,v*f%1?1:0)}<small>${l}</small></span>`)}</div></div>`}
 
 /* zoom photo plein écran */
-function Zoom({src:src0,label,onClose,onPrev,onNext,pos}){const src=useSrc(src0);const sw=useRef(null);useEffect(()=>{if(!src)try{CZS.dbg('zoom nosrc',{v:'v358',src0:String(src0).slice(0,40),label})}catch(_){}},[src]);
- const[z,setZ]=useState(1);const[o,setO]=useState([0,0]);const drag=useRef(null);
- const set=v=>{const nz=Math.max(1,Math.min(5,v));setZ(nz);if(nz===1)setO([0,0])};
- return ReactDOM.createPortal(html`<div className="zov" onWheel=${e=>set(z*(e.deltaY<0?1.15:.87))}>
-  <div className="zbar"><span>${label||''}</span><button onClick=${onClose} aria-label="Fermer">✕</button></div>
-  <div className="zst" onDoubleClick=${()=>set(z>1?1:2.5)} onPointerDown=${e=>{sw.current=[e.clientX,e.clientY,Date.now()];drag.current=[e.clientX-o[0],e.clientY-o[1]];e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove=${e=>{if(drag.current&&z>1)setO([e.clientX-drag.current[0],e.clientY-drag.current[1]])}} onPointerUp=${e=>{drag.current=null;const a=sw.current;sw.current=null;if(!a||z>1)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2&&Date.now()-a[2]<900){if(dx<0&&onNext)onNext();else if(dx>0&&onPrev)onPrev()}}} style=${{touchAction:z>1?'none':'pan-y'}}>
-   ${src?html`<img src=${src} alt=${label||''} draggable="false" style=${{transform:`translate(${o[0]}px,${o[1]}px) scale(${z})`}}/>`:html`<div className="nopose big">Pas de pose</div>`}</div>
-  ${(onPrev||onNext)&&html`<button className="zmnav l" aria-label="Photo précédente" onClick=${onPrev}>‹</button><button className="zmnav r" aria-label="Photo suivante" onClick=${onNext}>›</button>`}${pos&&html`<span className="zmcnt">${pos}</span>`}<div className="zctl"><button onClick=${()=>set(z/1.4)} aria-label="Dézoomer">−</button><span>${Math.round(z*100)} %</span><button onClick=${()=>set(z*1.4)} aria-label="Zoomer">+</button></div>
- </div>`,document.querySelector('.phone')||document.body)}
+const CarImg=({src,label,r})=>{const u=useSrc(src);return html`<div className="carp">${u?html`<img ref=${r} src=${u} alt=${label||''} draggable="false"/>`:html`<div className="nopose big">Pas de pose</div>`}</div>`};
+/* v694 · carrousel : on glisse d'une photo à l'autre, on zoome à deux doigts, la photo reste où on la laisse */
+function Zoom({src,label,L:L0,onClose}){const L=useMemo(()=>L0&&L0.length?L0:[{src,label}],[]);const[i,setI]=useState(()=>Math.max(0,L.findIndex(x=>x.src===src)));const n=L.length;
+ const box=useRef(),trk=useRef(),im=useRef({}),T=useRef({s:1,x:0,y:0}),P=useRef(new Map()),G=useRef(null),I=useRef(i),tap=useRef([0,0,0]),wl=useRef(0);I.current=i;const[zd,setZd]=useState(false);
+ const slide=(dx,an)=>{const t=trk.current;if(!t)return;t.style.transition=an?'transform .32s cubic-bezier(.22,.8,.24,1)':'none';t.style.transform='translate3d('+(-I.current*box.current.clientWidth+dx)+'px,0,0)'};
+ const put=an=>{const e=im.current[I.current];if(!e)return;const t=T.current;e.style.transition=an?'transform .22s ease-out':'none';e.style.transform='translate3d('+t.x+'px,'+t.y+'px,0) scale('+t.s+')';setZd(t.s>1.01)};
+ const lim=()=>{const t=T.current,b=box.current,e=im.current[I.current];let w=b.clientWidth,h=b.clientHeight;if(e&&e.naturalWidth){const k=Math.min(w/e.naturalWidth,h/e.naturalHeight);w=e.naturalWidth*k;h=e.naturalHeight*k}const mx=Math.max(0,(w*t.s-b.clientWidth)/2),my=Math.max(0,(h*t.s-b.clientHeight)/2);t.x=Math.max(-mx,Math.min(mx,t.x));t.y=Math.max(-my,Math.min(my,t.y))};
+ const zoomAt=(ns,cx,cy,an)=>{const t=T.current,b=box.current.getBoundingClientRect();ns=Math.max(1,Math.min(6,ns));const px=cx-b.left-b.width/2,py=cy-b.top-b.height/2,k=ns/t.s;t.x=px-(px-t.x)*k;t.y=py-(py-t.y)*k;t.s=ns;if(ns===1){t.x=0;t.y=0}lim();put(an)};
+ const go=k=>{k=Math.max(0,Math.min(n-1,k));if(k!==I.current){T.current={s:1,x:0,y:0};put(false);I.current=k;setI(k);setZd(false)}slide(0,true)};
+ useLayoutEffect(()=>{slide(0,false);const f=()=>slide(0,false);addEventListener('resize',f);return()=>removeEventListener('resize',f)},[]);
+ useEffect(()=>{const k=e=>{if(e.key==='ArrowRight')go(I.current+1);else if(e.key==='ArrowLeft')go(I.current-1);else if(e.key==='Escape')onClose();else return;e.preventDefault();e.stopPropagation()};addEventListener('keydown',k,true);const b=box.current;const w=e=>{e.preventDefault();if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&T.current.s===1){if(Date.now()-wl.current>420&&Math.abs(e.deltaX)>12){wl.current=Date.now();go(I.current+(e.deltaX>0?1:-1))}}else zoomAt(T.current.s*Math.exp(-e.deltaY*.0022),e.clientX,e.clientY)};b.addEventListener('wheel',w,{passive:false});return()=>{removeEventListener('keydown',k,true);b.removeEventListener('wheel',w)}},[]);
+ const mid=()=>{const[a,b]=[...P.current.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}};
+ const pd=e=>{try{box.current.setPointerCapture(e.pointerId)}catch(_){}P.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.current.size===2){slide(0,true);G.current={k:'pinch',m:mid()}}else if(P.current.size===1)G.current={k:T.current.s>1?'pan':'wait',x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:Date.now(),mv:0}};
+ const pm=e=>{if(!P.current.has(e.pointerId))return;P.current.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=G.current;if(!g)return;
+  if(g.k==='pinch'){if(P.current.size<2)return;const m=mid(),t=T.current;t.x+=m.x-g.m.x;t.y+=m.y-g.m.y;zoomAt(t.s*m.d/g.m.d,m.x,m.y);g.m=m;return}
+  g.mv=Math.max(g.mv,Math.hypot(e.clientX-g.x0,e.clientY-g.y0));
+  if(g.k==='pan'){T.current.x+=e.clientX-g.x;T.current.y+=e.clientY-g.y;g.x=e.clientX;g.y=e.clientY;lim();put();return}
+  const dx=e.clientX-g.x0,dy=e.clientY-g.y0;if(g.k==='wait'&&Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)*.8)g.k='slide';
+  if(g.k==='slide'){const end=(I.current===0&&dx>0)||(I.current===n-1&&dx<0);slide(end?dx*.28:dx,false)}};
+ const pu=e=>{if(!P.current.delete(e.pointerId))return;const g=G.current;if(P.current.size){const[a]=[...P.current.values()];G.current={k:T.current.s>1?'pan':'fin',x:a.x,y:a.y,x0:a.x,y0:a.y,t:Date.now(),mv:99};return}G.current=null;if(!g)return;
+  if(T.current.s<1.06&&T.current.s!==1){T.current={s:1,x:0,y:0};put(true)}
+  if(g.k==='slide'){const dx=e.clientX-g.x0,v=dx/Math.max(1,Date.now()-g.t);go(I.current+(dx<-box.current.clientWidth*.22||v<-.35&&dx<-18?1:dx>box.current.clientWidth*.22||v>.35&&dx>18?-1:0));return}
+  if(e.type==='pointerup'&&g.mv<9){const q=tap.current,now=Date.now();if(now-q[0]<310&&Math.hypot(e.clientX-q[1],e.clientY-q[2])<34){tap.current=[0,0,0];zoomAt(T.current.s>1?1:2.6,e.clientX,e.clientY,true)}else tap.current=[now,e.clientX,e.clientY]}};
+ const st=e=>e.stopPropagation(),x=L[i]||L[0];
+ return ReactDOM.createPortal(html`<div className="car" role="dialog" aria-label="Photos" onClick=${st} onPointerDown=${st} onTouchStart=${st} onTouchMove=${st} onTouchEnd=${st}>
+  <div className="cart"><span><b>${String(x.label||'').split(' · ')[0]}</b>${String(x.label||'').split(' · ').slice(1).join(' · ')}</span>${n>1&&html`<em className="num">${i+1} / ${n}</em>`}<button onClick=${onClose} aria-label="Fermer"><${CIc} n="x" s=${18}/></button></div>
+  <div className="carb" ref=${box} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}><div className="cark" ref=${trk}>${L.map((y,k)=>Math.abs(k-i)<2?html`<${CarImg} key=${k} src=${y.src} label=${y.label} r=${e=>{im.current[k]=e}}/>`:html`<div key=${k} className="carp"></div>`)}</div></div>
+  ${n>1&&html`<button className="carn l" aria-label="Photo précédente" disabled=${!i} onClick=${()=>go(i-1)}>‹</button><button className="carn r" aria-label="Photo suivante" disabled=${i===n-1} onClick=${()=>go(i+1)}>›</button><div className=${'carv'+(zd?' off':'')}>${L.map((y,k)=>html`<button key=${k} className=${k===i?'on':''} aria-label=${y.label||'Photo '+(k+1)} ref=${e=>{if(e&&k===i)e.scrollIntoView({block:'nearest',inline:'center'})}} onClick=${()=>go(k)}><${BImg} src=${y.src}/></button>`)}</div>`}
+ </div>`,document.body)}
+/* toutes les photos du bilan qui contient celle qu'on ouvre */
+const czZL=(B,src,lab)=>{const b=(B||[]).find(x=>x&&x.ph&&Object.values(x.ph).includes(src));return b?Object.entries(b.ph).filter(([,v])=>v).sort((x,y)=>czPhOrder(x[0])-czPhOrder(y[0])).map(([k,v])=>({src:v,label:(POSE_EN[k]||czPhN(k))+' · '+czDMY(b.d)})):[{src,label:lab}]};
 
 /* ═════════ routeur Moi ═════════ */
 let MOI_DOCS_ONCE=false;
@@ -2820,7 +2841,7 @@ function BilansView0({tab0,onBack,go}){
    <div className="bsel">${sel(MA.id,setMa,MB,'AVANT')}${sel(MBb.id,setMb,MB,'APRÈS')}</div>
    <table className="mtab mtabi" style=${{marginTop:10}}><thead><tr><th>Zone</th><th>${MA.md||dd(MA.d)}</th><th>${MBb.md||dd(MBb.d)}</th><th></th><th className="mid">Idéal</th><th className="mrs">Reste à prendre</th></tr></thead><tbody>${MENS.map(([n])=>{const x=MA.mens[n],y=MBb.mens[n];return html`<tr key=${n}><td>${n}</td><td className="tnum">${x!=null?fmt(x,x%1?1:0):'—'}</td><td className="tnum"><b>${y!=null?fmt(y,y%1?1:0):'—'}</b></td><td style=${{textAlign:'right'}}>${x!=null&&y!=null&&html`<${MDelta} v=${y-x} u="" inv=${n.startsWith('Taille')}/>`}</td><${MIdeal} n=${n} y=${y} m=${MBb.mens} P=${ME.poignet}/></tr>`})}</tbody></table><p className="mnote">Idéal : ratios classiques (épaules 1,618 × taille, pectoraux 1,43 × taille, bras · mollets · cou 2,52 × poignet, avant-bras 1,88 × poignet, mi-cuisse 0,76 × taille, fessiers 1,2 × taille), calculés sur ton tour de taille du bilan « après ».</p>
    ${(()=>{const as=[['Adducteur','Adducteur D','Adducteur G'],['Mi-cuisse','Mi-cuisse D','Mi-cuisse G'],['Mollet','Mollet D','Mollet G'],['Biceps','Biceps D','Biceps G']].map(([l,d,g])=>[l,MBb.mens[d],MBb.mens[g]]).filter(r=>r[1]!=null&&r[2]!=null&&Math.abs(r[1]-r[2])>=1);return as.length>0&&html`<p className="sl" style=${{marginTop:8}}>Asymétries ≥ 1 cm : ${as.map(r=>html`<b key=${r[0]}>${r[0].toLowerCase()} ${r[1]>r[2]?'+':'−'}${fmt(Math.abs(r[1]-r[2]),1)} cm à droite </b>`)}</p>`})()}`}</div>`}
-  ${zm&&html`<${Zoom} src=${zm[0]} label=${zm[1]} onClose=${()=>setZm(null)}/>`}
+  ${zm&&html`<${Zoom} src=${zm[0]} label=${zm[1]} L=${czZL(allBilans(),zm[0],zm[1])} onClose=${()=>setZm(null)}/>`}
  </div>`}
 
 function deleteBilan(x){if(x.src==='user'){tomb('bilans-user',x.id);const u=store.get('bilans-user',[]);const b=u.find(y=>y.id===x.id);store.set('bilans-user',u.filter(y=>y.id!==x.id));if(b&&b.ph)Object.values(b.ph).forEach(s=>{if(String(s).startsWith('idb:'))IDB.del(s.slice(4)).catch(()=>{})})}
@@ -2840,7 +2861,7 @@ function BilanDetail({id,onBack,go}){
   ${(()=>{const pm=B.slice(0,i).reverse().find(b=>b.mens);return x.mens?html`<div className="glass psec"><div className="row" style=${{justifyContent:'space-between'}}><p className="mtt">MENSURATIONS${x.md?' · '+x.md:''}</p>${pm&&html`<span className="sl">écart vs ${dmy(pm.d)}</span>`}</div><div className="ckm bdm">${MENS.map(([n],j)=>x.mens[n]!=null&&html`<div key=${n} className="ckmr"><span className="ckn">${j+1}</span><span className="ckl">${n}</span><b className="num">${fmt(x.mens[n],x.mens[n]%1?1:0)} cm</b>${pm&&pm.mens[n]!=null?html`<${MDelta} v=${x.mens[n]-pm.mens[n]} u="cm" d=${1}/>`:html`<span></span>`}</div>`)}</div></div>`:x.src!=='coach'?html`<button className="glass psec bdadd" onClick=${()=>go('edit:'+x.id)}><${Ic} n="ruler" s=${16}/><span><b>Ajouter les mensurations</b><small>aucune mesure sur ce bilan</small></span><${Ic} n="chev" s=${14}/></button>`:''})()}
   ${(()=>{const s=x.sens||{};const L=[['nrg','Énergie'],['faim','Faim'],['som','Sommeil'],['mor','Moral'],['dig','Digestion'],['rec','Récupération']].filter(([k])=>s[k]);return L.length||s.t?html`<div className="glass psec"><p className="mtt">SENSATIONS</p>${L.length>0&&html`<div className="bdsens">${L.map(([k,l])=>html`<div key=${k}><span>${l}</span><div className="ckd ro">${[1,2,3,4,5].map(v=>html`<i key=${v} className=${v<=s[k]?'on':''}>${v}</i>`)}</div></div>`)}</div>`}${s.t&&html`<p className="pvl">${s.t}</p>`}</div>`:x.src!=='coach'?html`<button className="glass psec bdadd" onClick=${()=>go('edit:'+x.id)}><${Ic} n="spark" s=${16}/><span><b>Ajouter tes sensations</b><small>énergie, faim, sommeil, moral…</small></span><${Ic} n="chev" s=${14}/></button>`:''})()}
   ${x.src!=='coach'&&html`<div className=${'glass bddel'+(del?' on':'')}>${del?html`<div><b>Supprimer ce bilan ?</b><small>Photos, poids et mensurations de ce bilan seront retirés. Ton coach ne le verra plus.</small></div><div className="bddb"><button className="chip" onClick=${()=>setDel(false)}>Annuler</button><button className="gbtn warn" onClick=${()=>{deleteBilan(x);onBack()}}><${Ic} n="trash" s=${14}/>Supprimer définitivement</button></div>`:html`<button className="bddt" onClick=${()=>setDel(true)}><${Ic} n="trash" s=${15}/>Supprimer ce bilan</button>`}</div>`}
-  ${zm&&(()=>{const L=ks.map(k=>[x.ph[k],POSE_EN[k]+' · '+dmy(x.d)]);const j=L.findIndex(a=>a[0]===zm[0]);if(j<0)return html`<${Zoom} src=${zm[0]} label=${zm[1]} onClose=${()=>setZm(null)}/>`;const n=L.length;return html`<${Zoom} key=${j} src=${L[j][0]} label=${L[j][1]} onClose=${()=>setZm(null)} onPrev=${n>1?()=>setZm(L[(j-1+n)%n]):null} onNext=${n>1?()=>setZm(L[(j+1)%n]):null} pos=${n>1?(j+1)+' / '+n:''}/>`})()}
+  ${zm&&html`<${Zoom} src=${zm[0]} label=${zm[1]} L=${czZL(allBilans(),zm[0],zm[1])} onClose=${()=>setZm(null)}/>`}
  </div>`}
 
 /* ── check-in (nouveau ou modification) ── */
@@ -2972,15 +2993,12 @@ function CheckIn({onBack,prepa,go,edit}){const whoR=useRef(ATHP);
    <p className="sl" style=${{marginTop:6}}>En gris : ta dernière mesure. Laisse vide ce que tu n'as pas mesuré.</p></div>
   <div className="glass psec"><p className="mtt">3 · PHOTOS</p>
    <div className="row" style=${{gap:6,marginTop:8,flexWrap:'wrap'}}>${Object.keys(CATP).filter(c=>c!=='Classic Physique').map(c=>html`<button key=${c} className=${'pbc'+(cat===c?' on':'')} onClick=${()=>setCat(c)}>${c}</button>`)}</div>
-   ${!(CATP[cat]||[]).includes('mp_front')&&html`<label className="ckc"><input type="checkbox" checked=${corr} onChange=${e=>setCorr(e.target.checked)}/> Ajouter les poses corrigées (face, profil, dos)</label>`}${cat==='Bodybuilding H'&&html`<label className="ckc"><input type="checkbox" checked=${classic} onChange=${e=>setClassic(e.target.checked)}/> Ajouter les poses Classic (optionnel)</label>`}
-   <p className="sl" style=${{marginTop:6}}>Catégorie mémorisée : tu n'auras plus à la choisir. Photos gardées en qualité d'origine.</p>
-   <div className="ckreq">${req.map(r=>html`<span key=${r} className=${ph.some(x=>x.p===r)?'ok':''}>${ph.some(x=>x.p===r)&&html`<${Ic} n="check2" s=${10} w=${3}/>`}${POSE_EN[r]}</span>`)}</div>
    <div className="row" style=${{gap:8,marginTop:10,flexWrap:'wrap'}}>
     <label className="mnb sm" style=${{cursor:'pointer'}}><${Ic} n="cam" s=${14}/>${edit?'Ajouter des photos':'Importer mes photos'}<input type="file" accept="image/*" multiple onChange=${add} style=${{display:'none'}}/></label>
 </div>
    ${ph.length>0&&html`
     <div className="ckan"><button className="ckai" disabled=${busy} onClick=${()=>czAutoAll(ph,setPh,setSt,setBusy,opts,req)}><${Ic} n="spark" s=${15}/>${busy?'Analyse en cours…':'Recadrer et ranger'}</button><div className="ckan2"><button disabled=${busy} onClick=${()=>czAutoAll(ph,setPh,setSt,setBusy,opts,req,'crop')}><${Ic} n="crop" s=${15}/>Recadrer</button><button disabled=${busy} onClick=${()=>czAutoAll(ph,setPh,setSt,setBusy,opts,req,'sort')}><${Ic} n="pose" s=${15}/>Ranger les poses</button></div></div>
-    ${st&&html`<p className="sl" style=${{textAlign:'center'}}>${st.t}${!busy&&ph.some(x=>x.p)?' · '+ph.filter(x=>x.p).length+' / '+ph.length+' rangées'+(miss.length?' · manque : '+miss.map(k=>POSE_EN[k]).join(', '):' · toutes les poses sont là'):''}</p>`}
+    ${st&&html`<p className="sl" style=${{textAlign:'center'}}>${st.t}${!busy&&ph.some(x=>x.p)?' · '+ph.filter(x=>x.p).length+' / '+ph.length+' rangées':''}</p>`}
     <div className="ckph">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BTh} x=${x} cls="ckim"/><button className="ckx" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>✕</button><button className=${'ckcr'+(x.crop?' on':'')} aria-label="Recadrer" onClick=${()=>setCrI(i)}><${Ic} n="cam" s=${11} w=${2.2}/></button><button className=${'ckbl'+(x.blur&&x.blur.length?' on':'')} aria-label="Zones de flou" onClick=${()=>setBlI(i)}><${Ic} n="pose" s=${11} w=${2.2}/>${x.blur&&x.blur.length?x.blur.length:''}</button><${PosePick} v=${x.p} opts=${opts} used=${ph.filter((_,j)=>j!==i).map(y=>y.p).filter(Boolean)} on=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v}:y.p===v&&v?{...y,p:''}:y))}/></div>`)}</div>`}
    ${busy&&!ph.length&&html`<p className="sl" style=${{textAlign:'center',marginTop:8}}>Import des photos…</p>`}
   </div>
@@ -3095,7 +3113,7 @@ function Simulator({gains}){
   <p className="sl" style=${{textAlign:'center'}}>Glisse pour comparer · touche pour zoomer</p>
   <div className="simok">${[['Squelette','identique'],['Taille','176 cm'],['Segments','inchangés'],['Taille (ventre)','87 cm, fixe']].map(([a,b])=>html`<span key=${a}><${Ic} n="check2" s=${11} w=${3} c="var(--glow)"/>${a} <b>${b}</b></span>`)}</div>
   <p className="sl" style=${{marginTop:6}}>Seules les largeurs grossissent, proportionnellement aux centimètres à prendre ci-dessous. Simulation géométrique sur ta photo, pas une prédiction médicale.</p>
-  ${zm&&html`<${Zoom} src=${zm[0]} label=${zm[1]} onClose=${()=>setZm(null)}/>`}
+  ${zm&&html`<${Zoom} src=${zm[0]} label=${zm[1]} L=${czZL(allBilans(),zm[0],zm[1])} onClose=${()=>setZm(null)}/>`}
  </div>`}
 const CAT_AN={
  "Men's Physique":{j:'Haut du corps en short de bain : V, épaules rondes, taille fine, abdos.',ok:[['V-taper','épaules / taille 1,53 (cible ≈ 1,6)'],['Dorsaux longs','insertion basse : V naturel'],['Jambes cachées','tes fémurs longs ne pèsent pas']],ko:[['Clavicules','39 cm : carrure osseuse étroite'],['Taille','taille / hauteur 0,47 (cible ≤ 0,43)'],['Trop de jambes','du muscle perdu sous le short']],v:'Proche par la silhouette du haut, mais tu y cacherais tes meilleurs atouts.'},
