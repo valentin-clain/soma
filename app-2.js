@@ -841,10 +841,10 @@ const whH=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+String(m%60
 const whOwn=()=>!!(window.SOMA_SB&&SOMA_ENV&&!SOMA_CO&&whCid()===(SOMA_ENV.cid||'valentin-clain'));
 async function whCall(a,x){const C=window.SOMA_CONFIG||{},t=(await window.SOMA_SB.auth.getSession()).data.session;if(!t)throw new Error('session');const r=await fetch(C.url+'/functions/v1/whoop',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+t.access_token,apikey:C.anon},body:JSON.stringify({a,...x})});return await r.json()}
 const whPull=async()=>{const c=whCid();const u=(whV(c)||{}).at;await CZS.fresh(c,'whoop');if((whV(c)||{}).at!==u)dispatchEvent(new Event('cz-sync'))};
-let _whT=0;const whAuto=async()=>{try{if(!whOwn()||Date.now()-_whT<6e4)return;_whT=Date.now();await whPull();const V=whV();if(!V||!V.on)return;const r=await whCall('sync');if(r&&r.n!=null)await whPull()}catch(e){}};
+let _whT=0;const whAuto=async()=>{try{if(!whOwn()||Date.now()-_whT<12e3)return;_whT=Date.now();await whPull();const V=whV();if(!V||!V.on)return;const r=await whCall('sync');if(r&&r.n!=null)await whPull()}catch(e){}};
 setTimeout(whAuto,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(whAuto,900)});
 function WhoopLink({cls}){const own=whOwn();const[s,setS]=useState(null),[q,setQ]=useState(false),[b,setB]=useState(false);
- useEffect(()=>{if(own)whCall('status').then(setS).catch(()=>setS({}))},[]);
+ useEffect(()=>{if(!own)return;const f=()=>whCall('status').then(setS).catch(()=>setS({}));f();addEventListener('cz-sync',f);return()=>removeEventListener('cz-sync',f)},[]);
  if(!own||!s)return null;
  const start=async()=>{setB(true);try{const r=await whCall('start');if(r&&r.url){location.href=r.url;return}czToast(r&&r.e==='cles'?'Clés WHOOP pas encore en place':'WHOOP ne répond pas, réessaie')}catch(e){czToast('WHOOP ne répond pas, réessaie')}setB(false)};
  const off=async()=>{if(!q){setQ(true);return}setB(true);try{const r=await whCall('off');setS(r);await whPull()}catch(e){czToast('WHOOP ne répond pas, réessaie')}setB(false);setQ(false)};

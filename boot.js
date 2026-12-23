@@ -418,8 +418,15 @@
   var DB = { doc: DocRef, collection: CollRef };
 
   /* fichiers : rangés dans le bucket privé « soma », servis par le service worker sous /_blob/<id> */
+  /* iPhone : un fichier relu depuis la mémoire du téléphone peut partir vide. On le lit d'abord en entier, puis on envoie cette copie. */
+  async function solid(blob) {
+    var rd = [function () { return blob.arrayBuffer(); }, function () { return new Response(blob).arrayBuffer(); }, function () { return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = function () { no(f.error); }; f.readAsArrayBuffer(blob); }); }];
+    for (var i = 0; i < rd.length; i++) { try { var b = await rd[i](); if (b && b.byteLength) return new Blob([b], { type: blob.type || 'application/octet-stream' }); } catch (e) {} }
+    throw new Error('fichier illisible sur cet appareil');
+  }
   var ASSETS = {
     upload: async function (blob) {
+      if (blob instanceof Blob && blob.size < 60e6) blob = await solid(blob);
       var rnd = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
       /* coach sur la fiche d'un athlète : le fichier va dans le dossier de cet athlète (il le voit aussi) */
       var cid = ENV.coach ? window.__somaCid : null;

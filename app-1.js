@@ -1779,7 +1779,7 @@ function athAvSet(u){const id=(typeof ATHP!=='undefined'&&ATHP)||'valentin-clain
 /* ── stockage des médias (qualité d'origine) ── */
 const IDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('soma',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
  const tx=(m,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('blobs',m);const r=fn(t.objectStore('blobs'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
- return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),clear:()=>tx('readwrite',s=>s.clear())}})();
+ return{put:async(k,v)=>{if(v instanceof Blob&&v.size<6e7){try{const b=await v.arrayBuffer();if(b.byteLength)v=new Blob([b],{type:v.type})}catch(e){}}return tx('readwrite',s=>s.put(v,k))},get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),clear:()=>tx('readwrite',s=>s.clear())}})();
 const URLC={};
 const _blobU=new WeakMap();
 function useSrc(s00){const s0=(typeof Blob!=='undefined'&&s00 instanceof Blob)?(_blobU.get(s00)||(_blobU.set(s00,URL.createObjectURL(s00)),_blobU.get(s00))):s00;const s=typeof s0==='string'&&s0.startsWith('asset:')?'/_blob/'+s0.slice(6):s0;const isI=typeof s==='string'&&s.startsWith('idb:');const[u,setU]=useState(isI?URLC[s]||null:s);
