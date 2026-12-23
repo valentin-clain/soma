@@ -345,6 +345,7 @@ const P={link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0
  send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',
  calendar:'M8 5h8a4.5 4.5 0 0 1 4.5 4.5v6.5a4.5 4.5 0 0 1-4.5 4.5H8a4.5 4.5 0 0 1-4.5-4.5V9.5A4.5 4.5 0 0 1 8 5zM3.8 10.4h16.4M8.3 3v3.6M15.7 3v3.6',swap:'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
  moon:'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  thermo:'M14 14.3V5.5a2 2 0 0 0-4 0v8.8a4 4 0 1 0 4 0z',
  hrv:'M2 12h4l2-5 4 10 3-7 2 2h5',
  bolt:'M13 2L4 14h7l-1 8 9-12h-7z',
  scale:'M5 4h14l2 16H3zM9 9a3 3 0 0 1 6 0M12 9l1.5-2',
@@ -514,7 +515,7 @@ try{if(!window.__somaHapL){window.__somaHapL=1;document.addEventListener('click'
 /* v221 · feuille du bas : glisser pour fermer, suivi 1:1, projection d'élan (Apple §2, §5, §6, §9) */
 /* v240 · HUB : un seul bouton → tous les modules */
 const hubM=()=>HUB_M.filter(x=>x[0]!=='@proto'||athEnh());
-const HUB_M=[['checkin','Nouveau bilan','cam','#f0aa55'],['journal','Journal du jour','journal','#D8C29A'],['poids','Poids','scale','#38B8FF'],['evo','Évolution','rise','#22F08A'],['anat','Corps','pose','#FF3D6A'],['force','Force','lift','#f0aa55'],['succes','Succès','trophy','#ffd27a'],['skills','Compétences','star','#FF3D6A'],['somi','Mon Sōmi','spark','#E8B4BE'],['hist','Parcours','hist','#38B8FF'],['bareme','Niveau','gauge','#22F08A'],['docs','Documents','note','#d9a877'],['@proto','Protocole','heart','#FF3D6A'],['params','Réglages','gear','#a9a3ff']];
+const HUB_M=[['checkin','Nouveau bilan','cam','#f0aa55'],['journal','Journal du jour','journal','#D8C29A'],['poids','Poids','scale','#38B8FF'],['evo','Évolution','rise','#22F08A'],['anat','Corps','pose','#FF3D6A'],['force','Force','lift','#f0aa55'],['succes','Succès','trophy','#ffd27a'],['skills','Compétences','star','#FF3D6A'],['somi','Mon Sōmi','spark','#E8B4BE'],['whoop','WHOOP','hrv','#2BEA8A'],['hist','Parcours','hist','#38B8FF'],['bareme','Niveau','gauge','#22F08A'],['docs','Documents','note','#d9a877'],['@proto','Protocole','heart','#FF3D6A'],['params','Réglages','gear','#a9a3ff']];
 function AthHub({go}){const[o,setO]=useState(false);
  const open=k=>{setO(false);somaHap&&somaHap(10);setTimeout(()=>{if(k[0]==='@'){go(k.slice(1));return}store.set('moi-sub',k);store.set('moi-stack',[]);go('moi')},180)};
  return html`<button className="nhubb" aria-label="Tous les modules" onClick=${()=>{setO(true);somaHap&&somaHap(8)}}><${Ic} n="hub" s=${18} w=${3}/></button>
@@ -729,7 +730,7 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
   <header className="ghd nhd"><div><p className="gdate">${dayLong()}</p><h2 className="hello">${hello()}, ${athFirst()}.</h2></div><div className="nhdb"><button className="nhubb nwkb" aria-label="Ma semaine" onClick=${()=>{setWkO(true);somaHap&&somaHap(8)}}><${Ic} n="calendar" s=${18} w=${2.2}/></button><${AthHub} go=${go}/></div></header>
   <${TodayInj} go=${go}/>
   <div className="gtiles">
-   ${whDay()&&html`<button className="glass gt" onClick=${()=>setSh('whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">${whDay().rec}<small>%</small></b></button>`}
+   ${whDay()&&html`<button className="glass gt" onClick=${()=>athOpenMoi(go,'whoop')}><span className="gtl"><${Ic} n="bolt" s=${13}/>Récup</span><b className="num">${whDay().rec}<small>%</small></b></button>`}
    <button className="glass gt" onClick=${()=>setSh('poids')}><span className="gtl"><${Ic} n="scale" s=${13}/>Poids</span><b className="num">${+now.v>0?kg(now.v):'—'}${+now.v>0?html`<small>kg</small>`:''}</b>${+now.v>0&&dw?html`<span className=${'gtd '+(dw>0?'up':'dn')}>${dw>0?'+':'−'}${kg(Math.abs(dw))}</span>`:''}</button>
    ${ATH_SEE.kcal!==false&&html`<button className="glass gt" onClick=${()=>setSh('kcal')}><span className="gtl"><${Ic} n="flame" s=${13}/>Kcal</span><b className="num">${fmt(n.kcal)}</b></button>`}
    ${!whDay()&&(()=>{let s=null;try{s=athSessList(ATHP||'valentin-clain','day')[0]}catch(e){}const di=(new Date().getDay()+6)%7;let cl='';try{const P=(typeof ATH_CARDIO!=='undefined'&&ATH_CARDIO[di])||[];const X=(typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[];cl=X.length?X[0].t:P.length?((WEEKP[di]||{}).s||P[0].short||'Cardio'):''}catch(e){}const cmin=(()=>{try{const X0=((typeof ATH_SPE!=='undefined'&&ATH_SPE[di])||[])[0];if(X0&&X0.min)return X0.min+' min';const m=String(((ATH_CARDIO[di]||[])[0]||{}).full||'').match(/(\d+)\s*min/);return m?m[1]+' min':''}catch(e){return''}})();
@@ -749,8 +750,7 @@ function Today({go,demo}){const[sh,setSh]=useState(null);useCS();const[wkO,setWk
    ${ATH_SEE.macros!==false&&html`<div className="gmac">${[['Protéines',n.P,'var(--gacc)'],['Glucides',n.G,'var(--glow)'],['Lipides',n.L,'var(--leather)']].map(([a,v,c])=>html`<div key=${a}><span>${a}</span><b className="num">${fmt(v)} g</b><div className="mbar"><i style=${{width:Math.min(100,v*{Protéines:4,Glucides:4,Lipides:9}[a]/n.kcal*100)+'%',background:c}}></i></div></div>`)}</div>`}
    <${OffChip} n=${demo.offN||0} used=${Object.values(dayVal(store.get('offdays',null),{},1)).filter(Boolean).length}/>
    <button className="gbtn" onClick=${()=>{setSh(null);go('nutri')}}>Voir les repas</button></${GSheet}>`}
-  ${sh==='whoop'&&whDay()&&(()=>{const o=whDay(),mx=Math.max(1,...WH_SER().hrv,o.hrv||0);return html`<${GSheet} title="Récupération" icon="bolt" eyebrow="WHOOP" onClose=${close}><div className="grow whgg"><${Gauge} v=${(o.sp||0)/100} label="Sommeil" icon="moon" c="#5AA9FF" sub=${o.sp==null?'—':o.sp+'%'}/><${Gauge} v=${o.rec/100} label="Récup" icon="bolt" c=${o.rec>66?'#2BEA8A':o.rec>33?'#FFC53D':'#FF4D5E'} sub=${o.rec+'%'} big/><${Gauge} v=${(o.hrv||0)/mx} label="VFC ms" icon="hrv" c="#A77BFF" sub=${o.hrv==null?'—':o.hrv}/></div>
-   <div className="whk">${[['Dormi',o.sh!=null&&whH(o.sh)],['Profond',o.deep!=null&&whH(o.deep)],['FC repos',o.rhr!=null&&o.rhr+' bpm'],['Effort',o.st!=null&&fmt(o.st,1)]].filter(x=>x[1]).map(([l,v])=>html`<span key=${l}><b className="num">${v}</b><small>${l}</small></span>`)}</div></${GSheet}>`})()}
+  
   ${sh==='note'&&html`<${GSheet} title="Note du coach" icon="chat" eyebrow="Cette semaine" onClose=${close}><p className="gtxt">${WEEK_NOTE}</p><button className="gbtn" onClick=${()=>{setSh(null);go('msg')}}>Répondre</button></${GSheet}>`}
   ${H&&html`<${GSheet} title=${H.l} icon=${H.ic} onClose=${close}><div className="ghbig">${(()=>{const s=150,r=64,C=2*Math.PI*r;return html`<svg width=${s} height=${s}><circle cx="75" cy="75" r=${r} fill="none" stroke="var(--gtrack)" stroke-width="10"/><circle cx="75" cy="75" r=${r} fill="none" stroke=${H.c} stroke-width="10" stroke-linecap="round" stroke-dasharray=${C} stroke-dashoffset=${C*(1-Math.min(1,H.v/H.mx))} transform="rotate(-90 75 75)" style=${{transition:'stroke-dashoffset .5s'}}/></svg>`})()}<p><b className="num">${H.f(H.v)}</b><small>/ ${H.f(H.mx)} ${H.u}</small></p></div>
    <div className="gstep"><button onClick=${()=>setH[H.k](Math.max(0,Math.round((H.v-stepH[H.k])*100)/100))}>−</button><button className="pri" onClick=${()=>setH[H.k](Math.round((H.v+stepH[H.k])*100)/100)}>+ ${H.k==='eau'?'25 cL':fmt(stepH[H.k])}</button></div>
@@ -1975,6 +1975,7 @@ function Moi({level,setLevel,mode,setMode,demo,goTab}){
  if(sub.startsWith('bilan:'))return html`<${BilanDetail} id=${sub.slice(6)} onBack=${()=>go('bilans')} go=${go}/>`;
  if(sub==='checkin')return html`<${CheckIn} onBack=${()=>go('bilans')} prepa=${demo.prepa} go=${go}/>`;
  if(sub==='evo')return html`<${WbEvoPage} onBack=${back}/>`;
+ if(sub==='whoop')return html`<${WhoopPage} onBack=${back} bt=${({main:'Moi',succes:'Succès'})[stk[stk.length-1]||'main']||'Retour'}/>`;
  if(sub==='force')return html`<${ForceView} onBack=${back}/>`;
  if(sub==='anat')return html`<${AnatView} onBack=${back} go=${go}/>`;
  if(sub==='hist')return html`<${HistView} onBack=${back}/>`;
