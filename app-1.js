@@ -720,16 +720,18 @@ function RecToday(){const{D,all,refresh}=useRecs();const[op,setOp]=useState(null
 
 /* ── planning des prochaines semaines : off, programme ou diète ── */
 const PLN_E={perte:'Sèche',prise:'Prise de masse',stable:'Maintien','rebond post-show':'Rebond'};
-function czPlnWk(c,n){const t=czIso(new Date()),m0=czMon();const W=[],OV=CZS.ov(c.id,'weeks')||{};
+const czPlnBk=c=>{const L=[];try{czVis(c).goals.forEach(g=>{if(!(g.blocks&&g.blocks.length))return;const Q=czBkCalc(czBkCtx(c,g),g.blocks),st=czBkSt(g);Q.L.filter(z=>!z.grp).forEach(z=>L.push({a:czAdd(st,czBkR(z.s)),b:czAdd(st,czBkR(z.s+z.wk)-1),t:czBkT(z.b.t)[1]}))})}catch(e){}return L};
+function czPlnWk(c,n){const BK=czPlnBk(c);const t=czIso(new Date()),m0=czMon();const W=[],OV=CZS.ov(c.id,'weeks')||{};
  for(let k=0;k<n;k++){const d=czAdd(m0,7*k),w=(c.weeks||[]).find(x=>x.d===d)||{d};const D=[0,1,2,3,4,5,6].map(i=>czAdd(d,i)).filter(x=>x>=t);
   const off=q=>{const O=D.map(x=>czOffOn(c.id,x,q));return O.every(Boolean)?O[0]:null};
   const P=czProgAt(c,d);const oT=off('tr'),pOff=P&&(+w.off||0)>=7&&/off/i.test(w.th||'');
   const tr=oT||pOff?{t:'Off',off:1}:P?{t:/^programmation en cours$/i.test(P.p.name||'')?'Programme en cours':czNoEm(P.p.name)||'Programme',id:P.p.id,s:P.k+1,nw:P.p.nw}:{t:'À venir',no:1};
-  const nut=czNoEm(String(w.nut||'')).trim(),et=czNoEm(String(w.etat||'')).trim();const oD=off('di')||(+w.off||0)>=7||/^off$/i.test(nut);
+  const nut=czNoEm(String(w.nut||'')).trim(),et=czNoEm(String(w.etat||'')).trim();const oD=off('di')||(+w.off||0)>=7||/^off$/i.test(nut);const mid=czAdd(d,3),bk=BK.find(x=>x.a<=mid&&x.b>=mid);
   let dl=nut&&!/^off$/i.test(nut)?nut.replace(/^deficit/i,'Déficit'):PLN_E[et.toLowerCase()]||(/vacances|f[êe]te|inbody|d[ée]part/i.test(et)?'':et);
   /* nutrition écrite avant le nouvel objectif : si l'état et la courbe de poids disent l'inverse, on suit l'objectif */
   const nx=(c.weeks||[]).find(x=>x.d>d&&x.plan!=null),dp=nx&&w.plan!=null?nx.plan-w.plan:0;
   if((OV[d]||{}).nut==null){if(/surplus/i.test(dl)&&/^perte/i.test(et)&&dp<0)dl='Sèche';if(/d[ée]ficit/i.test(dl)&&/^prise/i.test(et)&&dp>0)dl='Prise de masse'}
+  if(bk)dl=bk.t;
   const di=oD?{t:'Off',off:1}:dl?{t:dl}:czWeekMode(c,w)==='libre'?{t:'Libre'}:{t:'À venir',no:1};
   W.push({d,to:czAdd(d,6),tr,di})}return W}
 const plnSeg=(W,k)=>{const S=[];W.forEach((w,i)=>{const x=w[k],l=S[S.length-1];if(l&&l.x.t===x.t&&(l.x.id||'')===(x.id||'')&&!!l.x.off===!!x.off){l.n++;l.b=x}else S.push({x,b:x,i,n:1})});return S};
@@ -1970,7 +1972,7 @@ function Zoom({src,label,L:L0,onClose}){const L=useMemo(()=>L0&&L0.length?L0:[{s
   if(g.k==='slide'){const dx=e.clientX-g.x0,v=dx/Math.max(1,Date.now()-g.t);go(I.current+(dx<-box.current.clientWidth*.22||v<-.35&&dx<-18?1:dx>box.current.clientWidth*.22||v>.35&&dx>18?-1:0));return}
   if(e.type==='pointerup'&&g.mv<9){const q=tap.current,now=Date.now();if(now-q[0]<310&&Math.hypot(e.clientX-q[1],e.clientY-q[2])<34){tap.current=[0,0,0];zoomAt(T.current.s>1?1:2.6,e.clientX,e.clientY,true)}else tap.current=[now,e.clientX,e.clientY]}};
  const st=e=>e.stopPropagation(),x=L[i]||L[0];
- return ReactDOM.createPortal(html`<div className="car" role="dialog" aria-label="Photos" onClick=${st} onPointerDown=${st} onTouchStart=${st} onTouchMove=${st} onTouchEnd=${st}>
+ return ReactDOM.createPortal(html`<div className="pcar" role="dialog" aria-label="Photos" onClick=${st} onPointerDown=${st} onTouchStart=${st} onTouchMove=${st} onTouchEnd=${st}>
   <div className="cart"><span><b>${String(x.label||'').split(' · ')[0]}</b>${String(x.label||'').split(' · ').slice(1).join(' · ')}</span>${n>1&&html`<em className="num">${i+1} / ${n}</em>`}<button onClick=${onClose} aria-label="Fermer"><${CIc} n="x" s=${18}/></button></div>
   <div className="carb" ref=${box} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerCancel=${pu}><div className="cark" ref=${trk}>${L.map((y,k)=>Math.abs(k-i)<2?html`<${CarImg} key=${k} src=${y.src} label=${y.label} r=${e=>{im.current[k]=e}}/>`:html`<div key=${k} className="carp"></div>`)}</div></div>
   ${n>1&&html`<button className="carn l" aria-label="Photo précédente" disabled=${!i} onClick=${()=>go(i-1)}>‹</button><button className="carn r" aria-label="Photo suivante" disabled=${i===n-1} onClick=${()=>go(i+1)}>›</button><div className=${'carv'+(zd?' off':'')}>${L.map((y,k)=>html`<button key=${k} className=${k===i?'on':''} aria-label=${y.label||'Photo '+(k+1)} ref=${e=>{if(e&&k===i)e.scrollIntoView({block:'nearest',inline:'center'})}} onClick=${()=>go(k)}><${BImg} src=${y.src}/></button>`)}</div>`}
