@@ -2229,9 +2229,20 @@ function czClient(id){const b=czBase(id);if(!b)return null;const ck=_czc[id];if(
  _czc[id]={v:CZS.v,b,c};return c}
 const _czRW={};
 /* v300 · semaine sans programmation : la dernière prog est terminée et aucune ne couvre la semaine */
-function czNoProgW(c,d){const L=czProgsOf(c);if(!L.length||czProgAt(c,d))return null;const past=L.filter(p=>czAdd(p.start,7*p.nw)<=d);if(!past.length)return null;const last=past[past.length-1];const nx=L.find(p=>p.start>d)||null;return{last,end:czAdd(last.start,7*last.nw-1),next:nx}}
+/* v706 · périodes off : équipe (_lib~off, avec exclus) + vacances perso « sans entraînement » / « diète off » */
+let _offc={v:-1,m:{}};
+function czOffs(cid){if(_offc.v!==CZS.v)_offc={v:CZS.v,m:{}};if(_offc.m[cid])return _offc.m[cid];const L=[];
+ try{Object.entries(CZS.ov('_lib','off')||{}).forEach(([id,o])=>{if(o&&o.from&&o.to&&!(o.ex||[]).includes(cid))L.push({id,n:o.n||'Période off',from:o.from,to:o.to,tr:!!o.tr,di:!!o.di})})}catch(e){}
+ try{((((CZS.ov(cid,'vision')||{}).v)||{}).vac||[]).forEach(v=>{if(v&&v.from&&v.to&&(v.tr==='none'||v.di==='off'))L.push({id:v.id,n:v.n||'Vacances',from:v.from,to:v.to,tr:v.tr==='none',di:v.di==='off'})})}catch(e){}
+ return _offc.m[cid]=L}
+const czOffOn=(cid,iso,k)=>czOffs(cid).filter(o=>o[k]&&o.from<=iso&&o.to>=iso).sort((a,b)=>a.to<b.to?1:-1)[0]||null;
+const czOffDi=(cid,iso)=>czOffOn(cid,iso,'di');
+/* séances : la coupure doit aller au moins jusqu'au dimanche, sinon les numéros de séance de la semaine se décaleraient */
+const czOffTr=(cid,iso)=>{const o=czOffOn(cid,iso,'tr');return o&&o.to>=czAdd(czMon(new Date(iso+'T12:00')),6)?o:null};
+const czOffWk=(cid,mon,k)=>{const o=czOffOn(cid,czAdd(mon,6),k);return o&&o.from<=mon?o:null};
+function czNoProgW(c,d){const OW=czOffWk(c.id,d,'tr');if(OW){const L=czProgsOf(c);const last=[...L].reverse().find(p=>p.start<=d)||{name:OW.n,start:OW.from,nw:0};return{last,end:OW.to,next:L.find(p=>p.start>d)||null,off:OW}}const L=czProgsOf(c);if(!L.length||czProgAt(c,d))return null;const past=L.filter(p=>czAdd(p.start,7*p.nw)<=d);if(!past.length)return null;const last=past[past.length-1];const nx=L.find(p=>p.start>d)||null;return{last,end:czAdd(last.start,7*last.nw-1),next:nx}}
 const czRestDay=(c,di)=>({d:{j:CZ_JN7[di]},se:false,ex:[],rt:{...((c.planning||{}).routine||{})},card:null,extra:[],cn:[],np:1});
-function NoProgBar({np,coach}){if(!np)return null;return html`<div className="npbar"><span><${CIc} n="calendar" s=${15}/></span><div><b>Pas de programmation cette semaine</b><small>${czNoEm(np.last.name||'La prog')} s'est terminée le ${czDM(np.end)}${np.next?' · '+czNoEm(np.next.name||'la suivante')+' démarre le '+czDM(np.next.start):coach?' · crée la prochaine dans Programmation':' · ton coach prépare la suite'}</small></div></div>`}
+function NoProgBar({np,coach}){if(!np)return null;if(np.off)return html`<div className="npbar"><span><${CIc} n="moon" s=${15}/></span><div><b>Entraînement off</b><small>${np.off.n}, reprise le ${czDM(czAdd(np.off.to,1))}</small></div></div>`;return html`<div className="npbar"><span><${CIc} n="calendar" s=${15}/></span><div><b>Pas de programmation cette semaine</b><small>${czNoEm(np.last.name||'La prog')} s'est terminée le ${czDM(np.end)}${np.next?' · '+czNoEm(np.next.name||'la suivante')+' démarre le '+czDM(np.next.start):coach?' · crée la prochaine dans Programmation':' · ton coach prépare la suite'}</small></div></div>`}
 function czBilDayOff(c){const N=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];const cf=(c&&c.cfg)||{};const j=N.indexOf(String(cf.bilanJ||'').toLowerCase().trim());if(j>=0)return j;const r=((cf.rec||{}).bilan||{}).j;return r&&r.length?r[0]:4}
 const czCurWeek=c=>{const m=czMon();return c.weeks.find(w=>w.d===m)||[...c.weeks].reverse().find(w=>w.d<=m)||c.weeks[0]||{s:0,sa:0,d:m}};
 const athBilRaw=(id,c)=>{const O=new Set(((c&&c.bilans)||[]).filter(b=>b&&b.own).map(b=>b.id));return(athGet(id,'bilans-user',[])||[]).filter(b=>b&&!O.has(b.id))};
@@ -2666,7 +2677,7 @@ function czProgRoll(){if(SOMA_ATHONLY||SOMA_CO||CZS.state!=='ok')return;try{czR(
   const keys=new Set();Object.entries(o).forEach(([k,v])=>{if(k.startsWith('maq|')&&v){keys.add(k.slice(4));ops.push({area:'maq',key:k.slice(4),val:v})}if(k.startsWith('plan|'))ops.push({area:'plan',key:k.slice(5),val:v})});
   old.maquette.ex.forEach(b=>{const k=b.seance+'#'+b.idx;if(!keys.has(k))ops.push({area:'maq',key:k,val:null})});const{q,...P2}=P;ops.push({area:'progs',key:id,val:P2});CZS.batch(c.id,ops,'Programmation démarrée : '+P.name)})}catch(e){}}
 function czProgsOf(c){const o=CZS.ov(c.id,'progs')||{};const L=Object.entries(o).filter(([,v])=>v).map(([id,v])=>({id,...v}));const M=c.maquette.ex[0];
- if(M&&M.weeks.length){const d0=czWkOf(c,M.weeks[0].w);if(d0&&!L.some(p=>p.start===d0))L.push({id:'cur',name:'Programmation en cours',start:d0,nw:M.weeks.length,days:c.planning.days.map(d=>({j:d.j,on:d.type==='Séance',nom:d.nom||'',n:(d.ex||[]).length,ex:(d.ex||[]).map(e=>czMvOf(e.n))}))})}
+ if(M&&M.weeks.length){const d0=czWkOf(c,M.weeks[0].w);if(d0&&!L.some(p=>p.start===d0||(!p.q&&+p.nw===M.weeks.length&&d0<czAdd(p.start,7*p.nw)&&czAdd(d0,7*M.weeks.length)>p.start)))L.push({id:'cur',name:'Programmation en cours',start:d0,nw:M.weeks.length,days:c.planning.days.map(d=>({j:d.j,on:d.type==='Séance',nom:d.nom||'',n:(d.ex||[]).length,ex:(d.ex||[]).map(e=>czMvOf(e.n))}))})}
  return L.sort((a,b)=>a.start<b.start?-1:1)}
 function czProgAt(c,d){const L=czProgsOf(c);let r=null;L.forEach(p=>{const end=czAdd(p.start,7*p.nw);if(d>=p.start&&d<end)r={p,k:Math.round((czD(d)-czD(p.start))/6048e5)}});return r}
 function czWeekInt(c,s){let a=0,n=0;c.maquette.ex.forEach(b=>{const w=b.weeks.find(x=>x.w===s);if(w&&!w.off)w.sets.forEach(x=>{a+=x.int;n++})});return n?a/n:null}
@@ -3225,7 +3236,7 @@ function DietWeeksAll({c,cur,selD,onOpen,onClose,onNext,onDup,canAct}){useCS();c
 /* ── jours différents dans une diète stricte ── */
 const CZ_J3=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 /* v325 · jours de diète : jours fixes OU entraînement/repos automatique (suit la prog et les séances réellement faites) + mode compétition jour par jour */
-function czDayTrain(c,date){try{const dt=new Date(date+'T12:00');const ws=czMon(dt);if(typeof czNoProgW==='function'&&czNoProgW(c,ws))return false;const di=(dt.getDay()+6)%7;const L=czWeekLogs(c,ws);if(Object.values(L).some(l=>l&&l.d===date))return true;const SD=czSessDays(c);const k=SD.findIndex(d=>d.di===di);if(k<0)return false;const l=L[k];return !(l&&l.d&&l.d!==date)}catch(e){return false}}
+function czDayTrain(c,date){try{const dt=new Date(date+'T12:00');const ws=czMon(dt);if(typeof czNoProgW==='function'&&czNoProgW(c,ws))return false;const di=(dt.getDay()+6)%7;const L=czWeekLogs(c,ws);if(Object.values(L).some(l=>l&&l.d===date))return true;if(czOffTr(c.id,date))return false;const SD=czSessDays(c);const k=SD.findIndex(d=>d.di===di);if(k<0)return false;const l=L[k];return !(l&&l.d&&l.d!==date)}catch(e){return false}}
 function czAltFor(v,di,c,ws){if(!v)return null;const A=v.alt||[];const wk=c&&ws?(c.weeks||[]).find(w=>w.d===ws):null;if(wk&&wk.dcomp)return A.find(a=>a.role==='cd'&&(a.days||[]).includes(di))||null;const N=A.filter(a=>a.role!=='cd');if(v.dmd==='tr'){const r=N.find(a=>a.role==='rest');if(!r||!c)return null;return czDayTrain(c,czAdd(ws||czMon(),di))?null:r}return N.find(x=>(x.days||[]).includes(di))||null}
 const czBName=v=>(v&&v.bname)||(v&&v.dmd==='tr'?"Jour d'entraînement":'Jour type');
 function DietDays({v0,dvi,setDvi,saveRaw,inline,c,w}){const AL=v0.alt||[];const comp=!!(w&&w.dcomp);
@@ -4779,7 +4790,7 @@ function CoachSettings({onImport,setRole,toggleTheme}){useCS();const[t,setT]=use
  return html`<div className="czpage cfpage"><section className="czhero cl"><div className="cfhero"><span className="cfbig"><${CIc} n="sliders" s=${26}/></span><div><small>SŌMA · COACH</small><h2>Réglages</h2></div></div></section>
   <nav className="cztabs">${T.map(([k,l,i])=>html`<button key=${k} aria-current=${t===k?'page':undefined} onClick=${()=>setT(k)}><${CIc} n=${i} s=${15}/>${l}${k==='app'&&TN>0&&html`<i className="czdbadge in">${TN}</i>`}</button>`)}</nav>
   ${t==='prof'&&html`<${CoachProfile}/>`}
-  ${t==='cfg'&&html`<${CfgRules}/>`}${t==='coachs'&&html`<${CoachesCfg}/>`}
+  ${t==='cfg'&&html`<${OffCard}/><${CfgRules}/>`}${t==='coachs'&&html`<${CoachesCfg}/>`}
   ${t==='app'&&html`<${AppDesk}/>`}
   ${t==='mods'&&html`<${CfgModules}/>`}${t==='quest'&&html`<${QzStudio}/>`}${t==='lvl'&&html`<${LvlStudio}/>`}
   ${t==='hist'&&html`<${Hist}/>`}
@@ -5537,15 +5548,15 @@ function czWzPublish(c,W,meta,name){const nw=meta.nw;let ops=[];window.__pmv=nul
 const CZ_JN7=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 const czTodayI=()=>(new Date().getDay()+6)%7;
 function czWeekIdx(c,d){const cw=d?(c.weeks.find(w=>w.d===d)||czCurWeek(c)):czCurWeek(c);const b=c.maquette.ex[0];if(!b)return 0;const P=czProgAt(c,cw.d);if(P&&P.k<b.weeks.length)return P.k;const i=b.weeks.findIndex(w=>w.w===cw.s);return i<0?0:i}
-function czAthDay(c,di,wi,tst,force){if(c._np&&!force&&wi===c._npWi)return czRestDay(c,di);const d=c.planning.days[di]||{j:CZ_JN7[di]};const se=d.type==='Séance';const WV=(d.wkv||{})[wi]||{};
+function czAthDay(c,di,wi,tst,force){if(c._np&&!force&&wi===c._npWi)return c._np.off?{...czRestDay(c,di),rt:{},off:1}:czRestDay(c,di);if(!force&&!c._pm&&czOffTr(c.id,czAdd(czMon(),di))&&wi===czWeekIdx(c))return{...czRestDay(c,di),rt:{},off:1};const d=c.planning.days[di]||{j:CZ_JN7[di]};const se=d.type==='Séance';const WV=(d.wkv||{})[wi]||{};
  const ex=se?(d.ex||[]).map((e,i)=>{const b=c.maquette.ex.find(x=>x.seance===d.seance&&x.idx===i+1);const wk=b&&b.weeks[wi];const X=CZM.exo(e.n);if(!wk||wk.off)return{n:e.n,fam:czMvOf(e.n),off:!!(wk&&wk.off),note:e.note};const S=wk.sets.map(s=>({...CZM.calcSet(c,X,b,s),m:s.m}));return{n:e.n,fam:czMvOf(e.n),S,X,note:e.note,meth:b.meth}}).map((e,i)=>({...e,oi:i})):[];{const oW=(d.ordW||{})[wi];if(oW&&oW.length===ex.length&&ex.every((_,i)=>oW.includes(i))){const E0=ex.slice();oW.forEach((v,i)=>{ex[i]=E0[v]})}}
  const rt={...c.planning.routine,...(d.routine||{}),...(WV.routine||{})};const card=WV.cardio!==undefined?WV.cardio:d.cardio;
  const R={d,se,ex,rt,card,extra:d.extra||[],cn:WV.cnote||[]};return tst&&se?czTestDay(R,tst):R}
 /* v135 · mode de diète d'une semaine : choix explicite > automatique (vacances, fêtes, nutrition off) > mode par défaut */
 const czWeekAuto=w=>!!w&&(/vacances|f[êe]tes?/i.test(w.etat||'')||/(^|\W)off(\W|$)|vacances|f[êe]tes?|libre/i.test(w.nut||'')||/^off$/i.test(w.ph||'')||(+w.off||0)>=7);
-function czWeekMode(c,w){return(w&&w.dmode)||(czWeekAuto(w)&&c.dcfg.mode==='stricte'?'libre':c.dcfg.mode)}
+function czWeekMode(c,w){if(w&&w.d&&czOffWk(c.id,w.d,'di'))return'libre';return(w&&w.dmode)||(czWeekAuto(w)&&c.dcfg.mode==='stricte'?'libre':c.dcfg.mode)}
 /* v633 · mode de diète jour par jour (w.dmodes[0..6], null = mode de la semaine) */
-function czDayMode(c,w,di){const a=w&&w.dmodes;return(a&&a[di])||czWeekMode(c,w)}
+function czDayMode(c,w,di){if(w&&w.d&&czOffDi(c.id,czAdd(w.d,di)))return'libre';const a=w&&w.dmodes;return(a&&a[di])||czWeekMode(c,w)}
 function czDayModes(c,w){return[0,1,2,3,4,5,6].map(i=>czDayMode(c,w,i))}
 function czWeekMix(c,w){const D=czDayModes(c,w);return D.some(x=>x!==D[0])}
 function czWeekEdit(c,w){const D=czDayModes(c,w);return D.includes('stricte')?'stricte':D.includes('macros')?'macros':'libre'}
@@ -6058,7 +6069,7 @@ const CZ_RECI={pesee:['scale','Pesée'],photos:['cam','Photos'],mens:['ruler','M
 function WeekBoard({c,cur,setTab,compact}){useCS();let C=czClient(c.id)||c;const W=C.weeks;const i0=Math.max(0,W.findIndex(w=>w.d===cur.d));const[ix,setIx]=useState(i0);const w=W[ix]||cur;C=czOn(C,w.d);
  const b=C.maquette.ex[0];const wi=b?Math.max(0,b.weeks.findIndex(x=>x.w===w.s)):0;const npW=czNoProgW(C,w.d);const PAw=czProgAt(C,w.d);const mon=czD(w.d);const today=czIso(new Date());
  const v=czWeekMode(C,w)==='stricte'?czDietFor(C,w).v:null;const rec={...CZ_REC0,...((C.cfg||{}).rec||{})};const msgs=czAthMsgs(C.id);
- const days=CZ_JN7.map((j,di)=>{const D=(npW?czRestDay(C,di):czAthDay(C,di,PAw?PAw.k:wi,w.test?w:0,1));const dt=new Date(mon);dt.setDate(mon.getDate()+di);const iso=czIso(dt);
+ const days=CZ_JN7.map((j,di)=>{const D=(npW||czOffTr(C.id,czAdd(w.d,di))?czRestDay(C,di):czAthDay(C,di,PAw?PAw.k:wi,w.test?w:0,1));const dt=new Date(mon);dt.setDate(mon.getDate()+di);const iso=czIso(dt);
   let ton=0,sec=0;D.ex.forEach(e=>(e.S||[]).forEach(s=>{ton+=s.ton!=null?+s.ton:(+s.cr||0)*(+s.rep||0)*(s.sides||1);sec+=(+s.tut||0)*(s.tsides||1)+(+s.rest||0)}));
   const a=v&&czAltFor(v,di,C,w.d);const meals=v?(a?a.meals:v.meals):[];const T=czSum(meals.flatMap(m=>m.items.map(czItem)));
   const tasks=Object.entries(CZ_RECI).filter(([k])=>{const r=rec[k];return r&&r.f&&r.f!=='Off'&&(r.j||[]).includes(di)}).map(([k,x])=>x);
@@ -7673,11 +7684,22 @@ function VisCycEd({y,c,V,onSave,onDel,onClose,onChem}){const[x,setX]=useState({p
   <div className="czbtns">${y.id&&html`<button className="czbtn ghost" onClick=${()=>onDel(y.id)}><${CIc} n="trash" s=${13}/>Supprimer le cycle</button>`}<span style=${{flex:1}}></span><button className="czbtn ghost" onClick=${onClose}>Annuler</button><button className="czbtn pri" disabled=${!x.n||!x.from} onClick=${()=>onSave(x,(y.id?'cycle modifié : ':'cycle ajouté : ')+x.n)}>Enregistrer</button></div>`}</div></${Modal}>`}
 function VisProtoEd({c,id,onClose}){useCS();const L=czCycles(c);const y=L.find(x=>x.id===id);useEffect(()=>{if(!y)onClose()},[!!y]);if(!y)return null;const sv=(N,l)=>CZS.set(c.id,'proto','cyc',N,'Protocole · '+l);
  return html`<${Modal} title=${y.nom} eyebrow="Cycle · protocole" onClose=${onClose} xl=${1}><${CycleCard} c=${c} y=${y} open=${true} tog=${()=>{}} up=${(fn,l)=>sv(L.map(x=>x.id===id?fn(x):x),l)} del=${()=>sv(L.filter(x=>x.id!==id),'cycle « '+y.nom+' » supprimé')} mols=${czMolDB(c)}/></${Modal}>`}
+/* période off pour toute l'équipe, ou seulement une partie */
+function OffCard(){useCS();const O=CZS.ov('_lib','off')||{};const t=czIso(new Date());const R=czR().filter(r=>!r.arch);const L=Object.entries(O).filter(([,o])=>o).sort((a,b)=>a[1].from<b[1].from?1:-1);
+ const S=(id,o,l)=>CZS.set('_lib','off',id,o,'Période off · '+l);
+ const add=()=>{const a=czAdd(czMon(),7);S('o'+Date.now().toString(36),{n:'Période off',from:a,to:czAdd(a,6),tr:1,di:1,ex:[]},'ajoutée')};
+ /* la reprise tombe toujours un lundi : les programmes avancent par semaines entières */
+ const rep=(id,o,v)=>{if(!v)return;const m=czMon(new Date(v+'T12:00'));const x=m<v?czAdd(m,7):m;if(x<=o.from)return czToast('La reprise doit être après le départ');S(id,{...o,to:czAdd(x,-1)},'reprise le '+czDM(x));if(x!==v)czToast('Reprise calée au lundi '+czDM(x))};
+ return html`<section className="czcard cfb ofpc"><div className="cfh"><span className="cfi"><${CIc} n="moon" s=${16}/></span><div><h3>Périodes off</h3></div><button className="czbtn sm" style=${{marginLeft:'auto'}} onClick=${add}><${CIc} n="plus" s=${13}/>Ajouter</button></div>
+  ${L.map(([id,o])=>html`<div key=${id} className=${'ofpr'+(o.to<t?' past':'')}><div className="ofpl"><input className="czin" aria-label="Nom" defaultValue=${o.n||''} onKeyDown=${e=>e.stopPropagation()} onBlur=${e=>{const v=e.target.value.trim();if(v&&v!==o.n)S(id,{...o,n:v},'renommée')}}/><label>Du<input className="czin" type="date" value=${o.from} onChange=${e=>{const v=e.target.value;if(v&&v<=o.to)S(id,{...o,from:v},'départ le '+czDM(v))}}/></label><label>Reprise<input className="czin" type="date" value=${czAdd(o.to,1)} onChange=${e=>rep(id,o,e.target.value)}/></label>
+   <span className="ofpk">${[['tr','Entraînement'],['di','Diète']].map(([k,l])=>html`<button key=${k} aria-pressed=${!!o[k]} onClick=${()=>S(id,{...o,[k]:o[k]?0:1},l+(o[k]?' maintenu':' off'))}>${l}</button>`)}</span><button className="czbtn sm ghost" aria-label="Supprimer" onClick=${()=>S(id,null,'supprimée')}><${CIc} n="trash" s=${13}/></button></div>
+   <div className="ofpa">${R.map(r=>{const on=!(o.ex||[]).includes(r.id);return html`<button key=${r.id} aria-pressed=${on} onClick=${()=>S(id,{...o,ex:on?[...(o.ex||[]),r.id]:(o.ex||[]).filter(x=>x!==r.id)},(r.prenom||r.n)+(on?' retiré':' ajouté'))}>${r.prenom||r.n}</button>`})}</div></div>`)}</section>`}
 function VisVacEd({v,onSave,onDel,onClose}){const[x,setX]=useState({...v});const own=v.id&&!String(v.id).startsWith('tl');
  return html`<${Modal} title=${own?'Vacances':'Nouvelles vacances'} eyebrow="Périodisation" onClose=${onClose}><div className="visfe">
   <label className="pwf"><small>Nom</small><input value=${x.n||''} onInput=${e=>setX({...x,n:e.target.value})} onKeyDown=${e=>e.stopPropagation()}/></label>
   <div className="pwfs"><label className="pwf"><small>Du</small><input type="date" value=${x.from||''} onChange=${e=>setX({...x,from:e.target.value})}/></label><label className="pwf"><small>Au</small><input type="date" value=${x.to||''} onChange=${e=>setX({...x,to:e.target.value})}/></label></div>
   <div className="pwf"><small>Entraînement</small><div className="vkind">${CZ_VTR.map(([k,l,ic])=>html`<button key=${k} type="button" className=${'vkc'+((x.tr||'ok')===k?' on':'')} style=${{'--kc':'#2E7280'}} onClick=${()=>setX({...x,tr:k})}><span><${CIc} n=${ic} s=${15}/></span><b>${l}</b></button>`)}</div></div>
+  <div className="pwf"><small>Diète</small><div className="vkind">${[['','Suivie','food'],['off','Off','moon']].map(([k,l,ic])=>html`<button key=${l} type="button" className=${'vkc'+((x.di||'')===k?' on':'')} style=${{'--kc':'#2E7280'}} onClick=${()=>setX({...x,di:k||undefined})}><span><${CIc} n=${ic} s=${15}/></span><b>${l}</b></button>`)}</div></div>
   ${v.src==='ath'&&html`<p className="czmut">Déclarées par l'athlète</p>`}
   <div className="czbtns">${v.id&&html`<button className="czbtn ghost" onClick=${()=>onDel(v.id)}><${CIc} n="trash" s=${13}/>Supprimer</button>`}<span style=${{flex:1}}></span><button className="czbtn ghost" onClick=${onClose}>Annuler</button><button className="czbtn pri" disabled=${!x.from||!x.to||x.to<x.from} onClick=${()=>onSave(x,'vacances '+czDM(x.from)+' → '+czDM(x.to))}>Enregistrer</button></div></div></${Modal}>`}
 /* v299 · texte libre mis en forme (listes « clé : valeur ») */
@@ -8644,6 +8666,7 @@ function czOvAnalyse(c,cur){const A=[];const W=czWeightsOf(c.id,c);const last=W.
  /* entraînement */
  try{const P=Object.values(CZS.ov(c.id,'perf')||{}).filter(p=>p&&p.wk===mon);const nS=c.planning.days.filter(d=>d.type==='Séance').length;const di=(new Date().getDay()+6)%7;const due=c.planning.days.filter((d,i)=>d.type==='Séance'&&i<=di).length;
   const done=P.filter(p=>p.n>0).length;const full=P.filter(p=>p.tot&&p.n>=p.tot).length;
+  if(c._np&&c._np.off){A.push({ic:'moon',k:'Entraînement',v:'Off',m:c._np.off.n+', reprise le '+czDM(czAdd(c._np.off.to,1)),s:'',lv:'ok',tab:'prog',g:null});throw 0}
   if(c._np){A.push({ic:'lift',k:'Programmation',v:'Aucune cette semaine',m:czNoEm(c._np.last.name||'Bloc')+' terminé le '+czDM(c._np.end)+(done?' · '+done+' séance'+(done>1?'s':'')+' hors prog':''),s:'crée la prochaine programmation',lv:'mid',tab:'prog',g:null});throw 0}
   A.push({ic:'lift',k:'Séances de la semaine',v:done+' / '+nS,s:due?(done>=due?'à jour':(due-done)+' séance'+(due-done>1?'s':'')+' en retard')+(full<done?' · '+(done-full)+' incomplète'+(done-full>1?'s':''):''):'semaine pas encore commencée',lv:done>=due?'ok':due-done===1?'mid':'bad',tab:'prog',g:nS?done/nS:null});
   const tp=P.reduce((a,p)=>a+(+p.tonP||0),0),tr=P.reduce((a,p)=>a+(+p.tonR||0),0);if(tp>0){const r=tr/tp;A.push({ic:'bolt',k:'Tonnage réalisé',v:Math.round(r*100)+' %',m:fmt(tr/1000,1)+' / '+fmt(tp/1000,1)+' t',s:fmt(tr/1000,1)+' t sur '+fmt(tp/1000,1)+' t prévues (séances commencées)',lv:r>=.9?'ok':r>=.7?'mid':'bad',tab:'prog',g:Math.min(1,r)})}}catch(e){}
@@ -8668,7 +8691,7 @@ function OvDayNote({cid,iso}){const v=czDNote(cid,iso);return html`<div classNam
 function OvWeek({c,cur,setTab}){useCS();let C=czClient(c.id)||c;const W=C.weeks;const i0=Math.max(0,W.findIndex(w=>w.d===cur.d));const[ix,setIx]=useState(i0);const w=W[ix]||cur;C=czOn(C,w.d);
  const b=C.maquette.ex[0];const wi=b?Math.max(0,b.weeks.findIndex(x=>x.w===w.s)):0;const npW=czNoProgW(C,w.d);const PAw=czProgAt(C,w.d);const mon=czD(w.d);const today=czIso(new Date());
  const v=czWeekMode(C,w)==='stricte'?czDietFor(C,w).v:null;const rec={...CZ_REC0,...((C.cfg||{}).rec||{})};const F=czAthFeed(C.id);const WP=czWeightsOf(C.id,C);
- const days=CZ_JN7.map((j,di)=>{const D=(npW?czRestDay(C,di):czAthDay(C,di,PAw?PAw.k:wi,w.test?w:0,1));const dt=new Date(mon);dt.setDate(mon.getDate()+di);const iso=czIso(dt);
+ const days=CZ_JN7.map((j,di)=>{const D=(npW||czOffTr(C.id,czAdd(w.d,di))?czRestDay(C,di):czAthDay(C,di,PAw?PAw.k:wi,w.test?w:0,1));const dt=new Date(mon);dt.setDate(mon.getDate()+di);const iso=czIso(dt);
   let ton=0,sec=0;D.ex.forEach(e=>(e.S||[]).forEach(s=>{ton+=s.ton!=null?+s.ton:(+s.cr||0)*(+s.rep||0)*(s.sides||1);sec+=(+s.tut||0)*(s.tsides||1)+(+s.rest||0)}));
   const a=v&&czAltFor(v,di,C,w.d);const meals=v?(a?a.meals:v.meals):[];const T=czSum(meals.flatMap(m=>m.items.map(czItem)));
   const tasks=Object.entries(CZ_RECI).filter(([k])=>{const r=rec[k];return r&&r.f&&r.f!=='Off'&&(r.j||[]).includes(di)}).map(([k,x])=>x);
@@ -8772,7 +8795,7 @@ function czDayAudit(c,ws){const C=czClient(c.id)||c;const today=czIso(new Date()
  const T0=czTrackT0(c.id);
  return days.map((d,i)=>{const past=d<today,isT=d===today,fut=d>today;const ev=(L.D[i]||{ev:[]}).ev;
   /* entraînement */
-  const S=[];SD.forEach((Dd,si)=>{if(JM[si]!==i)return;const l=LG[si];if(npL&&!l)return;const st=l?czLogStats(c,l):null;const status=l&&(l.end||(st&&st.sd>=st.st&&st.st))?'done':l&&st&&st.sd?'part':d<today?'miss':'next';
+  const S=[];SD.forEach((Dd,si)=>{if(JM[si]!==i)return;const l=LG[si];if((npL||czOffTr(c.id,d))&&!l)return;const st=l?czLogStats(c,l):null;const status=l&&(l.end||(st&&st.sd>=st.st&&st.st))?'done':l&&st&&st.sd?'part':d<today?'miss':'next';
    const adj=[];if(l)(l.ex||[]).forEach((e,ei)=>{const r=czExDev(C,l,e,ei);const pct=r?czAdjSug(r.dev):0;if(pct){const k=l.d+'|'+si+'|'+czFold(e.n);adj.push({e,ei,r,pct,done:ADJ[k]})}});
    S.push({si,Dd,l,st,adj,status,ev:{sub:status==='miss'?'manquée':status==='next'?'à venir':''}})});
   const card=ev.filter(x=>x.k==='cardio');
@@ -8868,7 +8891,7 @@ function Overview({c,r,cur,setTab}){useCS();
     ${nextW&&(nextW.plan??nextW.poids)!=null&&html`<p className="czsub">S${nextW.s} visé <b>${fmtW(nextW.plan??nextW.poids)} kg</b></p>`}</${CzTile}>
    <${CzTile} tone="wine" ic="flame" k=${'Diète S'+(cur.s??'')} v=${kc?fmt(kc):'—'} u="kcal" sub=${czNoEm(cur.nut)||''} onClick=${()=>setTab('diet')}>
     <div className="czmac">${[['P',cur.p],['G',cur.g],['L',cur.l]].map(([l,v])=>html`<span key=${l}>${l} <b>${v??'—'}</b></span>`)}</div></${CzTile}>
-   <${CzTile} tone="sage" ic="lift" k=${c._np?'Bloc terminé · sans prog':'Bloc · semaine '+(cyc>=0?cyc+1+'/'+c.maquette.ex[0].weeks.length:'—')} v=${ton?fmt(ton/1000,1):'—'} u="t" sub=${c.planning.days.filter(d=>d.type==='Séance').length+' séances'+(cur.int?' · '+fmt(cur.int*100)+' %':'')} onClick=${()=>setTab('prog')}/>
+   <${CzTile} tone="sage" ic="lift" k=${c._np?(c._np.off?'Entraînement off':'Bloc terminé · sans prog'):'Bloc · semaine '+(cyc>=0?cyc+1+'/'+c.maquette.ex[0].weeks.length:'—')} v=${ton?fmt(ton/1000,1):'—'} u="t" sub=${c.planning.days.filter(d=>d.type==='Séance').length+' séances'+(cur.int?' · '+fmt(cur.int*100)+' %':'')} onClick=${()=>setTab('prog')}/>
    <${CzTile} tone="ice" ic="trophy" k="Prochain cap" v=${capD?Math.max(0,Math.round((czD(capD)-czD(czMon()))/6048e5)):'—'} u=${capD?'sem.':''} sub=${capD?capN+' · '+czDM(capD):'aucun objectif daté'} onClick=${()=>setTab('vis')}/>
   </div>
   <${OvSuivi} key=${'ovs'+c.id} c=${c} setTab=${setTab}/>
@@ -9513,8 +9536,8 @@ function ProgTrack({c,ws0,bilan}){useCS();const[ws,setWs]=useState(()=>ws0||czMo
  const items0=SD.map((D,si)=>{let j=TR_J.indexOf(czNm(D.j));const l=LG[si];if(j<0&&l&&l.d&&l.d>=ws&&l.d<=czAdd(ws,6))j=Math.round((czD(l.d)-czD(ws))/864e5);if(j<0){j=0;while(used.has(j)&&j<6)j++}used.add(j);
   const d=days[j];const st=l?czLogStats(c,l):null;const status=l&&(l.end||(st&&st.sd>=st.st&&st.st))?'done':l&&st&&st.sd?'part':d<today?'miss':d===today?'today':'next';
   return{D,si,j,d,l,st,status,rep:R.filter(r=>r.key!=null&&/^\d+-/.test(String(r.key))?String(r.key).split('-')[0]===String(si):r.d===d)}});
- const items=npT?items0.filter(x=>x.l):items0;
- const CD=(()=>{try{const C=c;const wi=PAt?PAt.k:czWeekIdx(C);let ok={};try{const o=athGet(c.id,'cardio-ok',null);ok={...((o&&o.h)||{})};if(o&&o.d)ok[o.d]=o.v}catch(e){}return days.map((d,i)=>{const A=npT?czRestDay(C,i):czAthDay(C,i,wi,0,1);const dn=ok[d]===true||(ok[d]&&typeof ok[d]==='object'&&Object.values(ok[d]).some(Boolean));return[...czCardParts(A.card).map(x=>({ic:x.k==='abdos'?'body':'heart',t:x.short,full:x.full,dn})),...(A.extra||[]).map(x=>({ic:'bolt',t:x.t,full:[x.min?x.min+' min':'',x.rpe?'RPE '+x.rpe:''].filter(Boolean).join(' · '),dn}))]})}catch(e){return days.map(()=>[])}})();
+ const items=npT?items0.filter(x=>x.l):items0.filter(x=>x.l||!czOffTr(c.id,x.d));
+ const CD=(()=>{try{const C=c;const wi=PAt?PAt.k:czWeekIdx(C);let ok={};try{const o=athGet(c.id,'cardio-ok',null);ok={...((o&&o.h)||{})};if(o&&o.d)ok[o.d]=o.v}catch(e){}return days.map((d,i)=>{const A=npT||czOffTr(c.id,d)?czRestDay(C,i):czAthDay(C,i,wi,0,1);const dn=ok[d]===true||(ok[d]&&typeof ok[d]==='object'&&Object.values(ok[d]).some(Boolean));return[...czCardParts(A.card).map(x=>({ic:x.k==='abdos'?'body':'heart',t:x.short,full:x.full,dn})),...(A.extra||[]).map(x=>({ic:'bolt',t:x.t,full:[x.min?x.min+' min':'',x.rpe?'RPE '+x.rpe:''].filter(Boolean).join(' · '),dn}))]})}catch(e){return days.map(()=>[])}})();
  const FW=(()=>{try{if(npT)return null;const C=czClient(c.id)||c;const L=czWeekLoad(C,czWeekIdx(C));const F=L.byDay.filter(Boolean).map(x=>x.fat);if(!F.length)return null;return{avg:F.reduce((a,b)=>a+b,0)/F.length,max:Math.max(...F)}}catch(e){return null}})();
  const W=czWkNo(c,ws);
  /* v294 · cardio / abdos / séances spé = vraies séances avec statut */
@@ -9989,7 +10012,7 @@ function poseAssign(probs,cols,req){const C=probs.map(P=>cols.map(k=>-Math.log((
 function czLived(c,ws){const today=czIso(new Date());const days=[...Array(7)].map((_,i)=>czAdd(ws,i));const D=days.map(d=>({d,ev:[]}));const at=d=>days.indexOf(d);
  /* séances */
  let SD=[],LG={};try{SD=czSessDays(c);LG=czWeekLogs(c,ws)}catch(e){}const used=new Set();let npL=null;try{npL=czNoProgW(c,ws)}catch(e){}
- SD.forEach((Sd,si)=>{let j=TR_J.indexOf(czNm(Sd.j));const l=LG[si];if(npL&&!l)return;if(j<0&&l&&l.d&&l.d>=ws&&l.d<=czAdd(ws,6))j=at(l.d);if(j<0){j=0;while(used.has(j)&&j<6)j++}used.add(j);const d=days[j];let st=null;try{st=l?czLogStats(c,l):null}catch(e){}
+ SD.forEach((Sd,si)=>{let j=TR_J.indexOf(czNm(Sd.j));const l=LG[si];if(npL&&!l)return;if(j<0&&l&&l.d&&l.d>=ws&&l.d<=czAdd(ws,6))j=at(l.d);if(j<0){j=0;while(used.has(j)&&j<6)j++}used.add(j);const d=days[j];if(!l&&czOffTr(c.id,d))return;let st=null;try{st=l?czLogStats(c,l):null}catch(e){}
   const s=l&&(l.end||(st&&st.sd>=st.st&&st.st))?'done':l&&st&&st.sd?'part':d<today?'miss':'next';
   D[j].ev.push({k:'sess',st:s,ic:'lift',t:npL?((l&&l.name)||Sd.nom||'Séance')+' · hors programme':(Sd.nom||Sd.seance||'Séance'),sub:s==='done'?'faite'+(st&&st.tonP?' · '+Math.round(st.ton/st.tonP*100)+' % du tonnage':''):s==='part'?'partielle · '+st.sd+'/'+st.st+' séries':s==='miss'?'manquée':'à venir',warn:s==='miss'})});
  /* cardio & spé prévus (cochés par l'athlète = faits) */
@@ -10572,7 +10595,7 @@ function czNxUnl(cid,k){const o=(((CZS.ov(cid,'cfg')||{}).nxv)||{})[czNxD()]||{}
  const dz=Math.round((new Date(czIso(at)+'T00:00:00')-new Date(czIso(new Date())+'T00:00:00'))/864e5);const jr0=at.toLocaleDateString('fr-FR',{weekday:'long'});const jr=dz===0?'aujourd’hui':dz===1?'demain':jr0.charAt(0).toUpperCase()+jr0.slice(1);const when=jr+(dz>1?' '+czDM(czIso(at)):'')+(at.getHours()?' à '+String(at.getHours()).padStart(2,'0')+':00':'');
  return{man,at,inn,when,txt:(man?'Verrouillée par ton coach · au plus tard ':'Se déverrouille ')+when}}
 function czNxVis(cid,k){const o=(((CZS.ov(cid,'cfg')||{}).nxv)||{})[czNxD()]||{};return o[k]==null?czNxAuto(k):!!o[k]}
-function athNextSess(cid){try{let C=czClient(cid);if(!C)return null;const nd=czNxD();if(!(C.weeks||[]).some(w=>w.d===nd))return{none:1};const gN=store.get('gym-now',null);if(gN&&czLib().gyms[gN])C={...C,gym:gN};const C1=czOn(C,nd);const chg=C1!==C;C=C1;const NA=czProgAt(C,nd);const wi=NA?NA.k:czWeekIdx(C,nd);const b=C.maquette&&C.maquette.ex[0];if(!b||wi>=b.weeks.length||(!chg&&wi===czWeekIdx(C)))return{none:1};return{S:czAthSess(C,wi,0),wk:C.weeks.find(w=>w.d===nd)}}catch(e){return{none:1}}}
+function athNextSess(cid){try{let C=czClient(cid);if(!C)return null;const nd=czNxD();if(czOffWk(cid,nd,'tr'))return{none:1};if(!(C.weeks||[]).some(w=>w.d===nd))return{none:1};const gN=store.get('gym-now',null);if(gN&&czLib().gyms[gN])C={...C,gym:gN};const C1=czOn(C,nd);const chg=C1!==C;C=C1;const NA=czProgAt(C,nd);const wi=NA?NA.k:czWeekIdx(C,nd);const b=C.maquette&&C.maquette.ex[0];if(!b||wi>=b.weeks.length||(!chg&&wi===czWeekIdx(C)))return{none:1};return{S:czAthSess(C,wi,0),wk:C.weeks.find(w=>w.d===nd)}}catch(e){return{none:1}}}
 function SeanceDesk({demo}){useCS();const days0Def=(()=>{const w=(new Date().getDay()+6)%7;const dd=SD_DN.map(d=>MARG22.find(x=>x.day===d));return dd[w]?w:(dd.slice(w).findIndex(Boolean)>=0?w+dd.slice(w).findIndex(Boolean):Math.max(0,dd.findIndex(Boolean)))})();const[g,setG]=usePersist('guided',false);const[rc,setRc]=useState(null);const[wv,setWv]=useState(0);const[fz,setFz]=useState(null);const[reports,setReports]=usePersist('reports',[]);const wk=weekNow();const wd0=(new Date().getDay()+6)%7;const cid=ATHP||'valentin-clain';
  const NX=wv?athNextSess(cid):null;const lockN=!czNxVis(cid,'tr');const SS=wv?((NX&&NX.S)||[]):MARG22;const mon=wv?czNxD():czIso(czMon());const wd=wv?-1:wd0;
  const days=SD_DN.map((d,i)=>{const si=SS.findIndex(x=>x.day===d);return{d,i,si,s:si>=0?SS[si]:null,n:czD(czAdd(mon,i)).getDate(),lbl:wv?(si>=0?'':'Repos'):(WEEKP[i]||{}).s||'Repos'}});
@@ -10814,6 +10837,7 @@ function AthDesk({go,demo}){useCS();const cid=ATHP||'valentin-clain';let C=null;
     ${goal?html`<div className="adgoal"><b className="num">J-${gj}</b><span><small>${goal.kind==='compet'?'Compétition':'Objectif'}</small>${goal.n||'Objectif'} · ${czDM(goal.d)}</span></div>`:''}
     <div className="adhk">${wN&&html`<span><small>Poids</small><b className="num">${kg(wN.w)}<i>kg</i></b>${dW!=null&&html`<em className=${dW>0?'up':'dn'}>${dW>0?'+':'−'}${kg(Math.abs(dW))} en 4 sem.</em>`}</span>`}<span><small>Bilans</small><b className="num">${B.length}</b></span><span><small>Missions</small><b className="num">${nd}/${M.length}</b></span></div></div>`)}
   ${whV()&&html`<div key="wh" data-full="1" className="adw adwhp"><${WhHome} go=${go}/></div>`}
+  <div key="pln" data-full="1" className="adw adwhp adpln"><${AthPlan} n=${10}/></div>
   ${W_('sea','adsea',()=>go('seance'),html`${hd('lift','Séance du jour','Ouvrir')}
    ${S?html`<b className="adbig">${S.nom}</b><p className="admut">${S.n} exercice${S.n>1?'s':''}${S.ton?' · '+fmt(S.ton/1000,1)+' t prévues':''}${S.cd?' · '+S.cd:''}</p><div className="adexl">${(S.lines||[]).slice(0,6).map((l,i)=>html`<span key=${i}><i>${i+1}</i>${String(l).split(' — ')[0].replace(/^\d+\.\s*/,'')}</span>`)}</div><button className="adcta" onClick=${e=>{e.stopPropagation();go('seance')}}><${Ic} n="play" s=${14}/>Voir la séance</button>`:html`<b className="adbig">Repos</b><p className="admut">Récupération : marche légère, sommeil, hydratation.</p>`}`)}
   ${W_('nut','adnut',()=>go('nutri'),html`${hd('flame','Nutrition du jour','Repas')}
