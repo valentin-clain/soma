@@ -1,3 +1,98 @@
+ if(uv.y<m2)c=vec3(.13,.18,.34)+vec3(.05)*uv.y;
+ // sapins
+ for(int i=0;i<7;i++){float x=fract(float(i)*.37+.05);float tx=abs(uv.x-x)*5.;float th=.23+.06*hash(vec2(float(i),3.));if(uv.y<th-tx*.9&&uv.y>.12)c=vec3(.04,.06,.14);}
+ // élan qui passe
+ vec2 e=uv-vec2(uMoose,.17);if(e.x>-.09&&e.x<.11){float body=sdB(vec3(e*vec2(1.,1.),0.),vec3(.06,.028,1.),.02);float lg=min(sdB(vec3(e-vec2(-.04,-.05),0.),vec3(.006,.03,1.),.0),sdB(vec3(e-vec2(.04,-.05),0.),vec3(.006,.03,1.),.0));
+  float hd=sdB(vec3(e-vec2(.085,.03),0.),vec3(.022,.015,1.),.01);float an=sdB(vec3(e-vec2(.08,.065),0.),vec3(.035,.006,1.),.004);if(min(min(body,lg),min(hd,an))<0.)c=vec3(.02,.03,.08);}
+ if(uv.y<.12)c=vec3(.15,.2,.36);
+ // neige
+ for(int i=0;i<3;i++){vec2 q=uv*vec2(14.,10.)*(1.+float(i)*.6)+vec2(sin(uT*.3+float(i))*.4,uT*(.35+float(i)*.15));vec2 f=fract(q)-.5;float h=hash(floor(q)+float(i)*7.);if(h>.6)c+=vec3(.75,.8,.95)*smoothstep(.09,.02,length(f+vec2(h-.8,0.)))*.7;}
+ return c;}
+vec3 lamp(vec3 p,vec3 n,vec3 lp,vec3 lc,float r){vec3 l=lp-p;float d=length(l);l/=d;return lc*max(dot(n,l),0.)/(1.+d*d*r);}
+void main(){vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+ vec3 ro=uCam;vec3 fw=normalize(uTgt-ro);vec3 rt=normalize(cross(fw,vec3(0.,1.,0.)));vec3 up=cross(rt,fw);vec3 rd=normalize(fw*1.75+uv.x*rt+uv.y*up);
+ float t=0.;vec2 h;float minC=1e5;float tc=0.;
+ for(int i=0;i<110;i++){vec3 p=ro+rd*t;h=map(p);if(gCD<minC){minC=gCD;tc=t;}if(h.x<.0012*t)break;t+=h.x*.92;if(t>14.)break;}
+ vec3 p=ro+rd*t;vec3 col=vec3(.004,.006,.014);
+ float flick=.85+.15*sin(uT*9.)*sin(uT*5.3+1.);
+ vec3 LAP=vec3(.02,.93,.22),LAMP=vec3(1.9,1.95,-2.05),FIRE=vec3(-2.45,.45,-1.55),MOON=vec3(-1.,2.2,-2.);
+ if(t<14.){vec3 n=nrm(p);float o=ao(p,n);float m=h.y;
+  vec3 L=lamp(p,n,LAP,vec3(.35,.5,1.)*1.6,2.5)+lamp(p,n,LAMP,vec3(1.,.66,.33)*(1.+uBrew*.5),1.4)+lamp(p,n,FIRE,vec3(1.,.42,.18)*flick*1.1,1.6)+lamp(p,n,MOON,vec3(.25,.32,.6)*.5,.4)+vec3(.075,.09,.17);
+  if(m<5.5){ // personnage : peau lumineuse bleue
+   float fr=pow(1.-max(dot(n,-rd),0.),2.2);vec3 base=m==2.?vec3(.5,.66,1.):m==3.?vec3(.11,.16,.42):m==4.?vec3(.05,.07,.2):vec3(.16,.32,1.);
+   vec3 kd=normalize(vec3(-.45,.75,.55));float dif=max(dot(n,kd),0.)*.8+.2*max(dot(n,normalize(vec3(.6,.2,.5))),0.);float wrap=.5+.5*dot(n,kd);
+   float sp=pow(max(dot(reflect(rd,n),kd),0.),18.);
+   vec3 dk=base*vec3(.12,.16,.35);vec3 lt=mix(base,vec3(.62,.78,1.),m==3.||m==4.?.1:.42);
+   col=mix(dk,lt,smoothstep(-.1,1.,dif*1.05))+base*L*.45+vec3(.35,.55,1.)*fr*(m==3.||m==4.?.3:.9)+vec3(.6,.75,1.)*sp*(m==3.||m==4.?.1:.35);
+   if(m==2.)col+=vec3(.25,.35,.7)*pow(max(dot(n,normalize(vec3(.2,1.,.3))),0.),3.)*.4;
+   if(m==5.)col=vec3(1.)*1.4;col*=mix(.6,1.,o);}
+  else if(m==10.){vec2 g=p.xz*vec2(1.,5.);float pl=step(.04,fract(g.y))*(.85+.15*hash(floor(g)));col=vec3(.085,.09,.16)*pl*(.6+L*1.4)*o;col+=vec3(.15,.25,.6)*exp(-length(p.xz-vec2(0.,.0))*1.8)*.12;}
+  else if(m==11.){col=vec3(.075,.085,.16)*(.7+L*1.5)*o;float pl=step(.03,fract(p.x*2.5+(p.z>-2.59?p.z*2.5:0.)));col*=.85+.15*pl;
+   if(p.z<-2.58){vec2 w=vec2(p.x+1.75,p.y-1.05)/vec2(1.45,1.15);
+    if(w.x>-.03&&w.x<1.03&&w.y>-.03&&w.y<1.03){if(w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){col=sky(w);if(abs(w.x-.5)<.012||abs(w.y-.55)<.012)col=vec3(.06,.08,.18);}else col=vec3(.07,.09,.2);}
+    // trophée d'élan
+    vec2 tq=vec2(p.x-.85,p.y-1.95);float hd=length(tq*vec2(1.6,.75))-.12;vec2 aq=vec2(abs(tq.x)-.22,tq.y-.12);float an=length(aq*vec2(.55,1.6))-.12+.025*sin(atan(aq.y,aq.x)*7.);
+    if(min(hd,an)<0.)col=vec3(.13,.15,.3)*(.8+.4*L.b*2.);
+    // étagère
+    if(abs(p.y-1.55)<.015&&abs(p.x-.85)<.45)col=vec3(.16,.18,.34);}}
+  else if(m==12.){col=vec3(.11,.12,.22)*(.5+L*1.4)*o;}
+  else if(m==13.){col=vec3(.05,.06,.12)*(.3+L);vec3 sp=p-vec3(.02,.89,.27);if(sp.z>-.02&&length(sp.xy)<.03)col+=vec3(.4,.55,1.)*.6;if(p.z<.27&&p.y>.78)col+=vec3(.3,.45,1.)*.5;}
+  else if(m==14.){col=vec3(.07,.08,.16)*(.6+L*1.2)*o;}
+  else if(m==15.){col=vec3(.09,.095,.18)*(.6+L*1.4)*o;}
+  else if(m==16.){col=vec3(.12,.13,.26)*(.6+L*1.3)*o;if(length(p.xy-vec2(2.,1.33))<.015&&p.z>-2.26)col=mix(vec3(1.,.6,.25),vec3(1.,.85,.5),.5+.5*sin(uT*6.))*2.*(1.+uBrew);
+   if(uBrew>.05&&abs(p.x-1.9)<.008&&p.y>1.05&&p.y<1.17&&p.z>-2.26)col=vec3(.6,.35,.15)*2.;}
+  else if(m==17.){col=vec3(.12,.2,.6)*(.3+L)+vec3(.2,.3,.7)*pow(1.-max(dot(n,-rd),0.),2.)*.6;}
+  else if(m==18.){col=vec3(.05,.055,.1)*(.6+L);if(p.z>-1.61&&abs(p.x+2.45)<.2&&abs(p.y-.45)<.17)col=vec3(1.,.45,.15)*flick*(1.2-abs(p.y-.4)*3.)+vec3(.9,.25,.08)*.3;}
+  else if(m==19.){col=vec3(.1,.1,.18)*(.4+L);if(p.y<2.02)col=vec3(1.,.8,.5)*2.;}
+  col=mix(col,vec3(.01,.014,.03),1.-exp(-t*.03));}
+ // halo lumineux du personnage
+ col+=vec3(.18,.32,1.)*exp(-max(minC,0.)*22.)*.32*step(tc,t+.2);
+ // faisceau chaud de la lampe + lueur café
+ vec3 lc=LAMP-ro;float lt=clamp(dot(lc,rd),0.,t);col+=vec3(1.,.6,.3)*.05/(1.+length(ro+rd*lt-LAMP)*12.)*(1.+uBrew);
+ float ft=clamp(dot(FIRE-ro,rd),0.,t);col+=vec3(1.,.4,.15)*.025*flick/(1.+length(ro+rd*ft-FIRE)*6.);
+ // vapeur
+ col=pow(col,vec3(.92));col*=1.-.22*dot(uv,uv);
+ gl_FragColor=vec4(col,1.);}`;
+
+function mountVeille3D(host){const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';host.appendChild(cv);
+ const gl=cv.getContext('webgl',{antialias:false,powerPreference:'high-performance'});if(!gl)throw new Error('webgl');
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,V3_FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+ const U={};const u=n=>U[n]||(U[n]=gl.getUniformLocation(pr,n));const v3=(n,a)=>gl.uniform3f(u(n),a[0],a[1],a[2]);const f1=(n,x)=>gl.uniform1f(u(n),x);
+ let scale=window.__v3Scale||Math.min(1,1.1/Math.max(1,devicePixelRatio||1)*1.15);let ft=[];const rs=()=>{const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight;cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);gl.viewport(0,0,cv.width,cv.height)};rs();addEventListener('resize',rs);
+ // vecteurs
+ const A=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],S=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],Sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],D=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],L=a=>Math.hypot(a[0],a[1],a[2]),N=a=>S(a,1/(L(a)||1)),X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const lerp=(a,b,k)=>a+(b-a)*k,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const angL=(a,b,k)=>{let d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*k};
+ const ik=(s,t,a,b,pole)=>{let d=Sub(t,s);let l=L(d);const mx=a+b-.002;if(l>mx){t=A(s,S(d,mx/l));d=Sub(t,s);l=mx}l=Math.max(l,Math.abs(a-b)+.01);const dir=N(d);const ca=(a*a+l*l-b*b)/(2*a*l);const sa=Math.sqrt(Math.max(0,1-ca*ca));let pp=Sub(pole,S(dir,D(pole,dir)));pp=N(pp);return{e:A(s,A(S(dir,a*ca),S(pp,a*sa))),t}};
+ // poses : mains en repère local (x = droite écran quand il nous fait face, y haut, z devant), relatif au bassin
+ const SEAT=[0,-.42],MACH=[1.9,-1.78];
+ const P={
+  type:{pos:SEAT,yaw:0,up:0,rh:[.17,.26,.42],lh:[-.17,.26,.42],hy:0,hp:.18,ex:0,ey:-.6,typ:1},
+  think:{pos:SEAT,yaw:0,up:0,rh:[.03,.63,.2],lh:[-.17,.26,.42],hy:.25,hp:-.32,ex:.6,ey:1,typ:0,pr:[.2,-1,.4]},
+  think2:{pos:SEAT,yaw:0,up:0,rh:[.03,.63,.2],lh:[-.17,.26,.42],hy:-.15,hp:-.38,ex:-.5,ey:1,typ:0,pr:[.2,-1,.4]},
+  grab:{pos:SEAT,yaw:0,up:0,rh:[.5,.32,.4],lh:[-.17,.26,.42],hy:.35,hp:.25,ex:.8,ey:-.6,typ:0},
+  stand:{pos:SEAT,yaw:0,up:1,rh:[.24,.36,.22],lh:[-.3,-.06,.06],hy:.2,hp:0,ex:.4,ey:0,typ:0},
+  walkTo:{pos:MACH,yaw:Math.PI,up:1,rh:[.24,.36,.22],lh:[-.3,-.06,.06],hy:0,hp:0,ex:0,ey:0,typ:0,walk:1},
+  place:{pos:MACH,yaw:Math.PI,up:1,rh:[.0,.43,.38],lh:[-.3,-.06,.06],hy:0,hp:.25,ex:0,ey:-.5,typ:0},
+  brew:{pos:MACH,yaw:Math.PI,up:1,rh:[.3,-.06,.06],lh:[-.3,-.06,.06],hy:-.5,hp:-.1,ex:-.8,ey:.2,typ:0},
+  take:{pos:MACH,yaw:Math.PI,up:1,rh:[.0,.43,.38],lh:[-.3,-.06,.06],hy:0,hp:.2,ex:0,ey:-.5,typ:0},
+  turn:{pos:MACH,yaw:-.95,up:1,rh:[.24,.36,.22],lh:[-.3,-.06,.06],hy:0,hp:0,ex:0,ey:0,typ:0},
+  walkBack:{pos:[.9,-1.05],yaw:-.95,up:1,rh:[.24,.36,.22],lh:[-.3,-.06,.06],hy:0,hp:0,ex:0,ey:0,typ:0,walk:1},
+  sip:{pos:[.25,-.6],yaw:-.95,up:1,rh:[.05,.72,.16],lh:[-.3,-.06,.06],hy:0,hp:-.15,ex:0,ey:.2,typ:0,walk:1},
+  sit:{pos:SEAT,yaw:0,up:0,rh:[.5,.32,.4],lh:[-.17,.26,.42],hy:.2,hp:.2,ex:.5,ey:-.5,typ:0},
+  look:{pos:SEAT,yaw:0,up:0,rh:[.17,.26,.42],lh:[-.17,.26,.42],hy:-.75,hp:-.08,ex:-1,ey:.2,typ:0},
+ };
+ // [durée, pose, tasse : desk|hand|mach, évènement]
+ const SC=[[7,'type','desk'],[1.3,'think','desk'],[3.4,'think2','desk'],[1.2,'type','desk'],[6,'type','desk'],[1.2,'grab','desk'],[1.4,'stand','hand'],[3.4,'walkTo','hand'],[1.1,'place','mach'],[5.5,'brew','mach','brew'],[1.1,'take','hand'],[1.2,'turn','hand'],[1.8,'walkBack','hand'],[2,'sip','hand'],[1.6,'sit','desk'],[6,'type','desk'],[1.3,'look','desk','moose'],[4.2,'look','desk'],[1.2,'type','desk'],[5,'type','desk']];
+ const T=SC.reduce((a,s)=>a+s[0],0);const st=[];let acc=0;SC.forEach(s=>{st.push(acc);acc+=s[0]});
+ const mix=(A0,B0,k)=>{const o={};for(const key in B0){const a=A0[key],b=B0[key];o[key]=Array.isArray(b)?b.map((x,i)=>lerp(a?a[i]:x,x,k)):key==='yaw'?angL(a??b,b,k):typeof b==='number'?lerp(a??b,b,k):b}return o};
+ let raf=0,t0=performance.now(),blinkT=2,blink=0,brew=0,dist=0,lastPos=null,moose=-1;
+ const frame=now0=>{const now=window.__vsT!=null?t0+window.__vsT*1000:now0;const time=(now-t0)/1000;const tt=((time%T)+T)%T;let i=st.length-1;while(i>0&&st[i]>tt)i--;const seg=SC[i],prev=SC[(i-1+SC.length)%SC.length];const kraw=(tt-st[i])/seg[0];
+  const kp=ease(Math.min(1,kraw*seg[0]/Math.min(seg[0],1.2)));const kpos=P[seg[1]].walk||seg[1]==='walkTo'?ease(kraw):kp;let p=mix(P[prev[1]],P[seg[1]],kp);p.pos=[lerp(P[prev[1]].pos[0],P[seg[1]].pos[0],kpos),lerp(P[prev[1]].pos[1],P[seg[1]].pos[1],kpos)];
+  if(P[seg[1]].walk){const dx=P[seg[1]].pos[0]-P[prev[1]].pos[0],dz=P[seg[1]].pos[1]-P[prev[1]].pos[1];if(Math.hypot(dx,dz)>.05)p.yaw=angL(P[prev[1]].yaw,Math.atan2(dx,dz),Math.min(1,kraw*4))}
+  if(seg[1]==='sit')p.yaw=angL(-.95,0,Math.min(1,kraw*2));
+  const cur=[p.pos[0],p.pos[1]];if(lastPos)dist+=Math.hypot(cur[0]-lastPos[0],cur[1]-lastPos[1]);lastPos=cur;const walking=P[seg[1]].walk||(seg[1]==='walkTo');const ph=dist*9.5;
   const yaw=p.yaw;const F=[Math.sin(yaw),0,Math.cos(yaw)],R=[Math.cos(yaw),0,-Math.sin(yaw)];
   const breath=Math.sin(time*1.7)*.006;const pelY=lerp(.53,.95,p.up)+(walking?Math.abs(Math.sin(ph))*.018:0);
   const Pv=[p.pos[0],pelY,p.pos[1]];
@@ -120,7 +215,7 @@ function czNxUnl(cid,k){const o=(((CZS.ov(cid,'cfg')||{}).nxv)||{})[czNxD()]||{}
  const dz=Math.round((new Date(czIso(at)+'T00:00:00')-new Date(czIso(new Date())+'T00:00:00'))/864e5);const jr0=at.toLocaleDateString('fr-FR',{weekday:'long'});const jr=dz===0?'aujourd’hui':dz===1?'demain':jr0.charAt(0).toUpperCase()+jr0.slice(1);const when=jr+(dz>1?' '+czDM(czIso(at)):'')+(at.getHours()?' à '+String(at.getHours()).padStart(2,'0')+':00':'');
  return{man,at,inn,when,txt:(man?'Verrouillée par ton coach · au plus tard ':'Se déverrouille ')+when}}
 function czNxVis(cid,k){const o=(((CZS.ov(cid,'cfg')||{}).nxv)||{})[czNxD()]||{};return o[k]==null?czNxAuto(k):!!o[k]}
-function athNextSess(cid){try{let C=czClient(cid);if(!C)return null;const nd=czNxD();if(czOffWk(cid,nd,'tr'))return{none:1};if(!(C.weeks||[]).some(w=>w.d===nd))return{none:1};const gN=store.get('gym-now',null);if(gN&&czLib().gyms[gN])C={...C,gym:gN};const C1=czOn(C,nd);const chg=C1!==C;C=C1;const NA=czProgAt(C,nd);const wi=NA?NA.k:czWeekIdx(C,nd);const b=C.maquette&&C.maquette.ex[0];if(!b||wi>=b.weeks.length||(!chg&&wi===czWeekIdx(C)))return{none:1};return{S:czAthSess(C,wi,0),wk:C.weeks.find(w=>w.d===nd)}}catch(e){return{none:1}}}
+function athNextSess(cid){try{let C=czClient(cid);if(!C)return null;const nd=czNxD();if(czOffWk(cid,nd,'tr')&&!czMvAny(cid,nd))return{none:1};if(!(C.weeks||[]).some(w=>w.d===nd))return{none:1};const gN=store.get('gym-now',null);if(gN&&czLib().gyms[gN])C={...C,gym:gN};const C1=czOn(C,nd);const chg=C1!==C;C=C1;const NA=czProgAt(C,nd);const wi=NA?NA.k:czWeekIdx(C,nd);const b=C.maquette&&C.maquette.ex[0];if(!b||wi>=b.weeks.length||(!chg&&wi===czWeekIdx(C)))return{none:1};return{S:czAthSess(C,wi,0),wk:C.weeks.find(w=>w.d===nd)}}catch(e){return{none:1}}}
 function SeanceDesk({demo}){useCS();const days0Def=(()=>{const w=(new Date().getDay()+6)%7;const dd=SD_DN.map(d=>MARG22.find(x=>x.day===d));return dd[w]?w:(dd.slice(w).findIndex(Boolean)>=0?w+dd.slice(w).findIndex(Boolean):Math.max(0,dd.findIndex(Boolean)))})();const[g,setG]=usePersist('guided',false);const[rc,setRc]=useState(null);const[wv,setWv]=useState(0);const[fz,setFz]=useState(null);const[reports,setReports]=usePersist('reports',[]);const wk=weekNow();const wd0=(new Date().getDay()+6)%7;const cid=ATHP||'valentin-clain';
  const NX=wv?athNextSess(cid):null;const lockN=!czNxVis(cid,'tr');const SS=wv?((NX&&NX.S)||[]):MARG22;const mon=wv?czNxD():czIso(czMon());const wd=wv?-1:wd0;
  const days=SD_DN.map((d,i)=>{const si=SS.findIndex(x=>x.day===d);return{d,i,si,s:si>=0?SS[si]:null,n:czD(czAdd(mon,i)).getDate(),lbl:wv?(si>=0?'':'Repos'):(WEEKP[i]||{}).s||'Repos'}});
@@ -524,12 +619,12 @@ function CmCheckIn({cid,onClose}){const prev=useRef(ATHP);ATHP=cid;try{athBind(c
  const go=k=>{if(!k||/^(bilans|main|bilan:)/.test(k))onClose()};
  return ReactDOM.createPortal(html`<div className="cmci"><div className="phone gphone"><${MountainBg}/><div className="scroll"><div className="tabv l"><${AthSafe}><${CheckIn} onBack=${onClose} prepa=${null} go=${go}/></${AthSafe}></div></div></div></div>`,document.body)}
 function CmAth({id,go,opt}){useCS();let c=null;try{c=czClient(id)}catch(e){}const r=(()=>{try{return czR(1).find(x=>x.id===id)}catch(e){return null}})();
- const[pvi,setPvi]=useState(null);const[ci,setCi]=useState(false);const[mn,setMn]=useState(false);const[vq,setVq]=useState(false);const[sub,setSub0]=useState(()=>{const x=(opt&&opt.sub)||store.get('cm-sub-'+id,'ov');return x==='act'?'ov':x});const setSub=k=>{store.set('cm-sub-'+id,k);setSub0(k)};const[wi0,setWi]=useState(null);const[di,setDi]=useState(czTodayI());const[ed,setEd]=useState(null);const[bv,setBv]=useState(null);const[be,setBe]=useState(null);
+ const[pvi,setPvi]=useState((opt&&opt.pid)||null);const[mvp,setMvp]=useState(null);const[ci,setCi]=useState(false);const[mn,setMn]=useState(false);const[vq,setVq]=useState(false);const[sub,setSub0]=useState(()=>{const x=(opt&&opt.sub)||store.get('cm-sub-'+id,'ov');return x==='act'?'ov':x});const setSub=k=>{store.set('cm-sub-'+id,k);setSub0(k)};const[wi0,setWi]=useState(opt&&opt.wi!=null?opt.wi:null);const[di,setDi]=useState(opt&&opt.di!=null?opt.di:czTodayI());const[ed,setEd]=useState(null);const[bv,setBv]=useState(null);const[be,setBe]=useState(null);
  useEffect(()=>{if(opt&&opt.bil&&c){const b=czBilansOf(c).find(x=>x.id===opt.bil);if(b)setBv(b)}},[]);
  if(!c||!r)return html`<div className="cmpg"><${CmTop} t="Athlète" back=${()=>go('aths')}/><p className="cmmut">Dossier introuvable.</p></div>`;
  const cw=czCurWeek(c);const PTL=czProgTL(c);let pi=PTL.findIndex(x=>x.p.id===pvi);if(pi<0)pi=PTL.findIndex(x=>x.st==='cur');if(pi<0)pi=PTL.findIndex(x=>x.live);const PX=PTL[pi];const cp=PX&&!PX.live?czPmView(c,PX.p):c;const wiNow=cp._pm?(PX.st==='past'?PX.p.nw-1:0):czWeekIdx(c);const blk0=cp.maquette.ex[0];const nW=blk0?blk0.weeks.length:0;const wi=wi0==null?wiNow:Math.max(0,Math.min(nW-1,wi0));const pgo=(j,k)=>{if(PTL[j]){setPvi(PTL[j].p.id);setWi(k)}};
  const tst=!cp._pm&&wi===wiNow?czTW(cw):0;const D=nW?czAthDay(cp,di,wi,tst):null;const np=!cp._pm&&c._np&&wi===c._npWi;
- const days=cp.planning.days||[];const maj=CZS.ck('S'+weekNow().wn+'|'+id+'|maj',false);
+ const wsv=PX?czAdd(PX.p.start,7*wi):null;const days=(cp.planning.days||[]).map((d,i,A)=>wsv?A[czMvSrc(c.id,wsv,i)]||d:d);const MW=nW&&wsv?czMvWeek(cp,wi,wsv):null;const mx=MW&&MW[di];const maj=CZS.ck('S'+weekNow().wn+'|'+id+'|maj',false);
  const B=(()=>{try{return[...czBilansOf(c)].sort((a,b)=>a.d<b.d?1:-1)}catch(e){return[]}})();
  return html`<div className="cmpg"><${CmTop} t=${r.full||r.n} sub=${[czNoEm(cw.ph),cw.s!=null?'S'+cw.s:''].filter(Boolean).join(' · ')} back=${()=>window.__cmBack?window.__cmBack():go('aths')} right=${html`<button className="cmic" onClick=${()=>go('chat',id)} aria-label="Messages"><${CIc} n="chat" s=${18}/></button><button className="cmic" onClick=${()=>setMn(true)} aria-label="Actions"><${CIc} n="dots" s=${18}/></button>`}/>
   <div className="cmseg c3"><${TabPill} k=${sub+B.length}/>${[['ov','Aperçu'],['sea','Séances'],['bil','Bilans']].map(([k,l])=>html`<button key=${k} className=${sub===k?'on':''} onClick=${()=>setSub(k)}>${l}</button>`)}</div>
@@ -537,11 +632,11 @@ function CmAth({id,go,opt}){useCS();let c=null;try{c=czClient(id)}catch(e){}cons
   ${sub==='sea'&&html`
    ${PTL.length>1&&html`<div className="phnl cm">${PTL.map((x,j)=>html`<button key=${x.p.id} className=${(j===pi?'on ':'')+x.st} onClick=${()=>pgo(j,null)}><em>${x.st==='past'?'Terminée':x.st==='cur'?'En cours':'À venir'}</em><b>${x.p.name&&x.p.name!=='Programmation en cours'?x.p.name:'Programmation'}</b><small>${czDM(x.p.start)} → ${czDM(czAdd(x.end,-1))}</small></button>`)}</div>`}${nW?html`<div className="cmwk"><button disabled=${wi<=0&&pi<=0} onClick=${()=>wi<=0?pgo(pi-1,PTL[pi-1].p.nw-1):setWi(wi-1)}><${CIc} n="chevL" s=${15}/></button><b>Semaine ${wi+1}<small> sur ${nW}</small></b><button disabled=${wi>=nW-1&&pi>=PTL.length-1} onClick=${()=>wi>=nW-1?pgo(pi+1,0):setWi(wi+1)}><${CIc} n="chevR" s=${15}/></button></div>
    <div className="cmdays">${CZ_JN7.map((j,i)=>{const d=days[i]||{};const se=d.type==='Séance';return html`<button key=${i} className=${(i===di?'on':'')+(se?'':' rest')+(i===czTodayI()&&wi===wiNow?' td':'')} onClick=${()=>setDi(i)}><small>${j.slice(0,1)}</small><i className=${se?'on':''}></i></button>`})}</div>
-   ${D&&D.se?html`<h2 className="cmt2">${(days[di]||{}).nom||'Séance'}</h2>`:''}
+   ${D&&D.se?html`<h2 className="cmt2 djh2">${(days[di]||{}).nom||'Séance'}${mx&&mx.se&&!mx.done?html`<button className="cmtx" onClick=${()=>setMvp(mx)}>Déplacer</button>`:''}</h2>`:''}
    ${cp._pm?html`<p className="cmnote">${PX.st==='past'?'Prog terminée : consultation.':'Prog à venir : elle démarre seule le '+czDM(PX.p.start)+'. Modifiable sur l\'ordinateur.'}</p>`:''}
    ${np?html`<p className="cmnote">Nouvelle prog pas encore démarrée : l'athlète voit du repos cette semaine.</p>`:''}
    ${tst?html`<p className="cmnote">Semaine test : l'athlète voit les charges du test. Ajuste-les depuis l'ordinateur (onglet Force).</p>`:''}
-   ${D&&!D.se?html`<div className="cmempty"><${CIc} n="moon" s=${20}/><b>Repos</b></div>`:''}
+   ${D&&!D.se?html`<div className="cmempty"><${CIc} n="moon" s=${20}/><b>${mx&&mx.off&&mx.se?'Pause':'Repos'}</b>${mx&&mx.off&&mx.se?html`<button className="cmtx" onClick=${()=>setMvp(mx)}>Placer ${mx.nom}</button>`:''}</div>`:''}
    ${D&&D.se&&html`<div className="cmexs">${D.ex.map((e,i)=>{const b=cp.maquette.ex.find(x=>x.seance===D.d.seance&&x.idx===(e.oi!=null?e.oi:i)+1);return html`<div key=${i} className=${'cmex'+(e.off?' off':'')}>
      <div className="cmexh"><span>${i+1}</span><div><b>${e.n}</b><small>${[e.X&&e.X.m,e.meth&&e.meth!=='normal'?(CZ_METH[e.meth]||{}).l:'',(()=>{const r=czRepU(e.X),k=czKgU(e.X);const w=(r||k||'').replace('/','');const n={jambe:'jambe',bras:'bras',j:'jambe',b:'bras'}[w];return!n?'':'par '+n})()].filter(Boolean).join(' · ')}</small></div></div>
      ${e.off?html`<p className="cmmut">Retiré cette semaine</p>`:e.S&&e.S.length?html`<div className=${"cmsets"+(e.S.length>3&&e.S.some(s=>(s.rep+czMobLoad(b,e.X,s).replace(/\/[jb]$/,"")).length>7)?" w2":"")}>${e.S.map((s,j)=>html`<button key=${j} className=${'cmset'+(s.crLock?' lk':'')} disabled=${!b||!!tst||np||!!cp._pm} onClick=${()=>setEd({e,s,j,b,wi})}>${s.m?html`<small>${((CZ_SETP.find(x=>x[0]===s.m)||[])[1]||'').split(' ·')[0]}</small>`:''}<b>${s.rep}<i>×</i>${(t=>{const m=/^(.*) kg$/.exec(t);return m?html`${m[1]}<u>kg</u>`:t})(czMobLoad(b,e.X,s).replace(/\/[jb]$/,''))}</b></button>`)}</div>`:html`<p className="cmmut">Pas de série programmée</p>`}
@@ -551,7 +646,7 @@ function CmAth({id,go,opt}){useCS();let c=null;try{c=czClient(id)}catch(e){}cons
    <${CmSw} l="Dossier à jour" s="Cette semaine" on=${maj} onClick=${async()=>{if(!czSyncReady())return;if(!(await CZS.freshCk()))return czToast('⚠ Hors ligne : rien n\'a été modifié');const k='S'+weekNow().wn+'|'+id+'|maj';CZS.setCk(k,!CZS.ck(k,false))}}/>
    ${(()=>{const en=czEnh(c);return html`<${CmSw} l="Page Protocole" s="Athlète enhanced" on=${en} onClick=${()=>{if(!czSyncReady())return;CZS.set(c.id,'cfg','v',{...((CZS.ov(c.id,'cfg')||{}).v||{}),enh:!en},en?'athlète natty':'athlète enhanced')}}/>`})()}
    <${CmRow} l="Demander une vidéo" on=${()=>{setMn(false);setVq(true)}}/><${CmRow} l="Nouveau bilan" on=${()=>{setMn(false);setCi(true)}}/></div></${CmPop}>`}${vq&&html`<${VidReqModal} c=${c} onClose=${()=>setVq(false)}/>`}
-  ${ed&&html`<${CmSetSheet} c=${c} x=${ed} onClose=${()=>setEd(null)}/>`}
+  ${mvp&&html`<${MvPick} x=${mvp} W=${MW} move=${(a,b)=>{if(czMvGo(cp,wi,wsv,a,b,MW))setDi(b)}} onClose=${()=>setMvp(null)}/>`}${ed&&html`<${CmSetSheet} c=${c} x=${ed} onClose=${()=>setEd(null)}/>`}
   ${bv&&html`<${BilanView} c=${c} b=${bv} onClose=${()=>setBv(null)} onPose=${()=>czToast('Analyse de posing : sur l\'ordinateur')} onEdit=${()=>{setBe(bv);setBv(null)}} onCmp=${null}/>`}${be&&html`<${CzCheckIn} c=${c} edit=${be} onClose=${b=>{setBe(null);if(b)czToast('Bilan du '+czDM(b.d)+' enregistré')}}/>`}${ci&&html`<${CmCheckIn} cid=${id} onClose=${()=>setCi(false)}/>`}</div>`}
 
 function CmMore({setRole,toDesk,go}){useCS();const[acc,setAcc]=useState(false);const[nf,setNf]=useState(false);const[nt,setNt]=useState(false);const[im,setIm]=useState(false);const fi=useRef(null);let enc=null;try{const cM=czMonth(0);const act=czR(1).filter(r=>!r.me&&!r.archived);const LM=czfRecs().filter(x=>x.m===cM&&!x.hors);const ok=LM.reduce((a,x)=>a+x.eur,0);const paid=new Set(LM.map(x=>x.id||x.rid));enc={exp:act.reduce((a,r)=>a+(r.eur||0),0),ok,ko:act.filter(r=>(r.eur||0)>0&&!paid.has(r.id)).length}}catch(e){}
@@ -583,8 +678,8 @@ function CmDos({id,tab,go}){useCS();const[md,setMd]=useState(false);let c=null;t
  const back=()=>window.__cmBack?window.__cmBack():go('ath',id);
  if(!c||!r)return html`<div className="cmpg"><${CmTop} t=${T[1]} back=${back}/><p className="cmmut">Dossier introuvable.</p></div>`;const cur=czCurWeek(c);
  const i=DL.findIndex(x=>x[0]===T[0]);const pv=DL[i-1],nx=DL[i+1];
- return html`<div className="cmpg cmdos"><${CmTop} t=${T[1]} sub=${r.full||r.n} back=${back} right=${T[0]==='diet'?html`<button className="cmtx" onClick=${()=>setMd(!md)}>${md?'OK':'Modifier'}</button>`:''}/>
-  <div className=${'cmdk t-'+T[0]}><${Safe} key=${T[0]}>${T[0]==='fiche'&&html`<${FicheInit} c=${c} r=${r}/>`}${T[0]==='vis'&&html`<${Vision} c=${c} setTab=${()=>{}}/>`}${T[0]==='prog'&&html`<${Prog} c=${c} cur=${cur}/>`}${T[0]==='diet'&&(md?html`<${Diet} c=${c} cur=${cur}/>`:html`<${CmDiet} c=${c} cur=${cur}/>`)}${T[0]==='body'&&html`<${Body} c=${c}/>`}${T[0]==='force'&&html`<${Force} c=${c}/>`}${T[0]==='proto'&&html`<${ProtoPage} c=${c}/>`}${T[0]==='comp'&&html`<${CompReview} c=${c}/>`}${T[0]==='suc'&&html`<${CzSucces} c=${c} r=${r}/>`}${T[0]==='docs'&&html`<${Docs} c=${c}/>`}</${Safe}></div></div>`}
+ return html`<div className="cmpg cmdos"><${CmTop} t=${T[1]} sub=${r.full||r.n} back=${back} right=${T[0]==='diet'||T[0]==='prog'?html`<button className="cmtx" onClick=${()=>setMd(!md)}>${md?'OK':'Modifier'}</button>`:''}/>
+  <div className=${'cmdk t-'+T[0]}><${Safe} key=${T[0]}>${T[0]==='fiche'&&html`<${FicheInit} c=${c} r=${r}/>`}${T[0]==='vis'&&html`<${Vision} c=${c} setTab=${()=>{}}/>`}${T[0]==='prog'&&(md?html`<div className="cmpge"><${Prog} c=${c} cur=${cur}/></div>`:html`<${CmProg} c=${c} go=${go}/>`)}${T[0]==='diet'&&(md?html`<${Diet} c=${c} cur=${cur}/>`:html`<${CmDiet} c=${c} cur=${cur}/>`)}${T[0]==='body'&&html`<${Body} c=${c}/>`}${T[0]==='force'&&html`<${Force} c=${c}/>`}${T[0]==='proto'&&html`<${ProtoPage} c=${c}/>`}${T[0]==='comp'&&html`<${CompReview} c=${c}/>`}${T[0]==='suc'&&html`<${CzSucces} c=${c} r=${r}/>`}${T[0]==='docs'&&html`<${Docs} c=${c}/>`}</${Safe}></div></div>`}
 /* v523 · Finances et Alfred en pages natives téléphone (les versions ordinateur écrasées étaient illisibles) */
 function CmFin({go}){useCS();const[pd,setPd]=useState(false);const[off,setOff]=useState(0);const m=czMonth(off);let R=[];try{R=czR(1).filter(r=>!r.me&&!r.archived&&(r.eur||0)>0)}catch(e){}
  const rows=R.map(r=>{let p=0;try{p=czPaid(r,m)}catch(e){}return{r,p,due:r.eur||0}}).sort((a,b)=>(a.p>=a.due)-(b.p>=b.due)||(a.r.n||'').localeCompare(b.r.n||''));
