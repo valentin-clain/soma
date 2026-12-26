@@ -25,7 +25,10 @@
     if (!cur || Date.now() - last < 30000) return; last = Date.now();
     fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
       var m = /<meta name="soma-build" content="(\d+)"/.exec(t);
-      if (m && m[1] !== cur && sessionStorage.getItem('soma-upd') !== m[1]) { sessionStorage.setItem('soma-upd', m[1]); var sa = document.getElementById('sa'); if (sa && /\bnb\b|\bblank\b/.test(sa.className)) { window.__somaUpd = 1; return; } location.reload(); }
+      if (!m || m[1] === cur || sessionStorage.getItem('soma-upd') === m[1]) return;
+      /* on ne passe à la nouvelle version que si tous ses fichiers répondent */
+      var fs = (/id="soma-main" data-src="([^"]+)"/.exec(t) || [])[1];
+      return Promise.all((fs ? fs.split(',') : []).map(function (f) { return fetch(f, { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(f); }); })).then(function () { sessionStorage.setItem('soma-upd', m[1]); var sa = document.getElementById('sa'); if (sa && /\bnb\b|\bblank\b/.test(sa.className)) { window.__somaUpd = 1; return; } location.reload(); });
     }).catch(function () {});
   }
   check();
@@ -603,8 +606,14 @@
       hideShell(); return;
     }
     if (src.dataset.src) {
-      try { code = (await Promise.all(src.dataset.src.split(',').map(function (f) { return fetch(f, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); }); }))).join(''); }
-      catch (e) { return fatal('Fichiers de l’app introuvables : ' + errTxt(e)); }
+      /* fichier absent (mise à jour en cours) ou réseau coupé : on réessaie seul avant d'afficher une erreur */
+      var bad = null;
+      for (var tr = 0; tr < 6; tr++) {
+        if (tr) await new Promise(function (ok) { setTimeout(ok, 1500 * tr); });
+        try { code = (await Promise.all(src.dataset.src.split(',').map(function (f) { return fetch(f, { cache: tr ? 'reload' : 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.text(); }); }))).join(''); bad = null; break; }
+        catch (e) { bad = e; }
+      }
+      if (bad) { console.warn('soma fichiers', bad); return fatal('Mise à jour en cours ou connexion coupée. Réessaie dans une minute, tes données sont en sécurité.'); }
     }
     var sc = document.createElement('script'); sc.textContent = code; document.body.appendChild(sc);
     var tail = $('#soma-tail'); if (tail) { var t2 = document.createElement('script'); t2.textContent = tail.textContent; document.body.appendChild(t2); }
