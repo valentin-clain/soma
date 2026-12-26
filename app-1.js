@@ -187,7 +187,7 @@ const SOMA_LUM=(()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,v));const lin=c=>c<
    if(k==='sc')r=out([74,54,38],al*.36);
    else if(k==='sh'){if(neu&&L>.5)r=out([92,62,36],al*.5);else if(neu)r=out([92,62,36],al*.2);else r=out([R,G,B].map(Math.round),al*.34)}
    else if(neu){if(L>.5){/* encre */
-      if(al<.36&&k==='gs')r=out([255,255,255],Math.min(.96,.6+al*2.8));else if(al<.36&&k==='gr')r=out([255,255,255],Math.min(.9,al*4));else if(al<.36&&k!=='fg')r=out([112,76,42],k==='bd'?al*.95:al*.92);else{const l=.235+(1-L)*(k==='fg'?.8:.95);r=out(rgb(l,.004,.007),k==='fg'?Math.min(1,al<.5?.62:al*1.12+.04):al)}}
+      if(al<.36&&k==='gs')r=out([255,255,255],Math.min(.96,.6+al*2.8));else if(al<.36&&k==='gr')r=out([255,255,255],Math.min(.9,al*4));else if(al<.36&&k!=='fg')r=k==='bd'?out([128,86,44],al*.95):out([176,116,48],al*1.2);else{const l=.235+(1-L)*(k==='fg'?.8:.95);r=out(rgb(l,.004,.007),k==='fg'?Math.min(1,al<.5?.62:al*1.12+.04):al)}}
      else if(k==='fg'&&L>.3)r=out(rgb(.56,.006,.018),Math.max(al,.85))
      else{/* papier */const l=L<.36?.957+cl((L-.15)/.07,0,1)*.043:.96-(L-.36)*1.1;const q=1-cl((L-.15)/.07,0,1)*.85;r=out(rgb(l,.0025*q,.0115*q),al<1?Math.min(1,al*.55+.42*Math.min(1,al*2.2)):1)}}
    else{/* un jaune assombri vire au kaki : on le pousse vers l'ambre */let hu=Math.atan2(b,a);if(hu>1.12&&hu<1.9)hu=1.12;const h=(l,c)=>out(rgb(l,Math.cos(hu)*C*c,Math.sin(hu)*C*c),al);
