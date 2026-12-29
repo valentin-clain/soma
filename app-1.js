@@ -456,7 +456,7 @@ const P={link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0
  tempo:'M9.5 3h5l4.5 18h-14zM8 15h8M12 15l4.5-8.5',
  bed:'M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6M7 11a1.5 1.5 0 1 0 0-.01',
  food:'M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2 6 0 8v10',
- warn:'M12 3.5L2.5 20h19zM12 10v4.5M12 17.2v.3', bug:'M8 8.5a4 4 0 0 1 8 0M7 10h10v4a5 5 0 0 1-10 0zM12 10v9M3.5 13H7M17 13h3.5M4.5 8.5L7.5 10M19.5 8.5L16.5 10M4.5 18.5l3-2M19.5 18.5l-3-2M9.5 5L8 3M14.5 5L16 3', check2:'M5 12.5l4.5 4.5L19 7.5', play:'M8 5.5v13l11-6.5z', box:'M3.5 10h17v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM3 10l2-4.5h14L21 10M9.5 14h5', shaker:'M8.5 7h7l-1 13.5h-5zM8.5 7l.8-3.5h5.4l.8 3.5M9.3 12h5.4M12 3.5V2', stop:'M7 7h10v10H7z', pen:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6'};
+ warn:'M12 3.5L2.5 20h19zM12 10v4.5M12 17.2v.3', bug:'M8 8.5a4 4 0 0 1 8 0M7 10h10v4a5 5 0 0 1-10 0zM12 10v9M3.5 13H7M17 13h3.5M4.5 8.5L7.5 10M19.5 8.5L16.5 10M4.5 18.5l3-2M19.5 18.5l-3-2M9.5 5L8 3M14.5 5L16 3', check2:'M5 12.5l4.5 4.5L19 7.5', play:'M8 5.5v13l11-6.5z', box:'M3.5 10h17v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1zM3 10l2-4.5h14L21 10M9.5 14h5', flask:'M9 3h6M10 3v6.2L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.2V3M7.6 14.5h8.8', shaker:'M8.5 7h7l-1 13.5h-5zM8.5 7l.8-3.5h5.4l.8 3.5M9.3 12h5.4M12 3.5V2', stop:'M7 7h10v10H7z', pen:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6'};
 const Ic=({n,s=18,c='currentColor',w=1.7})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke=${c} stroke-width=${w} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${P[n]}/></svg>`;
 
 function MountainBg(){return html`<svg className="gbg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
@@ -592,7 +592,7 @@ try{if(!window.__somaHapL){window.__somaHapL=1;document.addEventListener('click'
 /* v221 · feuille du bas : glisser pour fermer, suivi 1:1, projection d'élan (Apple §2, §5, §6, §9) */
 /* v240 · HUB : un seul bouton → tous les modules */
 const hubM=()=>HUB_M.filter(x=>x[0]!=='@proto'||athEnh());
-const HUB_M=[['checkin','Nouveau bilan','cam','#f0aa55'],['journal','Journal du jour','journal','#D8C29A'],['poids','Poids','scale','#38B8FF'],['evo','Évolution','rise','#22F08A'],['anat','Corps','pose','#FF3D6A'],['force','Force','lift','#f0aa55'],['succes','Succès','trophy','#ffd27a'],['skills','Compétences','star','#FF3D6A'],['somi','Mon Sōmi','spark','#E8B4BE'],['whoop','WHOOP','hrv','#2BEA8A'],['hist','Parcours','hist','#38B8FF'],['bareme','Niveau','gauge','#22F08A'],['docs','Documents','note','#d9a877'],['@proto','Protocole','heart','#FF3D6A'],['params','Réglages','gear','#a9a3ff']];
+const HUB_M=[['checkin','Nouveau bilan','cam','#f0aa55'],['journal','Journal du jour','journal','#D8C29A'],['poids','Poids','scale','#38B8FF'],['evo','Évolution','rise','#22F08A'],['anat','Corps','pose','#FF3D6A'],['force','Force','lift','#f0aa55'],['succes','Succès','trophy','#ffd27a'],['skills','Compétences','star','#FF3D6A'],['somi','Mon Sōmi','spark','#E8B4BE'],['whoop','WHOOP','hrv','#2BEA8A'],['labo','Laboratoire','flask','#FF9F0A'],['hist','Parcours','hist','#38B8FF'],['bareme','Niveau','gauge','#22F08A'],['docs','Documents','note','#d9a877'],['@proto','Protocole','heart','#FF3D6A'],['params','Réglages','gear','#a9a3ff']];
 function AthHub({go}){const[o,setO]=useState(false);
  const open=k=>{setO(false);somaHap&&somaHap(10);setTimeout(()=>{if(k[0]==='@'){go(k.slice(1));return}store.set('moi-sub',k);store.set('moi-stack',[]);go('moi')},180)};
  return html`<button className="nhubb" aria-label="Tous les modules" onClick=${()=>{setO(true);somaHap&&somaHap(8)}}><${Ic} n="hub" s=${18} w=${3}/></button>
@@ -2081,6 +2081,7 @@ function Moi({level,setLevel,mode,setMode,demo,goTab}){
  if(sub.startsWith('bilan:'))return html`<${BilanDetail} id=${sub.slice(6)} onBack=${()=>go('bilans')} go=${go}/>`;
  if(sub==='checkin')return html`<${CheckIn} onBack=${()=>go('bilans')} prepa=${demo.prepa} go=${go}/>`;
  if(sub==='evo')return html`<${WbEvoPage} onBack=${back}/>`;
+ if(sub==='labo')return html`<${LaboPage} onBack=${back} bt="Moi"/>`;
  if(sub==='whoop')return html`<${WhoopPage} onBack=${back} bt=${({main:'Moi',succes:'Succès'})[stk[stk.length-1]||'main']||'Retour'}/>`;
  if(sub==='force')return html`<${ForceView} onBack=${back}/>`;
  if(sub==='anat')return html`<${AnatView} onBack=${back} go=${go}/>`;
@@ -2756,7 +2757,7 @@ function MoiMain({go,demo}){syncAnat();
    <div className="mffb"><i style=${{left:Math.min(100,Math.max(0,(FFMI_NOW-16)/20*100))+'%'}}></i></div>
    <div className="row sl mffl"><span>16 débutant</span><span>25 naturel max</span><span>29 compét.</span><span>36 Olympia</span></div>
   </div></div>
-   <div className="mdkc"><${CyCard} cid=${ATHP||'valentin-clain'}/><div className="mduo"><${VacCard}/><${QuestMini} go=${go}/></div><${ProfCard} go=${go}/><div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div><${WDeskDetail}/></div>
+   <div className="mdkc"><${CyCard} cid=${ATHP||'valentin-clain'}/><div className="mduo"><${VacCard}/><${QuestMini} go=${go}/></div><${ProfCard} go=${go}/><${LaboCard} go=${go}/><div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div><${WDeskDetail}/></div>
    <div className="mdkc mdkx"><${Explorer} go=${go} demo=${demo}/></div>
   </div>
   ${ws&&html`<${WeightSheet} onClose=${()=>setWs(false)}/>`}
@@ -2789,7 +2790,7 @@ function MoiMain({go,demo}){syncAnat();
    <div className="row sl mffl"><span>16 débutant</span><span>25 naturel max</span><span>29 compét.</span><span>36 Olympia</span></div>
   </div>
 
-  <div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div>
+  <${LaboCard} go=${go}/><div className="mtap" onClick=${()=>go('poids')} role="button" tabIndex="0" aria-label="Détail du poids">${cliM&&!sp?html`<div className="glass wlite cln"><span className="wlh"><${Ic} n="scale" s=${13}/>Semaine</span><p className="admut" style=${{margin:'10px 0 4px'}}>Pas encore de pesée</p></div>`:html`<${WeightStrip} clean daily=${demo.prepa} pts=${sp}/>`}<div className="mft"><span className="mmore">Détail <${Ic} n="chev" s=${13}/></span><button className="wadd" onClick=${e=>{e.stopPropagation();setWs(true)}}><${Ic} n="plus" s=${13} w=${2.4}/>Pesée</button></div></div>
   ${ws&&html`<${WeightSheet} onClose=${()=>setWs(false)}/>`}
 
   <div className="glass msec">
@@ -4050,4 +4051,3 @@ function MoiClient({go,demo}){const B=allBilans();const _W=allWeightsUser();cons
    ${tile('lift','Force',SBDH.length?fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':'—',SBDH.length?'dernier test':'aucun test','force')}
    ${tile('pose','Analyses',' ','morphologie, harmonie','anat')}</div>
   ${(()=>{const O=((C&&C.meta&&C.meta.objs)||[]).filter(o=>!o.hide);return O.length?html`<p className="k" style=${{marginTop:4}}>MES OBJECTIFS</p>${O.map((o,i)=>html`<div key=${i} className="glass mco"><span className="mcti"><${Ic} n=${o.type==='comp'?'trophy':'target'} s=${15}/></span><div><b>${o.name}</b><small>${[o.target?o.target+(o.unit||(o.type==='poids'||o.type==='comp'?' kg':'')):'',o.end?'échéance '+dmy(o.end):''].filter(Boolean).join(' · ')}</small></div></div>`)}`:''})()}
-  ${SBDH.length>0&&html`<div className="glass mco"><span className="mcti"><${Ic} n="lift" s=${15}/></span><div><b>Force · ${SBDH[SBDH.length-1].l}</b><small>Squat ${SBDH[SBDH.length-1].s} · Développé couché ${SBDH[SBDH.length-1].b} · Soulevé de terre ${SBDH[SBDH.length-1].dl} kg${SBDH[SBDH.length-1].pdc?' · '+fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':''}</small></div></div>`}
