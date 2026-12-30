@@ -1928,9 +1928,12 @@ const NOW_D='2026-10-29';
 const scTop=()=>{const el=document.querySelector('.phone .scroll');if(el)el.scrollTop=0};
 
 /* poses — noms officiels anglais */
-const POSE_EN={mp_front:'Face corrigée',mp_side:'Profil droit corrigé',mp_side2:'Profil gauche corrigé',mp_back:'Dos corrigé',front:'Face relâchée',right:'Profil droit relâché',rear:'Dos relâché',left:'Profil gauche relâché',quarter:'Quarts de tour',front_double_bicep:'Double biceps de face',front_lat_spread:'Dorsaux de face',side_chest:'Pectoraux de profil',back_double_bicep:'Double biceps de dos',back_lat_spread:'Dorsaux de dos',side_tricep:'Triceps de profil',abs_thighs:'Abdominaux & cuisses',most_muscular:'Most muscular',vacuum:'Vacuum',classic_fav:'Pose libre Classic'};
+const POSE_EN={front:'Face relâchée',right:'Profil droit relâché',rear:'Dos relâché',left:'Profil gauche relâché',mp_front:'Face corrigée',mp_side:'Profil droit corrigé',mp_side2:'Profil gauche corrigé',mp_back:'Dos corrigé',quarter:'Quarts de tour',front_double_bicep:'Double biceps de face',front_lat_spread:'Dorsaux de face',side_chest:'Pectoraux de profil',back_double_bicep:'Double biceps de dos',back_lat_spread:'Dorsaux de dos',side_tricep:'Triceps de profil',abs_thighs:'Abdominaux & cuisses',most_muscular:'Most muscular',vacuum:'Vacuum',classic_fav:'Pose libre Classic'};
 const POSE_ORDER=Object.keys(POSE_EN).filter(k=>k!=='quarter');
-const phRank=k=>k?POSE_ORDER.indexOf(k):999;
+/* v728 · photo sans pose choisie : gardée sous « autreN », affichée « Aucune », toujours à la fin */
+const phNone=k=>/^autre\d+$/.test(k||'');const phRank=k=>{if(!k)return 999;const i=POSE_ORDER.indexOf(k);return i>=0?i:phNone(k)?900+(+k.slice(5)):800};
+const phName=k=>POSE_EN[k]||(phNone(k)?'Aucune'+(k==='autre1'?'':' '+k.slice(5)):k);const phKeys=ph=>Object.keys(ph||{}).filter(k=>ph[k]&&(POSE_ORDER.includes(k)||phNone(k))).sort((a,b)=>phRank(a)-phRank(b));
+const phFill=L=>{let n=0;return L.map(y=>y.p?y:{...y,p:'autre'+(++n)})};
 const BASEP=['front','right','rear','left'];
 const CATP={'Standard':['front_double_bicep','back_double_bicep'],'Bodybuilding H':['front_double_bicep','front_lat_spread','side_chest','back_double_bicep','back_lat_spread','side_tricep','abs_thighs','most_muscular'],
  'Classic Physique':['front_double_bicep','side_chest','back_double_bicep','abs_thighs','vacuum','classic_fav'],
@@ -1952,7 +1955,7 @@ function allBilans(){
  let cb=[];try{cb=(czClient(ATHP||'valentin-clain').bilans||[]).map(b=>({...b,note:b.own?b.note:'',ph:b.ph||{},src:'coach',n:b.n||(b.own?'':'Bilan saisi par ton coach')}))}catch(e){}
  const own={};cb.forEach(b=>{if(b.own)own[b.id]=b});const mg=b=>{const o=own[b.id];return o&&!((b.upd||0)>(o.upd||0))?{...b,...o,src:b.src,edited:true}:b};const all=[...base.map(b=>ov[b.id]?{...b,...ov[b.id],edited:!ov[b.id].del||Object.keys(ov[b.id]).length>1}:b).filter(b=>!b.del).map(mg),...u.map(mg),...cb.filter(b=>!b.own)].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.src==='user'?1:-1));
  /* v355 · les anciennes photos « relâchées » (face, profils, dos) sont en réalité des poses corrigées : on les range comme telles, sauf sur le tout premier bilan */
- if(ATHP&&ATHP!=='valentin-clain')return all;const first=all.find(b=>b.ph&&Object.keys(b.ph).length);return all.map(b=>b===first?b:{...b,ph:phRelaxToCorr(b.ph)})}
+ if(ATHP&&ATHP!=='valentin-clain')return all;const first=all.find(b=>b.ph&&Object.keys(b.ph).length);return all.map(b=>b===first||b.pn?b:{...b,ph:phRelaxToCorr(b.ph)})}
 const PH_R2C={front:'mp_front',right:'mp_side',left:'mp_side2',rear:'mp_back'};
 function phRelaxToCorr(ph){if(!ph||!Object.keys(PH_R2C).some(k=>ph[k]))return ph;const o={};Object.entries(ph).forEach(([k,v])=>{const t=PH_R2C[k];if(t&&!ph[t])o[t]=v;else if(!o[k])o[k]=v});return o}
 const cover=b=>b.ph&&(b.ph.front||b.ph.mp_front||Object.values(b.ph)[0]);
@@ -2957,14 +2960,14 @@ function deleteBilan(x){if(x.src==='user'){tomb('bilans-user',x.id);const u=stor
 function BilanDetail({id,onBack,go}){
  const B=allBilans();const x=B.find(b=>b.id===id);const[zm,setZm]=useState(null);const[del,setDel]=useState(false);
  if(!x)return html`<div className="gwrap"><${Back} onBack=${onBack} t="Bilans"/><p className="pvl">Bilan introuvable.</p></div>`;
- const i=B.indexOf(x),p=B[i-1];const ks=POSE_ORDER.filter(k=>(x.ph||{})[k]);
+ const i=B.indexOf(x),p=B[i-1];const ks=phKeys(x.ph);
  return html`<div className="gwrap" style=${{gap:12}}><${Back} onBack=${onBack} t="Bilans" right=${html`<button className="mnb sm" onClick=${()=>go('edit:'+x.id)}><${Ic} n="pen" s=${14}/>Modifier</button>`}/>
   <div className="glass gpre bdhd"><p className="c2k">${x.src==='user'?'BILAN SAISI DANS SŌMA':'BILAN FITLOG'}${x.edited?' · MODIFIÉ':''}</p><h2 className="hello" style=${{fontSize:24,marginTop:2}}>${bName(x)}</h2>
    <div className="bdw"><p className="sv"><b className="num">${fmtW(x.w)}</b><small>kg${x.jeun===false?' · pas à jeun':x.jeun?' · à jeun':''}</small></p><span className="bdwr"><span className="bddt2"><${Ic} n="calendar" s=${12}/>${dmy(x.d)}</span>${p&&html`<span className="bdwd"><${MDelta} v=${x.w-p.w}/><span className="sl">vs ${dmy(p.d)}</span></span>`}</span></div>
    ${x.note&&html`<p className="pvl">${x.note}</p>`}</div>
   <${AthBNDetail} bid=${x.id}/><${AthPoseNotes} bid=${x.id}/>
   <div className="glass psec"><p className="mtt">PHOTOS · ${ks.length}</p>
-   ${ks.length?html`<div className="bdg">${ks.map(k=>html`<div key=${k}><${PoseImg} src=${x.ph[k]} label=${POSE_EN[k]+' · '+dmy(x.d)} onZoom=${(s,l)=>setZm([s,l])}/><span className="pcap">${POSE_EN[k]}</span></div>`)}</div>`:html`<p className="pvl">Aucune photo sur ce bilan.</p>`}</div>
+   ${ks.length?html`<div className="bdg">${ks.map(k=>html`<div key=${k}><${PoseImg} src=${x.ph[k]} label=${phName(k)+' · '+dmy(x.d)} onZoom=${(s,l)=>setZm([s,l])}/><span className="pcap">${phName(k)}</span></div>`)}</div>`:html`<p className="pvl">Aucune photo sur ce bilan.</p>`}</div>
   ${focNames(x).length>0&&html`<div className="glass psec"><p className="mtt">POINTS SURVEILLÉS · ${focNames(x).length}</p>${focNames(x).map(n=>html`<${FocRow} key=${n} B=${B} x=${x} n=${n} canDel=${x.src==='user'} onZoom=${(s,l)=>setZm([s,l])}/>`)}</div>`}
   ${(()=>{const pm=B.slice(0,i).reverse().find(b=>b.mens);return x.mens?html`<div className="glass psec"><div className="row" style=${{justifyContent:'space-between'}}><p className="mtt">MENSURATIONS${x.md?' · '+x.md:''}</p>${pm&&html`<span className="sl">écart vs ${dmy(pm.d)}</span>`}</div><div className="ckm bdm">${MENS.map(([n],j)=>x.mens[n]!=null&&html`<div key=${n} className="ckmr"><span className="ckn">${j+1}</span><span className="ckl">${n}</span><b className="num">${fmt(x.mens[n],x.mens[n]%1?1:0)} cm</b>${pm&&pm.mens[n]!=null?html`<${MDelta} v=${x.mens[n]-pm.mens[n]} u="cm" d=${1}/>`:html`<span></span>`}</div>`)}</div></div>`:x.src!=='coach'?html`<button className="glass psec bdadd" onClick=${()=>go('edit:'+x.id)}><${Ic} n="ruler" s=${16}/><span><b>Ajouter les mensurations</b><small>aucune mesure sur ce bilan</small></span><${Ic} n="chev" s=${14}/></button>`:''})()}
   ${(()=>{const s=x.sens||{};const L=[['nrg','Énergie'],['faim','Faim'],['som','Sommeil'],['mor','Moral'],['dig','Digestion'],['rec','Récupération']].filter(([k])=>s[k]);return L.length||s.t?html`<div className="glass psec"><p className="mtt">SENSATIONS</p>${L.length>0&&html`<div className="bdsens">${L.map(([k,l])=>html`<div key=${k}><span>${l}</span><div className="ckd ro">${[1,2,3,4,5].map(v=>html`<i key=${v} className=${v<=s[k]?'on':''}>${v}</i>`)}</div></div>`)}</div>`}${s.t&&html`<p className="pvl">${s.t}</p>`}</div>`:x.src!=='coach'?html`<button className="glass psec bdadd" onClick=${()=>go('edit:'+x.id)}><${Ic} n="spark" s=${16}/><span><b>Ajouter tes sensations</b><small>énergie, faim, sommeil, moral…</small></span><${Ic} n="chev" s=${14}/></button>`:''})()}
@@ -3024,13 +3027,13 @@ function CheckIn({onBack,prepa,go,edit}){const whoR=useRef(ATHP);
  const[f,setF]=useState(edit?{d:edit.d,n:edit.n||'',w:String(edit.w).replace('.',','),jeun:edit.jeun!==false,note:edit.note||''}:{d:today,n:'',w:'',jeun:true,note:''});
  const[ms,setMs]=useState(edit&&edit.mens?Object.fromEntries(Object.entries(edit.mens).map(([k,v])=>[k,String(v).replace('.',',')])):{});
  const[cat0,setCat0]=usePersist('bilan-cat','Bodybuilding H');const _pc=ATHP||'valentin-clain';const cat=CATP[czCatOf(_pc)]?czCatOf(_pc):cat0;const setCat=v=>{setCat0(v);czSetCat(_pc,v,'l\'athlète')};const[classic,setClassic]=usePersist('bilan-classic',false);
- const[blI,setBlI]=useState(null);const[crI,setCrI]=useState(null);const[crAll,setCrAll]=useState(null);const[ph,setPh]=useState(edit&&edit.ph?Object.entries(edit.ph).map(([k,s])=>({id:k,src:s,p:k,name:k})):[]);const[st,setSt]=useState(null);const[busy,setBusy]=useState(false);
+ const[blI,setBlI]=useState(null);const[crI,setCrI]=useState(null);const[crAll,setCrAll]=useState(null);const[ph,setPh]=useState(edit&&edit.ph?Object.entries(edit.ph).map(([k,s])=>({id:k,src:s,p:POSE_EN[k]?k:'',name:k})):[]);const[st,setSt]=useState(null);const[busy,setBusy]=useState(false);
  const[sens,setSens]=useState(edit&&edit.sens||{nrg:null,faim:null,som:null,mor:null,t:''});
  const[wb,setWb]=useState(edit&&edit.wb||{});const[cu,setCu]=useState(edit&&edit.cu||{});const[fc,setFc]=useState(()=>{if(!edit||!edit.foc)return{};const L=focList();const o={};Object.entries(edit.foc).forEach(([k,s])=>{if(!s)return;const n=focName(edit,k).toLowerCase();const m=L.find(x=>x.n.trim().toLowerCase()===n);o[m?m.k:k]={src:s}});return o});
  const[done,setDone]=useState(null);const[err,setErr]=useState('');const[del,setDel]=useState(false);const[ws,setWs]=useState(false);
  useUndo([f,ms,ph,sens,wb,cu],[setF,setMs,setPh,setSens,setWb,setCu],'Action du bilan');
- const[corr,setCorr]=usePersist('bilan-corr',false);const req=[...new Set([...(corr||(CATP[cat]||[]).includes('mp_front')?CORRP:[]),...BASEP,...(CATP[cat]||[]),...(classic&&cat==='Bodybuilding H'?CATP['Classic Physique']:[])])];
- const opts=[...req,...POSE_ORDER.filter(k=>!req.includes(k))].sort((a,b)=>(CORRP.includes(b)-CORRP.includes(a)));
+ const[corr,setCorr]=usePersist('bilan-corr',false);const req=[...new Set([...BASEP,...(corr||(CATP[cat]||[]).includes('mp_front')?CORRP:[]),...(CATP[cat]||[]),...(classic&&cat==='Bodybuilding H'?CATP['Classic Physique']:[])])];
+ const opts=[...new Set([...BASEP,...CORRP,...req,...POSE_ORDER])];
  const others=allBilans().filter(b=>!edit||b.id!==edit.id);
  const last=others.filter(b=>b.d<=f.d).slice(-1)[0]||others[0];const lastM=mergedMens();
  const add=e=>{const fl=[...e.target.files];e.target.value='';setPh(p=>[...p,...fl.map(x=>({id:Math.random().toString(36).slice(2),blob:x,src:URL.createObjectURL(x),p:'',name:x.name}))]);setSt(null)};
@@ -3063,18 +3066,18 @@ function CheckIn({onBack,prepa,go,edit}){const whoR=useRef(ATHP);
   setBusy(true);const id=edit?edit.id:'u'+Date.now();
   const mens={};MENS.forEach(([n])=>{const v=parseFloat(String(ms[n]||'').replace(',','.'));if(v)mens[n]=v});
   const phs={};let lost=0;
-  for(const x of ph.filter(y=>y.p)){if(x.blob){const key='ph_'+id+'_'+x.p+'_'+Date.now();try{await IDB.put(key,x.blob);phs[x.p]='idb:'+key}catch(_){try{phs[x.p]=await shrink(x.src,1200)}catch(__){lost++}}}else phs[x.p]=x.src}
+  for(const x of phFill(ph)){if(x.blob){const key='ph_'+id+'_'+x.p+'_'+Date.now();try{await IDB.put(key,x.blob);phs[x.p]='idb:'+key}catch(_){try{phs[x.p]=await shrink(x.src,1200)}catch(__){lost++}}}else phs[x.p]=x.src}
   const focs={},focN={};const FLn=Object.fromEntries(focList().map(x=>[x.k,x.n]));for(const[k,x]of Object.entries(fc)){if(x.blob){const key='foc_'+id+'_'+k+'_'+Date.now();try{await IDB.put(key,x.blob);focs[k]='idb:'+key}catch(_){try{focs[k]=await shrink(x.src,1200)}catch(__){lost++}}}else focs[k]=x.src;focN[k]=FLn[k]||(edit&&edit.focN&&edit.focN[k])||'Point'}
   const hasM=Object.keys(mens).length>0;const hasF=Object.keys(focs).length>0;
-  const b={id,d:f.d,n:f.n.trim(),w,jeun:f.jeun,note:f.note,mens:hasM?mens:null,md:hasM?dmy(f.d):null,ph:phs,cat,sens,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null};
+  const b={id,d:f.d,n:f.n.trim(),w,jeun:f.jeun,note:f.note,mens:hasM?mens:null,md:hasM?dmy(f.d):null,ph:phs,pn:1,cat,sens,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null};
   b.upd=Date.now();let ok=true;const _pw=ATHP;ATHP=whoR.current;try{
-  if(edit&&edit.src==='fitlog'){const o=store.get('bilans-ovr',{});o[id]={d:b.d,n:b.n,w,jeun:b.jeun,note:b.note,mens:hasM?mens:(edit.mens||null),md:hasM?b.md:edit.md,ph:phs,sens,wb,cu,foc:b.foc,focN:b.focN,upd:b.upd};ok=store.set('bilans-ovr',o)}
+  if(edit&&edit.src==='fitlog'){const o=store.get('bilans-ovr',{});o[id]={d:b.d,n:b.n,w,jeun:b.jeun,note:b.note,mens:hasM?mens:(edit.mens||null),md:hasM?b.md:edit.md,ph:phs,pn:1,sens,wb,cu,foc:b.foc,focN:b.focN,upd:b.upd};ok=store.set('bilans-ovr',o)}
   else{const u=store.get('bilans-user',[]).filter(y=>y.id!==id);ok=store.set('bilans-user',[...u,b].sort((x,y)=>x.d<y.d?-1:1))}
   }finally{ATHP=_pw}
   if(!ok&&!SYNC.base)lost=-1;
   setBusy(false);if(edit){go('bilan:'+id);return}
   try{const D=JSON.parse(localStorage.getItem(DK)||'null');(D&&D.ph||[]).forEach(x=>{try{IDB.del('ckd_'+x.id);IDB.del('ckdo_'+x.id)}catch(e){}});localStorage.removeItem(DK)}catch(e){}
-  setDone({...b,saved:lost===0,list:ph.filter(x=>x.p).map(x=>({p:x.p,src:x.blob||x.src})),prev:last});scTop()};
+  setDone({...b,saved:lost===0,list:ph.filter(x=>x.p&&!phNone(x.p)).map(x=>({p:x.p,src:x.blob||x.src})),prev:last});scTop()};
  /* v642 · brouillon du bilan : survit à la mise en arrière-plan / au rechargement de l'app (photos gardées dans le téléphone) */
  const DK='soma.ckdraft.'+(ATHP||'valentin-clain');const dIn=useRef(!!edit);
  useEffect(()=>{if(edit)return;let D=null;try{D=JSON.parse(localStorage.getItem(DK)||'null')}catch(e){}if(!D||Date.now()-D.t>864e5){dIn.current=true;return}
@@ -3312,7 +3315,7 @@ const fsz=n=>n>1e6?fmt(n/1e6,1)+' Mo':fmt(Math.max(1,n/1e3),0)+' Ko';
 const _mcid=()=>ATHP||'valentin-clain';const _mC=()=>{try{return czClient(_mcid())}catch(e){return null}};
 function athEnh(){try{const C=_mC();const g=(CZS.ov(C.id,'cfg')||{}).v||{};return'enh' in g?!!g.enh:czProtoWeeks(C).length>0}catch(e){return false}}
 function cardOf(kind,arg){const c0=cardOf0(kind,arg);const cid=_mcid();const C=_mC();let snap=null;try{
- if(kind==='bilan'){const b=arg||allBilans().slice(-1)[0];if(b)snap={d:b.d,n:bName(b),w:b.w,mg:b.mg??null,ph:Object.fromEntries(Object.entries(b.ph||{}).filter(([k,v])=>v&&!/^relax/.test(k)).slice(0,8)),mens:b.mens||null}}
+ if(kind==='bilan'){const b=arg||allBilans().slice(-1)[0];if(b)snap={d:b.d,n:bName(b),w:b.w,mg:b.mg??null,ph:Object.fromEntries(Object.entries(b.ph||{}).filter(([k,v])=>v&&!/^relax/.test(k)).sort((a,b)=>phRank(a[0])-phRank(b[0])).slice(0,8)),mens:b.mens||null}}
  else if(kind==='mens'){const m=mergedMens();if(m)snap={md:m.md,mens:m.mens}}
  else if(kind==='semaine'){const cw=C?czCurWeek(C):{};snap={s:cw.s,ph:cw.ph?czNoEm(cw.ph):'',etat:cw.etat?czNoEm(cw.etat):'',poids:cw.poids,plan:cw.plan,kcal:cw.kcal,p:cw.p,g:cw.g,l:cw.l,pas:cw.pas,off:cw.off}}
  else if(kind==='poids'){const u=allWeightsUser(cid);snap={L:u.slice(-14).map(x=>({d:x.d,w:+x.w}))}}
@@ -3360,8 +3363,8 @@ function CvImg({src,onZoom,l}){const u=useSrc(src);return html`<button className
 function CardView({c,onClose,coach}){const[zm,setZm]=useState(null);const S=c.snap||{};const who=c.own?(!coach&&c.own===(ATHP||'valentin-clain')?'Toi':czWho(c.own)):'';
  const T=(l,v,u)=>v==null||v===''?null:html`<div className="cvt"><small>${l}</small><b>${v}${u?html`<em>${u}</em>`:''}</b></div>`;
  let body=null;
- if(c.k==='bilan'){const P=Object.entries(S.ph||{});body=html`<div className="cvtiles">${T('Date',S.d?czDMY(S.d):null)}${T('Poids',S.w!=null?fmtW(+S.w):null,' kg')}${T('% MG',S.mg!=null?fmt(+S.mg,1):null,' %')}</div>
-  ${P.length?html`<div className="cvgrid">${P.map(([k,v])=>html`<${CvImg} key=${k} src=${v} l=${CV_POSE[k]||CV_POSE[k.replace(/^mp_/,'').replace(/\d+$/,'')]||k.replace(/^mp_/,'').replace(/_/g,' ')} onZoom=${setZm}/>`)}</div>`:c.img?html`<div className="cvgrid one"><${CvImg} src=${c.img} onZoom=${setZm}/></div>`:''}
+ if(c.k==='bilan'){const P=Object.entries(S.ph||{}).sort((a,b)=>phRank(a[0])-phRank(b[0]));body=html`<div className="cvtiles">${T('Date',S.d?czDMY(S.d):null)}${T('Poids',S.w!=null?fmtW(+S.w):null,' kg')}${T('% MG',S.mg!=null?fmt(+S.mg,1):null,' %')}</div>
+  ${P.length?html`<div className="cvgrid">${P.map(([k,v])=>html`<${CvImg} key=${k} src=${v} l=${phNone(k)?phName(k):CV_POSE[k]||CV_POSE[k.replace(/^mp_/,'').replace(/\d+$/,'')]||k.replace(/^mp_/,'').replace(/_/g,' ')} onZoom=${setZm}/>`)}</div>`:c.img?html`<div className="cvgrid one"><${CvImg} src=${c.img} onZoom=${setZm}/></div>`:''}
   ${S.mens&&Object.keys(S.mens).length?html`<p className="cvh">MENSURATIONS</p><div className="cvlist">${Object.entries(S.mens).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>html`<div key=${k}><span>${k}</span><b>${fmt(+v,+v%1?1:0)} cm</b></div>`)}</div>`:''}`}
  else if(c.k==='mens'&&S.mens){body=html`${S.md&&html`<p className="cvsub">Relevé du ${S.md}</p>`}<div className="cvlist">${Object.entries(S.mens).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>html`<div key=${k}><span>${k}</span><b>${fmt(+v,+v%1?1:0)} cm</b></div>`)}</div>`}
  else if(c.k==='semaine'){if(S.ph&&typeof S.ph==='object')S.ph=Object.keys(S.ph).sort((a,b)=>a-b).map(k=>S.ph[k]).join('');body=html`<div className="cvtiles">${T('Semaine',S.s!=null?'S'+S.s:null)}${T('Phase',S.ph||null)}${T('Poids',S.poids!=null?fmtW(+S.poids):null,' kg')}${T('Plan',S.plan!=null?fmtW(+S.plan):null,' kg')}${T('Calories',S.kcal?fmt(+S.kcal):null,' kcal')}${T('Macros',S.p!=null?'P'+S.p+' · G'+(S.g??'—')+' · L'+(S.l??'—'):null)}${T('Pas',S.pas?fmt(+S.pas):null)}${T('État',S.etat||null)}</div>`}
@@ -3477,8 +3480,8 @@ function BPick({v,set,list,l}){const[op,setOp]=useState(false);const x=list.find
   ${op&&html`<${GSheet} title=${'Bilan '+l.toLowerCase()} eyebrow="CHOISIR" icon="cam" onClose=${()=>setOp(false)}><div className="bpkl">${[...list].reverse().map((y,i)=>html`<button key=${y.id} className=${'bpko'+(y.id===v?' on':'')} style=${{animationDelay:Math.min(i,12)*.025+'s'}} onClick=${()=>{set(y.id);setTimeout(()=>setOp(false),120)}}>${cover(y)?html`<${BImg} src=${cover(y)} alt="" className="bpkt"/>`:html`<span className="bpkt"><${Ic} n="cam" s=${13}/></span>`}<span className="bpkx"><b>${dmy(y.d)}${y.n?' · '+y.n:''}</b><small>${fmtW(y.w)} kg · ${Object.keys(y.ph||{}).length} photos${y.mens?' · mensurations':''}</small></span><i>${y.id===v&&html`<${Ic} n="check2" s=${15} w=${2.4}/>`}</i></button>`)}</div><//>`}</div>`}
 /* v116 · choix de la pose d'une photo : nom complet + description, poses déjà prises signalées */
 function PosePick({v,opts,used,on}){const[op,setOp]=useState(false);
- return html`<button className=${'pospk'+(v?' on':'')} onClick=${()=>setOp(true)}><span>${v?POSE_EN[v]:'Choisir la pose'}</span><${Ic} n="chev" s=${11}/></button>
-  ${op&&html`<${GSheet} title="Quelle pose ?" eyebrow="PHOTO" icon="pose" onClose=${()=>setOp(false)}><div className="bpkl">${opts.filter(r=>r===v||!used.includes(r)).map((r,i)=>{const u=false;return html`<button key=${r} className=${'bpko'+(r===v?' on':'')+(u?' used':'')} style=${{animationDelay:Math.min(i,12)*.025+'s'}} onClick=${()=>{on(r);setTimeout(()=>setOp(false),120)}}><span className="bpkx"><b>${POSE_EN[r]}</b><small>${POSE_DESC[r]||''}${u?' · déjà sur une autre photo (sera échangée)':''}</small></span><i>${r===v&&html`<${Ic} n="check2" s=${15} w=${2.4}/>`}</i></button>`})}${v&&html`<button className="bpko" onClick=${()=>{on('');setOp(false)}}><span className="bpkx"><b>Retirer la pose</b><small>photo non classée</small></span></button>`}</div><//>`}`}
+ return html`<button className=${'pospk'+(v?' on':'')} onClick=${()=>setOp(true)}><span>${v?POSE_EN[v]:'Aucune'}</span><${Ic} n="chev" s=${11}/></button>
+  ${op&&html`<${GSheet} title="Quelle pose ?" eyebrow="PHOTO" icon="pose" onClose=${()=>setOp(false)}><div className="bpkl">${html`<button className=${'bpko'+(v?'':' on')} onClick=${()=>{on('');setTimeout(()=>setOp(false),120)}}><span className="bpkx"><b>Aucune</b><small>la photo est gardée sans pose</small></span><i>${!v&&html`<${Ic} n="check2" s=${15} w=${2.4}/>`}</i></button>`}${opts.filter(r=>r===v||!used.includes(r)).map((r,i)=>{const u=false;return html`<button key=${r} className=${'bpko'+(r===v?' on':'')+(u?' used':'')} style=${{animationDelay:Math.min(i,12)*.025+'s'}} onClick=${()=>{on(r);setTimeout(()=>setOp(false),120)}}><span className="bpkx"><b>${POSE_EN[r]}</b><small>${POSE_DESC[r]||''}${u?' · déjà sur une autre photo (sera échangée)':''}</small></span><i>${r===v&&html`<${Ic} n="check2" s=${15} w=${2.4}/>`}</i></button>`})}${v&&html`<button className="bpko" onClick=${()=>{on('');setOp(false)}}><span className="bpkx"><b>Retirer la pose</b><small>photo non classée</small></span></button>`}</div><//>`}`}
 /* ── sélecteur moderne (remplace <select>) ── */
 function PPick({v,o,on,l}){const[op,setOp]=useState(false);
  return html`<button className="ppk" onClick=${()=>setOp(true)}><span>${v}</span><${Ic} n="chev" s=${12}/></button>${op&&html`<${GSheet} title=${l||''} eyebrow="CHOISIR" onClose=${()=>setOp(false)}><div className="ppl">${o.map((x,i)=>html`<button key=${x} className=${'ppo'+(x===v?' on':'')} style=${{animationDelay:i*.03+'s'}} onClick=${()=>{on(x);setTimeout(()=>setOp(false),140)}}><span>${x}</span><i>${x===v&&html`<${Ic} n="check2" s=${15} w=${2.4}/>`}</i></button>`)}</div><//>`}`}
@@ -4047,7 +4050,3 @@ function MoiClient({go,demo}){const B=allBilans();const _W=allWeightsUser();cons
   <div className="glass mch"><span className="mdkav"><${Av} id=${ATHP} name=${ME.prenom} s=${64}/><${SomiChip} go=${go}/></span><div><h2>${ME.prenom} ${ME.nom}</h2><small>${[(czCatOf(ATHP||'valentin-clain')?czCatL(czCatOf(ATHP||'valentin-clain')):ATH.cat),ME.taille?ME.taille+' cm':'',ATH.age?ATH.age+' ans':''].filter(Boolean).join(' · ')}</small>${cw&&html`<span className="mchp">S${cw.s??'—'} · ${cw.ph||'phase non renseignée'}</span>`}</div></div>
   <${SocStrip} go=${go}/>
   <div className="mcg">${tile('scale','Poids',lw?fmtW(lw[1])+' kg':'—',lw?(pw?(lw[1]-pw[1]>=0?'+':'')+fmt(lw[1]-pw[1],1)+' kg':'dernière pesée'):'aucune pesée','poids')}
-   ${tile('cam','Bilans',B.length||'—',B.length?'dernier : '+dmy(B[B.length-1].d):'aucun bilan','bilans')}
-   ${tile('lift','Force',SBDH.length?fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':'—',SBDH.length?'dernier test':'aucun test','force')}
-   ${tile('pose','Analyses',' ','morphologie, harmonie','anat')}</div>
-  ${(()=>{const O=((C&&C.meta&&C.meta.objs)||[]).filter(o=>!o.hide);return O.length?html`<p className="k" style=${{marginTop:4}}>MES OBJECTIFS</p>${O.map((o,i)=>html`<div key=${i} className="glass mco"><span className="mcti"><${Ic} n=${o.type==='comp'?'trophy':'target'} s=${15}/></span><div><b>${o.name}</b><small>${[o.target?o.target+(o.unit||(o.type==='poids'||o.type==='comp'?' kg':'')):'',o.end?'échéance '+dmy(o.end):''].filter(Boolean).join(' · ')}</small></div></div>`)}`:''})()}

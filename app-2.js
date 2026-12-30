@@ -1,3 +1,7 @@
+   ${tile('cam','Bilans',B.length||'—',B.length?'dernier : '+dmy(B[B.length-1].d):'aucun bilan','bilans')}
+   ${tile('lift','Force',SBDH.length?fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':'—',SBDH.length?'dernier test':'aucun test','force')}
+   ${tile('pose','Analyses',' ','morphologie, harmonie','anat')}</div>
+  ${(()=>{const O=((C&&C.meta&&C.meta.objs)||[]).filter(o=>!o.hide);return O.length?html`<p className="k" style=${{marginTop:4}}>MES OBJECTIFS</p>${O.map((o,i)=>html`<div key=${i} className="glass mco"><span className="mcti"><${Ic} n=${o.type==='comp'?'trophy':'target'} s=${15}/></span><div><b>${o.name}</b><small>${[o.target?o.target+(o.unit||(o.type==='poids'||o.type==='comp'?' kg':'')):'',o.end?'échéance '+dmy(o.end):''].filter(Boolean).join(' · ')}</small></div></div>`)}`:''})()}
   ${SBDH.length>0&&html`<div className="glass mco"><span className="mcti"><${Ic} n="lift" s=${15}/></span><div><b>Force · ${SBDH[SBDH.length-1].l}</b><small>Squat ${SBDH[SBDH.length-1].s} · Développé couché ${SBDH[SBDH.length-1].b} · Soulevé de terre ${SBDH[SBDH.length-1].dl} kg${SBDH[SBDH.length-1].pdc?' · '+fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':''}</small></div></div>`}
   <${ProfCard} go=${go}/><${QuestMini} go=${go}/>
   <button className="glass mcbtn" onClick=${()=>go('checkin')}><${Ic} n="cam" s=${16}/>Faire un bilan</button>
@@ -3279,8 +3283,8 @@ function BilanForm({c,onClose}){const[f,setF]=useState({d:czIso(new Date()),w:''
   <div className="czform"><label className="czdrop sm"><input type="file" accept="image/*" multiple onChange=${addPh}/><${CIc} n="cam" s=${16}/>Ajouter les photos (${Object.keys(f.ph).length})</label></div>
   <div className="czfoot"><span></span><button className="czbtn pri" disabled=${busy} onClick=${save}>Enregistrer</button></div></${Modal}>`}
 const CZ_PHN=POSE_EN;
-const czPhN=k=>POSE_EN[k]||(/^autre\d+$/.test(k)?'Autre photo '+k.slice(5):czCapP(k));
-function czCover(b){const P=b.ph||{};const K=Object.keys(P);const k=['mp_front','front'].find(x=>P[x])||K.find(x=>/front.*relax|^1F|face/i.test(x))||[...K].sort((a,c)=>czPhOrder(a)-czPhOrder(c))[0];return k?{k,src:P[k]}:null}
+const czPhN=k=>POSE_EN[k]||(/^autre\d+$/.test(k)?phName(k):czCapP(k));
+function czCover(b){const P=b.ph||{};const K=Object.keys(P);const k=['front','mp_front'].find(x=>P[x])||K.find(x=>/front.*relax|^1F|face/i.test(x))||[...K].sort((a,c)=>czPhOrder(a)-czPhOrder(c))[0];return k?{k,src:P[k]}:null}
 
 
 /* ═════ v298 · BALANCE INBODY : feuille importée (Jarvis) + rangée dans les documents, lecture expert, comparateur ═════
@@ -3637,7 +3641,7 @@ function CzBubble({m,mine,who,onZoom,onMod}){const u=useSrc(m.src);const[ed,setE
   <time>${m.ed?'modifié · ':''}${(m.ts||'').slice(8,10)}/${(m.ts||'').slice(5,7)} ${(m.ts||'').slice(11,16)}</time></div>`}
 /* v378 · le coach partage le bilan / mensurations / semaine / poids d'un athlète (discussion ou groupe) */
 function czCardFor(cid,kind,arg){let C=null;try{C=czClient(cid)}catch(e){}const who=czWho(cid);const B=C?czBilansOf(C):[];
- if(kind==='bilan'){const b=arg||B.find(x=>x.ph&&Object.keys(x.ph).length)||B[0];if(!b)return null;const ph=Object.fromEntries(Object.entries(b.ph||{}).filter(([k,v])=>v&&!/^relax/.test(k)).slice(0,8));const n=Object.keys(b.ph||{}).length;
+ if(kind==='bilan'){const b=arg||B.find(x=>x.ph&&Object.keys(x.ph).length)||B[0];if(!b)return null;const ph=Object.fromEntries(Object.entries(b.ph||{}).filter(([k,v])=>v&&!/^relax/.test(k)).sort((a,b)=>phRank(a[0])-phRank(b[0])).slice(0,8));const n=Object.keys(b.ph||{}).length;
   return{k:'bilan',id:b.id,img:cover(b)||null,t:who+' · '+(b.n||'Bilan du '+czDMY(b.d)),s:[b.w!=null?fmtW(+b.w)+' kg':'',n?n+' photo'+(n>1?'s':''):'',b.mens?'mensurations':''].filter(Boolean).join(' · '),ic:'cam',own:cid,snap:{d:b.d,n:b.n||'',w:b.w??null,mg:b.mg??null,ph,mens:b.mens||null}}}
  if(kind==='mens'){const L=[...B].filter(b=>b.mens&&Object.keys(b.mens).length).reverse();if(!L.length)return null;const o={};let d=null;L.forEach(b=>{Object.entries(b.mens).forEach(([k,v])=>{if(v!=null&&v!=='')o[k]=v});d=b.d});return{k:'mens',t:who+' · Mensurations',s:'relevé du '+czDMY(d),ic:'ruler',own:cid,snap:{md:czDMY(d),mens:o}}}
  if(kind==='semaine'){if(!C)return null;const cw=czCurWeek(C)||{};if(cw.s==null&&!cw.kcal)return null;return{k:'semaine',t:who+' · Semaine S'+(cw.s??'—')+(cw.ph?' · '+czNoEm(cw.ph):''),s:[cw.poids!=null?fmtW(+cw.poids)+' kg':'',cw.kcal?cw.kcal+' kcal':''].filter(Boolean).join(' · '),ic:'calendar',own:cid,snap:{s:cw.s,ph:cw.ph?czNoEm(cw.ph):'',etat:cw.etat?czNoEm(cw.etat):'',poids:cw.poids,plan:cw.plan,kcal:cw.kcal,p:cw.p,g:cw.g,l:cw.l,pas:cw.pas}}}
@@ -4390,7 +4394,7 @@ function PhotoSil({c,BL,a,b}){const[nat,setNat]=useState(null);const[drag,setDra
  const up=()=>{if(drag){CZS.set(c.id,'body','silY',{...(CZS.ov(c.id,'body').silY||{}),[drag.k]:Math.round(drag.y*1000)/1000},'Repère '+drag.k+' ajusté sur la photo');setDrag(null)}};
  return html`<div className="czsilw">
   <div className="czbtns silref"><span className="czmut">Photo de réf.</span><${Pick} v=${rb?rb.id:''} opts=${[{v:'',l:'Auto · la plus proche'},...W.map(x=>({v:x.id,l:czDMY(x.d)+(x.w?' · '+fmtW(x.w)+' kg':''),sub:Object.keys(x.ph||{}).length+' photos'}))]} clear=${false} onSave=${v=>setRef(v||null)}/>
-   <${Pick} v=${cv.k} opts=${Object.keys(near.ph||{}).map(k=>({v:k,l:czPhN(k)}))} clear=${false} onSave=${k=>setRef(near.id,k)}/><span className="czmut">· glisse un repère pour l'aligner</span></div>
+   <${Pick} v=${cv.k} opts=${Object.keys(near.ph||{}).sort((x,y)=>phRank(x)-phRank(y)).map(k=>({v:k,l:czPhN(k)}))} clear=${false} onSave=${k=>setRef(near.id,k)}/><span className="czmut">· glisse un repère pour l'aligner</span></div>
   <svg ref=${svg} className="czsilp" viewBox=${`0 0 ${1000+2*SG} ${H}`} onPointerMove=${e=>drag&&setDrag({...drag,y:yOf(e)})} onPointerUp=${up} onPointerLeave=${up}>
    <defs><filter id="czsilf" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="discrete" tableValues=".13 .3 .48 .72 .9"/><feFuncG type="discrete" tableValues=".09 .13 .24 .5 .85"/><feFuncB type="discrete" tableValues=".11 .16 .25 .45 .78"/></feComponentTransfer><feGaussianBlur stdDeviation="3"/></filter></defs>
    ${src&&html`<image href=${src} x=${SG} y="0" width="1000" height=${H} preserveAspectRatio="xMidYMid meet"/>`}
@@ -4403,7 +4407,7 @@ function PhotoSil({c,BL,a,b}){const[nat,setNat]=useState(null);const[drag,setDra
   <p className="czmut">${czDMY(a.d)}${b?' comparé au '+czDMY(b.d):''}</p></div>`}
 
 /* ───────── BILAN COMPLET ───────── */
-const czPhOrder=k=>{const o=Object.keys(CZ_PHN).indexOf(k);return o<0?99:o};
+const czPhOrder=k=>phRank(k);
 function BilanView({c,b,onClose,onPose,onEdit,onCmp}){const SO=czSensObj(b.sens);const[zm,setZm]=useState(null);const P=Object.entries(b.ph||{}).sort((x,y)=>czPhOrder(x[0])-czPhOrder(y[0]));const M=b.mens?Object.entries(b.mens).filter(([,v])=>v!=null&&v!==''):[];
  return html`<${Modal} title=${'Bilan du '+czLong(b.d)} eyebrow=${c.prenom+(b.n?' · '+b.n:'')} onClose=${onClose} xl>
   <div className="czbvk">${[['Poids',b.w?fmtW(b.w)+' kg':'—'],['Ressenti',czNoEm(b.glob||(typeof b.sens==='string'?b.sens:''))||'—'],['Photos',P.length],['Mensurations',M.length||'—'],['Source',b.src==='app'?"app de l'athlète":'saisi par le coach']].map(([k,v])=>html`<div key=${k}><small>${k}</small><b>${v}</b></div>`)}</div>
@@ -5105,7 +5109,7 @@ function CzCheckIn({c,edit,onClose}){const today=czIso(new Date());const L0=c.ci
  const[FL,setFL]=useState(()=>{const N=czFocNames(c);const L=N.map((n,i)=>({k:'f'+i,n}));if(edit&&edit.foc)Object.keys(edit.foc).forEach(k=>{if(!edit.foc[k])return;const n=focName(edit,k);if(!L.some(x=>x.n.toLowerCase()===n.toLowerCase()))L.push({k:'e'+k,n})});return L});
  const[fc,setFc]=useState(()=>{const o={};if(edit&&edit.foc){Object.keys(edit.foc).forEach(k=>{const s0=edit.foc[k];if(!s0)return;const n=focName(edit,k).toLowerCase();const N=czFocNames(c);const i=N.findIndex(x=>x.toLowerCase()===n);o[i>=0?'f'+i:'e'+k]={src:s0,bid:edit.id}})}return o});
  useUndo([f,ms,cat,classic,ph,wb,cu,sens],[setF,setMs,setCat,setClassic,setPh,setWb,setCu,setSens],'Action du bilan');
- const req=[...new Set([...(corr||(CATP[cat]||[]).includes('mp_front')?CORRP:[]),...BASEP,...(CATP[cat]||[]),...(classic&&cat==='Bodybuilding H'?CATP['Classic Physique']:[])])];const miss=req.filter(r=>!ph.some(x=>x.p===r));const opts=[...req,...POSE_ORDER.filter(k=>!req.includes(k))].sort((a,b)=>(CORRP.includes(b)-CORRP.includes(a)));
+ const req=[...new Set([...BASEP,...(corr||(CATP[cat]||[]).includes('mp_front')?CORRP:[]),...(CATP[cat]||[]),...(classic&&cat==='Bodybuilding H'?CATP['Classic Physique']:[])])];const miss=req.filter(r=>!ph.some(x=>x.p===r));const opts=[...new Set([...BASEP,...CORRP,...req,...POSE_ORDER])];
  const analyzeAll=async()=>{setBusy(true);setSt({t:'Chargement de l\'analyse…'});let A=null;
   try{await mpLoad();A=[];for(let i=0;i<ph.length;i++){setSt({t:'Analyse '+(i+1)+' / '+ph.length+'…'});const y=ph[i];const o=y.orig||y;try{A[i]=await mpAnalyze(o.blob||o.src)}catch(e){A[i]=null}}}catch(e){A=null}
   if(!A){setBusy(false);if(anO.sort)return autoSort();setSt({t:'Analyse indisponible ici : recadre chaque photo avec le bouton dédié.'});return}
@@ -5123,9 +5127,9 @@ function CzCheckIn({c,edit,onClose}){const today=czIso(new Date());const L0=c.ci
   catch(e){const u={};let n=0;setPh(ph.map(x=>{let k=x.p||guessFromName(x.name||'');if(u[k])k='';if(k){u[k]=1;n++}return{...x,p:k}}));setSt({t:'Jarvis indisponible ici : '+n+' photo(s) rangée(s) par nom de fichier, range le reste à la main.'})}setBusy(false)};
  const save=async()=>{if(lockR.current)return;const w=parseFloat(String(f.w).replace(',','.'));if(!w&&!edit){setErr('Indique le poids.');setTimeout(()=>{const e=document.querySelector('.ckwrap .czerr');e&&e.scrollIntoView({block:'center',behavior:'smooth'})},60);return}lockR.current=true;setBusy(true);const id=idR.current;
   const mens={};Object.entries(ms).forEach(([k,v])=>{const n=parseFloat(String(v).replace(',','.'));if(n)mens[k]=n});
-  const phs={};let nx=0;const ph2=ph.map(y=>y.p?y:{...y,p:'autre'+(++nx)});for(const x of ph2){if(x.blob){const key='czb_'+id+'_'+x.p+'_'+Date.now();try{await IDB.put(key,x.blob);let ref='idb:'+key;if(CZS.assets){try{const r=await CZS.assets.upload(x.blob);ref='asset:'+r.id}catch(_){}}phs[x.p]=ref}catch(_){}}else phs[x.p]=x.src}
+  const phs={};const ph2=phFill(ph);for(const x of ph2){if(x.blob){const key='czb_'+id+'_'+x.p+'_'+Date.now();try{await IDB.put(key,x.blob);let ref='idb:'+key;if(CZS.assets){try{const r=await CZS.assets.upload(x.blob);ref='asset:'+r.id}catch(_){}}phs[x.p]=ref}catch(_){}}else phs[x.p]=x.src}
   const focs={},focN={};for(const[k,x]of Object.entries(fc)){const it=FL.find(y=>y.k===k);if(!it)continue;if(x.blob){const key='czf_'+id+'_'+k+'_'+Date.now();try{await IDB.put(key,x.blob);let ref='idb:'+key;if(CZS.assets){try{const r=await CZS.assets.upload(x.blob);ref='asset:'+r.id}catch(_){}}focs[k]=ref}catch(_){}}else if(x.src)focs[k]=x.src;if(focs[k])focN[k]=it.n}const hasF=Object.keys(focs).length>0;
-  const{src:_s,edited:_e,...e0}=edit||{};const b={...e0,id,d:f.d,n:f.n.trim(),w:isNaN(w)?null:w,jeun:f.jeun,note:f.note,sens,glob,mens,ph:phs,cat,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null,upd:Date.now(),...(edit&&(edit.src==='app'||edit.own)?{own:1}:{})};if(!b.own){const nt=(f.note||'').trim();if(nt||czCN(c.id)[id]!=null)CZS.put('_cnote',c.id,id,nt);b.note=''}
+  const{src:_s,edited:_e,...e0}=edit||{};const b={...e0,id,d:f.d,n:f.n.trim(),w:isNaN(w)?null:w,jeun:f.jeun,note:f.note,sens,glob,mens,ph:phs,pn:1,cat,wb,cu,foc:hasF?focs:null,focN:hasF?focN:null,upd:Date.now(),...(edit&&(edit.src==='app'||edit.own)?{own:1}:{})};if(!b.own){const nt=(f.note||'').trim();if(nt||czCN(c.id)[id]!=null)CZS.put('_cnote',c.id,id,nt);b.note=''}
   const list=(c.bilans||[]).filter(x=>x.id!==id);const ops=[{area:'bilans',key:'list',val:[...list,b].sort((x,y)=>x.d<y.d?-1:1)},{area:'cfg',key:'v',val:{...((CZS.ov(c.id,'cfg')||{}).v||{}),cat}}];
   /* date changée : le poids et les mensurations suivent le bilan */
   const mvD=!!edit&&edit.d!==f.d;const wN=czMon(czD(f.d)),wO=mvD?czMon(czD(edit.d)):wN;
@@ -5151,7 +5155,7 @@ function CzCheckIn({c,edit,onClose}){const today=czIso(new Date());const L0=c.ci
      <span className="czmut">${ph.length?ph.filter(x=>x.p).length+' / '+ph.length+' rangées'+(miss.length?' · manque : '+miss.map(czPhN).join(', '):' · toutes les poses sont là'):''}${st?' · '+st.t:''}</span></div>
     ${ph.length>0&&html`<div className="ckph2">${ph.map((x,i)=>[x,i]).sort((a,b)=>phRank(a[0].p)-phRank(b[0].p)||a[1]-b[1]).map(([x,i])=>html`<div key=${x.id} className=${(x.p?'ok':'')+(x.p&&x.pq!=null&&x.pq<.3?' unc':'')}><${BTh} x=${x} cls="ckim2"/><button className="ckx2" aria-label="Retirer la photo" onClick=${()=>setPh(ph.filter((_,j)=>j!==i))}>×</button>
      <div className="ckt2"><button className=${'ckcr2'+(x.crop?' on':'')} title="Recadrer" onClick=${()=>setCrI(i)}><${CIc} n="cam" s=${12}/></button><button className=${'ckbl2'+(x.blur&&x.blur.length?' on':'')} title="Zones de flou" onClick=${()=>setBlI(i)}><${CIc} n="pose" s=${12}/>${x.blur&&x.blur.length?x.blur.length:''}</button></div>
-     <${Pick} v=${x.p} opts=${opts.map(k=>({v:k,l:czPhN(k)}))} ph="Pose ?" onSave=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v||''}:(v&&y.p===v?{...y,p:''}:y)))}/></div>`)}</div>`}</section>
+     <${Pick} v=${x.p} opts=${opts.map(k=>({v:k,l:czPhN(k)}))} ph="Aucune" onSave=${v=>setPh(ph.map((y,j)=>j===i?{...y,p:v||''}:(v&&y.p===v?{...y,p:''}:y)))}/></div>`)}</div>`}</section>
    ${crI!=null&&ph[crI]&&html`<${CropEditor} src=${(ph[crI].orig||ph[crI]).src} box0=${ph[crI].crop} onClose=${()=>setCrI(null)} onApply=${(b,C)=>{setPh(ph.map((y,j)=>j===crI?{...y,orig:y.orig||{src:y.src,blob:y.blob},blob:b,src:URL.createObjectURL(b),crop:C,blur:[]}:y));setCrI(null)}}/>`}
    ${blI!=null&&ph[blI]&&html`<${BlurEditor} src=${ph[blI].orig?ph[blI].orig.src:ph[blI].src} zones0=${ph[blI].blur} onClose=${()=>setBlI(null)} onApply=${(b,Z)=>{setPh(ph.map((y,j)=>j===blI?{...y,orig:y.orig||{src:y.src,blob:y.blob},blob:Z.length?b:(y.orig||y).blob,src:Z.length?URL.createObjectURL(b):(y.orig||y).src,blur:Z}:y));setBlI(null)}}/>`}
    <${CzFocSection} c=${c} fc=${fc} setFc=${setFc} FL=${FL} setFL=${setFL} d=${f.d}/>
@@ -8527,4 +8531,3 @@ function FCharges({L}){useCS();const EX=CZS.ov('_fin','exp').list||[];const setE
    <${FKpi} ic="wallet" tone=${inc3-pM-qM<0?'ko':''} l="Reste à vivre" v=${fmt(inc3-pM-qM)+' €'} s=${'encaissé moyen 3 mois '+fmt(inc3)+' € · dont '+fmt(cashM)+' € payés en espèces'}/></div>
   <div className="fgrid2 fdep">
    <section className="czcard flush"><div className="czch pad"><div><h3>Mes dépenses</h3><p className="czmut">glisse ⋮⋮ pour réordonner · clique une valeur pour la modifier</p></div><div className="fflt">${[['all','Tout'],['pro','Pro'],['perso','Perso']].map(([k,l])=>html`<button key=${k} className=${sc===k?'on':''} onClick=${()=>setScope(k)}>${l}</button>`)}</div></div>
-    <div className="fdadd"><input className="czin" placeholder="Nouvelle dépense (ex : loyer, Spotify, whey…)" value=${nw.l} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter')add()}} onInput=${e=>setNw({...nw,l:e.target.value})}/><span className="fsin" style=${{width:100}}><input inputMode="decimal" placeholder="0" value=${nw.eur} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter')add()}} onInput=${e=>setNw({...nw,eur:e.target.value})}/><em>€</em></span>
