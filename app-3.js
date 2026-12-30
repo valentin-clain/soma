@@ -1,3 +1,54 @@
+     <${Pick} v=${nw.fq} cls="fmode" clear=${false} opts=${CZF_FQ.map(([k])=>({v:k,l:k}))} onSave=${v=>setNw({...nw,fq:v})}/><${Pick} v=${nw.cat} cls="fmode wide" clear=${false} search opts=${CZF_DCAT.map(([c,ic,s2])=>({v:c,l:c,sub:s2==='pro'?'pro':'perso'}))} onSave=${v=>setNw({...nw,cat:v})}/><button className="czbtn sm pri" onClick=${add}><${CIc} n="plus" s=${13}/>Ajouter</button></div>
+    <div className="fdh"><span></span><span></span><span>Dépense</span><span>Catégorie</span><span>Fréquence</span><span>Payé en</span><span className="r">Montant</span><span className="r">/ mois</span><span className="r">/ an</span><span></span></div>
+    <div className="fdl2" onDragOver=${e=>e.preventDefault()}>${F.map(x=>{const C=czfDC(x.cat);return html`<div key=${x.id} className=${'fdrow'+(drag===x._i?' drag':'')+(over===x._i&&drag!==x._i?' over':'')+(x.off?' off':'')} draggable="true" onDragStart=${e=>{setDrag(x._i);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(x._i))}catch(_){}}} onDragEnter=${()=>setOver(x._i)} onDragOver=${e=>{e.preventDefault()}} onDrop=${e=>{e.preventDefault();move(drag,x._i);setDrag(null);setOver(null)}} onDragEnd=${()=>{setDrag(null);setOver(null)}}>
+      <span className="fdg" title="Glisser"><${CIc} n="grip" s=${14}/></span><span className="fdi2" style=${{background:C[3]}}><${CIc} n=${C[1]} s=${14}/></span>
+      <div className="fdn"><${ECell} v=${x.l} onSave=${v=>up(x._i,{l:v},'nom')}/>${x.note&&html`<small>${x.note}</small>`}</div>
+      <${Pick} v=${x.cat} cls="fmode wide" clear=${false} search="free" opts=${CZF_DCAT.map(([c,ic,s2])=>({v:c,l:c,sub:s2}))} onSave=${v=>up(x._i,{cat:v,scope:czfDC(v)[2]},'catégorie')}/>
+      <${Pick} v=${x.fq||'Mensuel'} cls="fmode" clear=${false} opts=${CZF_FQ.map(([k])=>({v:k,l:k}))} onSave=${v=>up(x._i,{fq:v},'fréquence')}/>
+      <${FMode} v=${x.mode||'CB'} onSave=${v=>up(x._i,{mode:v},'mode')}/>
+      <b className="fdv r"><${ECell} v=${x.eur} type="num" fmtv=${v=>fmt(v,v%1?2:0)+' €'} onSave=${v=>up(x._i,{eur:v||0},'montant')}/></b>
+      <span className="fdm r">${fmt(czfExM(x),0)} €</span><span className="fdm r">${fmt(czfExY(x),0)} €</span>
+      <span className="fda"><button className="qzib" title=${x.off?'Réactiver':'Mettre en pause'} onClick=${()=>up(x._i,{off:!x.off},x.off?'réactivée':'en pause')}><${CIc} n=${x.off?'play':'stop'} s=${12}/></button><button className="qzib ko" title="Supprimer" onClick=${()=>setEx(EX.filter((_,j)=>j!==x._i),'Dépense supprimée : '+x.l)}><${CIc} n="trash" s=${12}/></button></span></div>`})}
+     <div className=${'fdend'+(over==='end'?' over':'')} onDragEnter=${()=>setOver('end')} onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();move(drag,EX.length);setDrag(null);setOver(null)}}></div>
+     ${!F.length&&html`<p className="czempty" style=${{margin:'4px 22px 18px'}}>Aucune dépense ${sc==='all'?'':sc}. Ajoute ton loyer, tes abonnements, ta bouffe, ton matos…</p>`}</div>
+    <div className="fdtot"><span>Total ${sc==='all'?'':sc}</span><b>${fmt(tM)} € / mois</b><b>${fmt(tY)} € / an</b></div></section>
+   <section className="czcard fdbil"><div className="czch"><div><h3>Bilan</h3><p className="czmut">où part ton argent chaque mois</p></div></div>
+    ${byC.length?html`<div className="fdnut"><svg viewBox="0 0 120 120" width="150" height="150">${donut.map(x=>html`<path key=${x.c} d=${arc(x.a0,x.a1)} fill=${czfDC(x.c)[3]}><title>${x.c} · ${fmt(x.m)} €</title></path>`)}<text x="60" y="58" textAnchor="middle" className="fdnv">${fmt(tM)} €</text><text x="60" y="72" textAnchor="middle" className="fdnl">par mois</text></svg>
+     <div className="fdsplit"><div><i className="d"></i>Pro<b>${fmt(pM)} €</b></div><div><i className="n"></i>Perso<b>${fmt(qM)} €</b></div></div></div>
+     <div className="fdcats">${byC.map(x=>{const C=czfDC(x.c);return html`<div key=${x.c}><span style=${{background:C[3]}}><${CIc} n=${C[1]} s=${12}/></span><p><b>${x.c}</b><small>${x.n} ligne${x.n>1?'s':''} · ${fmt(x.m/(tM||1)*100,0)} %</small></p><i><em style=${{width:x.m/(byC[0].m||1)*100+'%',background:C[3]}}></em></i><b className="r">${fmt(x.m)} €</b><small className="r">${fmt(x.m*12)} € / an</small></div>`})}</div>`
+    :html`<p className="czmut">Ajoute des dépenses pour voir le bilan.</p>`}</section></div></div>`}
+
+/* ——— ENTREPRISE ——— */
+function FEnt({E}){const sv=(k,v,l)=>CZS.set('_fin','ent','v',{...czfE(),[k]:v},'Entreprise · '+l);const RG=czfReg(E);
+ const I=(k,l,ic,ph,t)=>html`<${CpIn} ic=${ic} l=${l} v=${E[k]==null?'':String(E[k])} ph=${ph} onSave=${v=>sv(k,t==='num'?(v===''?null:+String(v).replace(',','.')):v,l)}/>`;
+ const D=(k,l,ic)=>html`<label className="cpin"><span className="cpinl"><${CIc} n=${ic} s=${13}/>${l}</span><input type="date" value=${E[k]||''} onChange=${e=>sv(k,e.target.value,l)}/></label>`;
+ const tg=(k,l,s)=>html`<button className=${'fent-t'+(E[k]?' on':'')} onClick=${()=>sv(k,!E[k],l+(E[k]?' off':' on'))}><i></i><span><b>${l}</b><small>${s}</small></span></button>`;
+ const cd=E.carteD?czfDays(E.carteD):null,rd=E.rcpD?czfDays(E.rcpD):null;
+ const OB=[['Immatriculation (SIRET)',!!E.siret,E.siret?'SIRET '+E.siret:'à renseigner'],['Carte professionnelle d\'éducateur sportif',!!E.cartePro&&(cd==null||cd>0),E.cartePro?(cd!=null?(cd>0?'valide · J−'+cd:'expirée'):'n° '+E.cartePro):'obligatoire pour encadrer contre rémunération (BPJEPS)'],['Assurance RC Pro',!!E.rcp&&(rd==null||rd>0),E.rcp?E.rcp+(rd!=null?' · échéance J−'+rd:''):'fortement recommandée'],['Compte bancaire dédié',!!E.banque,E.banque?(E.bqN||'ouvert'):'obligatoire si CA > 10 000 € deux années de suite'],['Livre des recettes',true,'tenu automatiquement par Sōma (onglet Encaissements)'],(()=>{const lt=czfPend(E,czfRecs(),CZS.ov('_fin','decl')||{}).late;return['Déclarations URSSAF à jour',!lt.length,lt.length?lt.length+' en retard · onglet URSSAF':'aucune en retard']})()];
+ return html`<div className="fent">
+  <section className="czcard cpsec"><header><span className="cpsi"><${CIc} n="card" s=${16}/></span><div><h3>Identité de l'entreprise</h3><small>affichée sur tes documents et récapitulatifs</small></div></header>
+   <div className="cpgrid">${I('nom','Nom commercial','label','Sōma Coaching')}${I('legal','Nom légal (EI)','users','Valentin Clain EI')}${I('siret','SIRET','card','123 456 789 00012')}${I('ape','Code APE','book','85.51Z')}${D('crea','Date de création','calendar')}${I('adr','Adresse','mount','Bernay (27)')}</div></section>
+  <section className="czcard cpsec"><header><span className="cpsi"><${CIc} n="calendar" s=${16}/></span><div><h3>Régime & URSSAF</h3><small>pilote tous les calculs de l'app</small></div></header>
+   <div className="fregs">${Object.entries(CZF_REG).map(([k,r])=>html`<button key=${k} className=${E.reg===k?'on':''} onClick=${()=>sv('reg',k,r.l)}><b>${r.l}</b><small>${r.s}</small><em>${fmt(r.t,1)} % + CFP ${fmt(r.cfp,1)} %</em></button>`)}</div>
+   <div className="cpgrid"><label className="cpin"><span className="cpinl"><${CIc} n="clock" s=${13}/>Périodicité</span><${Seg2} small v=${E.per} set=${v=>sv('per',v,'périodicité')} opts=${[['mens','Mensuelle'],['trim','Trimestrielle']]}/></label>
+    <label className="cpin"><span className="cpinl"><${CIc} n="note" s=${13}/>TMI (impôt)</span><${Seg2} small v=${String(E.tmi)} set=${v=>sv('tmi',+v,'TMI')} opts=${['0','11','30','41'].map(x=>[x,x+' %'])}/></label>
+    ${I('tx','Taux perso (facultatif)','sliders',fmt(RG.t,1)+' % par défaut','num')}${D('acreD','Début ACRE','rise')}</div>
+   <div className="fents">${tg('vl','Versement libératoire','impôt payé avec les cotisations ('+fmt(RG.vl,1)+' %)')}${tg('acre','ACRE','cotisations réduites la 1ʳᵉ année')}${tg('cfe','CFE payée cette année','échéance 15/12')}</div></section>
+  <section className="czcard cpsec"><header><span className="cpsi"><${CIc} n="lock" s=${16}/></span><div><h3>Obligations du coach</h3><small>${OB.filter(x=>x[1]).length}/${OB.length} en règle</small></div></header>
+   <div className="cpgrid">${I('cartePro','N° carte professionnelle','card','027…')}${D('carteD','Fin de validité carte pro','calendar')}${I('rcp','Assureur RC Pro','lock','Allianz, AXA…')}${D('rcpD','Échéance RC Pro','calendar')}</div>
+   <div className="fents">${tg('banque','Compte bancaire dédié','ouvert pour l\'activité')}${E.banque&&I('bqN','Banque','wallet','ex : Qonto, Shine…')}</div>
+   <div className="fobl">${OB.map(([l,ok,s])=>html`<div key=${l} className=${ok?'ok':'ko'}><span><${CIc} n=${ok?'check':'warn'} s=${12} w=${2.4}/></span><p><b>${l}</b><small>${s}</small></p></div>`)}</div></section></div>`}
+
+/* ═════════ v167 · SIMULATEUR DE CLIENTÈLE : offres, croissance, temps, horizon ═════════ */
+const CZF_OFT=[['mens','Abonnement mensuel','calendar'],['seance','Séances à l\'unité','lift'],['pack','Pack / programme ponctuel','box']];
+const CZF_SEAS=[1,1.1,1,1,1.05,1,.85,.75,1.1,1.05,1,.85];
+function czfSimDef(){const R=czR(1).filter(r=>!r.me&&!r.archived&&r.eur);const dist=R.filter(r=>!/pr[ée]sentiel/i.test(r.mode||''));const pres=R.filter(r=>/pr[ée]sentiel/i.test(r.mode||''));const avg=L=>L.length?Math.round(L.reduce((a,r)=>a+r.eur,0)/L.length):0;
+ const _L=czfRecs().filter(x=>!x.hors&&(x.d||'').startsWith(String(new Date().getFullYear())));const _t=_L.reduce((a,x)=>a+x.eur,0);const _pd=_t?Math.round(_L.filter(x=>x.decl).reduce((a,x)=>a+x.eur,0)/_t*20)*5:100;
+ return{h:12,pd:_pd,ch:0,tmi:11,vl:false,acre:false,seas:false,hike:0,hikeM:6,hpw:45,goal:2500,
+  of:[{id:'o1',n:'Suivi distanciel',t:'mens',p:avg(dist)||120,c:dist.length,add:1,churn:5,cap:30,hpc:.75,spw:0,dur:1},{id:'o2',n:'Coaching présentiel',t:'mens',p:avg(pres)||200,c:pres.length,add:.5,churn:5,cap:12,hpc:0,spw:2,dur:1},{id:'o3',n:'Séances à l\'unité',t:'seance',p:35,c:0,add:0,churn:0,cap:0,hpc:0,spw:3,dur:1},{id:'o4',n:'Programme 12 semaines',t:'pack',p:150,c:0,add:1,churn:0,cap:0,hpc:2,spw:0,dur:0}]}}
+function czfSimRun(S,E){const RG=czfReg(E);const tC=RG.t*(S.acre?.5:1)+RG.cfp;const iR=S.vl?RG.vl:(100-RG.ab)*S.tmi/100;const m0=new Date();const M=[];const n=S.of.map(o=>o.t==='mens'?+o.c||0:0);let cum=0,cumD=0;
+ for(let i=0;i<S.h;i++){const d=new Date(m0.getFullYear(),m0.getMonth()+i,1);const mi=d.getMonth();const sea=S.seas?CZF_SEAS[mi]:1;const pk=i>=S.hikeM&&S.hike?1+S.hike/100:1;let ca=0,hrs=0;const by=[];
+  S.of.forEach((o,k)=>{let v=0,cl=0;if(o.t==='mens'){if(i>0)n[k]=Math.max(0,n[k]*(1-(+o.churn||0)/100)+(+o.add||0));if(o.cap)n[k]=Math.min(+o.cap,n[k]);cl=n[k];v=cl*(+o.p||0)*pk*sea;hrs+=cl*((+o.hpc||0)+(+o.spw||0)*(+o.dur||0))}
    else if(o.t==='seance'){v=(+o.spw||0)*4.33*(+o.p||0)*pk*sea;hrs+=(+o.spw||0)*(+o.dur||1);cl=0}
    else{cl=(+o.add||0)*sea;v=cl*(+o.p||0)*pk;hrs+=cl*(+o.hpc||0)/4.33}
    by.push({v,cl});ca+=v});
@@ -2768,7 +2819,7 @@ function CmFin({go}){useCS();const[pd,setPd]=useState(false);const[off,setOff]=u
   ${!rows.length&&html`<p className="cmmut">Aucun athlète avec un tarif mensuel.</p>`}</div>`}
 const CM_ALG=[['hot','Urgent','#FF9F0A'],['got','Réponses prêtes','#0A84FF'],['rel','Bilans en attente','#8E8E93'],['maj','Dossiers à mettre à jour','#30D158'],['cy','Fins de cycle et compétitions','#BF5AF2'],['oth','Autres','#AEAEB2']];
 function CmAlf({go}){useCS();const[op,setOp]=useState(null);const[,re]=useState(0);let T=[];try{T=czAlfTasks()}catch(e){}
- const I=acItems(T);const[ck,setK]=useAc(I);const X=I.find(x=>x.k===ck);useEffect(()=>setOp(null),[ck]);
+ const I=acItems(T);const[ck,setK]=useAc(I);const X=I.find(x=>x.k===ck);useEffect(()=>setOp(null),[ck]);const nxt=()=>{const i=I.findIndex(x=>x.k===ck);for(let q=1;q<I.length;q++){const z=I[(i+q)%I.length];if(!z.com){setK(z.k);return}}};const to=t=>t==='chat'?go('chat',X.k):t==='ath'?go('ath',X.k):go('dos',X.k,{tab:t});
  const send=t=>{try{czAlfDo(t);czToast('Envoyé à '+(t.p||''));somaHap&&somaHap(12)}catch(e){czToast('Envoi impossible')}setOp(null);re(x=>x+1)};
  const key=t=>t.k+'|'+t.id+'|'+(t.key||'');
  return html`<div className="cmpg"><${CmTop} t="Alfred" back=${()=>window.__cmBack&&window.__cmBack()}/>
@@ -2778,6 +2829,7 @@ function CmAlf({go}){useCS();const[op,setOp]=useState(null);const[,re]=useState(
      <button className="cmalh" onClick=${()=>setOp(o?null:k)}>${X.com&&t.r?html`<${Av} id=${t.id} name=${t.r.n} s=${36}/>`:''}<div><b>${X.com?String(t.t).split(' · ')[0]:w}</b>${X.com&&X.g.k!=='rel'&&X.g.k!=='maj'&&w?html`<small>${w}</small>`:''}</div>${one?'':html`<${CIc} n=${o?'down':'chev'} s=${13}/>`}</button>
      ${o&&html`<div className="cmalb">${t.sub&&t.sub!==w&&!acSolo(X)?html`<p className="cmald">${t.sub}</p>`:''}${t.draft&&html`<p className="cmald">${t.draft}</p>`}<div className="cmala">${t.draft&&html`<button className="cmfpay" onClick=${()=>send(t)}>Envoyer</button>`}${X.com&&t.r&&html`<button onClick=${()=>go('chat',t.id)}>Discussion</button>`}${X.com&&t.r&&html`<button onClick=${()=>go('ath',t.id)}>Dossier</button>`}${t.k==='hot'&&html`<button className="cmfpay" onClick=${()=>go('chat',t.id)}>Répondre</button><button onClick=${()=>{czAlfDo(t,'');re(x=>x+1)}}>Lu</button>`}</div></div>`}</div>`})}</div>`:''}
   ${X&&X.li&&X.li.length?html`<div className="acl">${X.li.map(x=>html`<button key=${x.k} onClick=${()=>setK(x.k)}>${x.t}</button>`)}</div>`:''}
+  ${X&&!X.com?html`<${AcRevue} key=${'r'+X.k} id=${X.k} said=${X.T.map(t=>t.sub||'').join(' ')} to=${to} next=${()=>{nxt();const e=document.querySelector('.cmscr');if(e)e.scrollTop=0}} mob/>`:''}
   ${!X&&html`<div className="cmempty"><${CIc} n="check" s=${22}/><b>Rien à traiter</b></div>`}</div>`}
 
 let _cmPos=null;const CM_POS=()=>_cmPos||(_cmPos=store.get('cm-pos',{})||{});
