@@ -1,4 +1,3 @@
-     <${Pick} v=${nw.fq} cls="fmode" clear=${false} opts=${CZF_FQ.map(([k])=>({v:k,l:k}))} onSave=${v=>setNw({...nw,fq:v})}/><${Pick} v=${nw.cat} cls="fmode wide" clear=${false} search opts=${CZF_DCAT.map(([c,ic,s2])=>({v:c,l:c,sub:s2==='pro'?'pro':'perso'}))} onSave=${v=>setNw({...nw,cat:v})}/><button className="czbtn sm pri" onClick=${add}><${CIc} n="plus" s=${13}/>Ajouter</button></div>
     <div className="fdh"><span></span><span></span><span>Dépense</span><span>Catégorie</span><span>Fréquence</span><span>Payé en</span><span className="r">Montant</span><span className="r">/ mois</span><span className="r">/ an</span><span></span></div>
     <div className="fdl2" onDragOver=${e=>e.preventDefault()}>${F.map(x=>{const C=czfDC(x.cat);return html`<div key=${x.id} className=${'fdrow'+(drag===x._i?' drag':'')+(over===x._i&&drag!==x._i?' over':'')+(x.off?' off':'')} draggable="true" onDragStart=${e=>{setDrag(x._i);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(x._i))}catch(_){}}} onDragEnter=${()=>setOver(x._i)} onDragOver=${e=>{e.preventDefault()}} onDrop=${e=>{e.preventDefault();move(drag,x._i);setDrag(null);setOver(null)}} onDragEnd=${()=>{setDrag(null);setOver(null)}}>
       <span className="fdg" title="Glisser"><${CIc} n="grip" s=${14}/></span><span className="fdi2" style=${{background:C[3]}}><${CIc} n=${C[1]} s=${14}/></span>
@@ -489,6 +488,32 @@ function OvSuivi({c,setTab}){useCS();const[ws,setWs]=useState(()=>czMon());const
   ${ts&&html`<${TrackSess} c=${c} x=${ts} onClose=${()=>setTs(null)}/>`}
  </section>`}
 
+/* ═══ v726 · VUE D'ENSEMBLE épurée : quatre chiffres en haut, puis un seul bloc (semaine, trajectoire, reçu, bilan) ═══ */
+const OVO_M={ok:['check','#30D158'],warn:['dot','#FFC53D'],bad:['x','#FF9F0A'],unk:['dot','rgba(255,197,61,.55)'],fut:['dot','rgba(239,230,214,.2)'],pre:['dot','rgba(239,230,214,.2)'],none:['','']};
+function OvOne({c,cur,setTab}){useCS();const[ws,setWs]=useState(()=>czMon());const A=czDayAudit(c,ws);const[pop,setPop]=useState(null);const[ts,setTs]=useState(null);const[md,setMd]=useState(null);const isCur=ws===czMon();
+ const RK=(()=>{try{return czRisk(c)}catch(e){return{sc:0,lvl:'Stable',tone:'ok',R:[]}}})();const D=(()=>{try{return rvwData(c.id)}catch(e){return null}})();const F=czAthFeed(c.id),nw=F.filter(a=>a.warn).length;
+ const openS=(x,s)=>setTs({D:s.Dd,si:s.si,d:s.l?s.l.d:x.d,l:s.l,st:s.st,rep:[]});const J=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+ const cell=(x,k,v,l)=>{const[ic,col]=OVO_M[v]||OVO_M.none;return html`<button key=${x.d} className=${x.isT?'now':''} aria-label=${l+' '+J[x.i]} disabled=${!ic} style=${{'--s':col}} onClick=${()=>k==='tr'&&x.S.length===1&&!x.card.length?openS(x,x.S[0]):setPop({x,k})}>${ic==='dot'?html`<i></i>`:ic?html`<${CIc} n=${ic} s=${17}/>`:''}</button>`};
+ const row=(l,k,f)=>html`<div className="ovo-r"><h4>${l}</h4>${A.map(x=>cell(x,k,f(x),l))}</div>`;const xt=A.some(x=>x.xtra.length);
+ const B=(()=>{try{return czBilansOf(c)}catch(e){return[]}})(),b=B[0],cv=b?czCover(b):null,FE=b&&(b.wb||b.sens)?bFeel(b).k:[],age=b?Math.round((czD(czToday())-czD(b.d))/864e5):0,note=b?[b.n,b.sens&&b.sens.t,b.note].find(x=>typeof x==='string'&&x.trim()):'';
+ const S=D?[[D.dw,'En une semaine',''],[D.gap,'Écart au plan',RVW_G(D.gap)],[D.dc,'Depuis le début du cycle','']].filter(x=>x[0]!=null):[];const hasC=D&&D.W.flatMap(w=>[w.plan,w.real]).filter(x=>x!=null).length>1;
+ const col={ok:'#30D158',warn:'#FFC53D',mid:'#FF9F0A',bad:'#FF9F0A'}[RK.tone]||'#30D158';
+ return html`<section className="czcard ovo">
+  <div className="ovo-b"><header><h3>${isCur?'Cette semaine':'Semaine du '+czDM(ws)}</h3><span className="ovo-n"><button aria-label="Semaine précédente" onClick=${()=>setWs(czAdd(ws,-7))}><${CIc} n="chevL" s=${16}/></button><button aria-label="Semaine suivante" disabled=${isCur} onClick=${()=>setWs(czAdd(ws,7))}><${CIc} n="chevR" s=${16}/></button></span></header>
+   <div className="ovo-w"><div className="ovo-r hd"><h4></h4>${A.map((x,k)=>html`<div key=${x.d} className=${x.isT?'now':''}><small>${J[k]}</small><b>${+x.d.slice(8)}</b></div>`)}</div>${row('Séances','tr',x=>x.tr)}${row('Diète','di',x=>x.offD?'none':x.di)}${row('Journal','jr',x=>x.jr)}${xt?html`<div className="ovo-r"><h4>Retours</h4>${A.map(x=>html`<button key=${x.d} className=${x.isT?'now':''} disabled=${!x.xtra.length} aria-label=${'Retours '+J[x.i]} onClick=${()=>setPop({x,k:'xt'})}>${x.xtra.length?html`<b>${x.xtra.length}</b>`:''}</button>`)}</div>`:''}</div>
+   <button className="ovo-v" onClick=${()=>setMd('an')}><i style=${{background:col}}></i><b>${RK.lvl}</b><span>${RK.R.slice(0,2).map((r,i)=>{const z=String(r.t).split(' · ')[0];return i?z[0].toLowerCase()+z.slice(1):z}).join(', ')}</span></button></div>
+  <div className="ovo-b"><header><h3>Trajectoire</h3><button className="ovo-l" onClick=${()=>setTab('vis')}>Vision</button></header>
+   ${S.length?html`<div className="rvw-k">${S.map(x=>html`<div key=${x[1]}><b style=${x[2]?{'--s':x[2]}:null}>${sgn(x[0],1)} kg</b><small>${x[1]}</small></div>`)}</div>`:''}
+   ${hasC?html`<div className="rvw ovo-t" style=${{'--n':D.W.length,'--now':5}}><div className="rvw-l ch"><${RvwChart} W=${D.W}/></div><div className="rvw-c hd">${D.W.map(w=>html`<div key=${w.ws} className=${w.i?'':'now'}><b>${fmt(w.real!=null?w.real:w.plan,1)}</b><small>${czDM(w.ws)}</small></div>`)}</div></div><div className="rvw-g"><span className="re">Réel</span><span className="pl">Prévu</span></div>`:html`<p className="rvw-0">Pas encore de poids prévu ni pesé.</p>`}</div>
+  <div className="ovo-b"><header><h3>Reçu${nw?html`<small>${nw} à voir</small>`:''}</h3>${F.length>4?html`<button className="ovo-l" onClick=${()=>setMd('fe')}>Tout voir</button>`:''}</header>${F.length?html`<${OvFeedGrid} c=${c} L=${[...F].sort((a,b)=>(b.warn?1:0)-(a.warn?1:0)).slice(0,4)} setTab=${setTab}/>`:html`<p className="rvw-0">Rien de saisi pour l'instant.</p>`}</div>
+  <div className="ovo-b"><header><h3>Dernier bilan${b?html`<small>${age<1?'aujourd\'hui':age===1?'hier':'il y a '+age+' j'}</small>`:''}</h3>${b?html`<button className="ovo-l" onClick=${()=>setTab('body')}>Ouvrir</button>`:''}</header>
+   ${b?html`<div className=${'ovo-p'+(cv?'':' np')}>${cv?html`<button className="ovo-i" aria-label="Voir les photos" onClick=${()=>setTab('body')}><${BImg} src=${cv.src}/></button>`:''}<div>${FE.length?html`<div className="rvw-f">${FE.map(([m,s])=>{const v=(b.wb||{})[m.id];return html`<div key=${m.id}><small>${m.id==='sleepQ'?'Qualité':m.id==='nutri'?'Diète':m.n}</small><u><i style=${{width:Math.max(4,s*100)+'%',background:s>=.67?'#30D158':s>=.4?'#FFC53D':'#FF9F0A'}}></i></u><b>${v!=null?fmtWb(m,v)+(m.u==='/10'?'':' '+m.u.replace('/j','')):Math.round(s*10)}</b></div>`})}</div>`:''}${note?html`<p className="rvw-n">${czNoEm(note)}</p>`:FE.length?'':html`<p className="rvw-0">${b.w?fmtW(b.w)+' kg, sans ressenti.':'Sans ressenti.'}</p>`}</div></div>`:html`<p className="rvw-0">Aucun bilan pour l'instant.</p>`}</div>
+  <footer><button onClick=${()=>setMd('pl')}>Planning</button><button onClick=${()=>setMd('an')}>Analyse</button><button onClick=${()=>setMd('jr')}>Journal</button></footer>
+  ${pop&&html`<${Modal} title=${{tr:'Entraînement',di:'Diète',jr:'Journal',xt:'Retours et remarques'}[pop.k]} eyebrow=${['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][pop.x.i]+' '+czDMY(pop.x.d).slice(0,5)} onClose=${()=>setPop(null)}><div className="ovspop"><${OvsDay} c=${c} x=${pop.x} only=${pop.k} onSess=${s=>{setPop(null);openS(pop.x,s)}}/></div></${Modal}>`}
+  ${ts&&html`<${TrackSess} c=${c} x=${ts} onClose=${()=>setTs(null)}/>`}
+  ${md&&html`<${Modal} xl title=${{pl:'Planning de la semaine',an:'Analyse',jr:'Journal quotidien',fe:'Reçu de '+c.prenom}[md]} eyebrow=${c.prenom} onClose=${()=>setMd(null)}><div className="ovo-m">${md==='pl'?html`<${OvWeek} key=${c.id} c=${c} cur=${cur} setTab=${t=>{setMd(null);setTab(t)}}/>`:md==='jr'?html`<${JournalCoach} c=${c} setTab=${t=>{setMd(null);setTab(t)}}/>`:md==='fe'?html`<${OvFeedAll} c=${c} F=${F} setTab=${setTab} onPick=${()=>setMd(null)}/>`:html`${RK.R.length?html`<div className="ovo-k"><b style=${{color:col}}>${RK.lvl}</b>${RK.R.map((r,i)=>html`<p key=${i}><${CIc} n=${r.ic} s=${16}/><span>${r.t}</span><small>${r.sub}</small></p>`)}</div>`:''}<${OvAnalyse} c=${c} cur=${cur} setTab=${t=>{setMd(null);setTab(t)}}/>`}</div></${Modal}>`}
+ </section>`}
+function OvFeedAll({c,F,setTab,onPick}){const[f,setF]=useState('all');const G=CZ_OVF.find(y=>y[0]===f);const L=G&&G[2]?F.filter(a=>G[2].includes(a.k)):F;return html`<div className="ovfall"><${OvFeedChips} F=${F} f=${f} setF=${setF}/><${OvFeedGrid} c=${c} L=${L} setTab=${setTab} onPick=${onPick}/></div>`}
 function Overview({c,r,cur,setTab}){useCS();
  const W=czWeightsOf(c.id,c);const last=W.at(-1);const prev=W.length>1?W.at(-2):null;const nextW=c.weeks.find(w=>w.d>czMon());
  const D=czDietFor(c,cur).v||c.diets[0];const kc=cur.kcal||(D&&D.obj);
@@ -504,11 +529,7 @@ function Overview({c,r,cur,setTab}){useCS();
    <${CzTile} tone="sage" ic="lift" k=${c._np?(c._np.off?'Entraînement off':'Bloc terminé · sans prog'):'Bloc · semaine '+(cyc>=0?cyc+1+'/'+c.maquette.ex[0].weeks.length:'—')} v=${ton?fmt(ton/1000,1):'—'} u="t" sub=${c.planning.days.filter(d=>d.type==='Séance').length+' séances'+(cur.int?' · '+fmt(cur.int*100)+' %':'')} onClick=${()=>setTab('prog')}/>
    <${CzTile} tone="ice" ic="trophy" k="Prochain cap" v=${capD?Math.max(0,Math.round((czD(capD)-czD(czMon()))/6048e5)):'—'} u=${capD?'sem.':''} sub=${capD?capN+' · '+czDM(capD):'aucun objectif daté'} onClick=${()=>setTab('vis')}/>
   </div>
-  <${OvSuivi} key=${'ovs'+c.id} c=${c} setTab=${setTab}/>
-  <${OvPlanFold} c=${c} cur=${cur} setTab=${setTab}/>
-  <div className="ovxr2"><${OvBilan} c=${c} setTab=${setTab}/><${OvAnalyse} c=${c} cur=${cur} setTab=${setTab}/></div>
-  <${OvCap} c=${c} setTab=${setTab}/>
-  <${OvFeedFold} c=${c} setTab=${setTab}/>
+  <${OvOne} key=${'ovo'+c.id} c=${c} cur=${cur} setTab=${setTab}/>
  </div>`}
 /* v214 · Agenda Calendly sur le tableau de bord coach (connecteur du coach, lecture seule) */
 const CAL_S='Calendly';
