@@ -1,3 +1,46 @@
+ const[s,setS]=useState(()=>({ca:Math.round(mr||1500),pd:tot?Math.round(dec/tot*100):100,ch:Math.round(expM),tmi:E.tmi||11,vl:!!E.vl,acre:false}));const up=p=>setS({...s,...p});
+ const caY=s.ca*12,dY=caY*s.pd/100,nY=caY-dY;const tC=RG.t*(s.acre?.5:1)+RG.cfp;const cot=dY*tC/100;const imp=s.vl?dY*RG.vl/100:dY*(1-RG.ab/100)*s.tmi/100;const chY=s.ch*12;const net=caY-cot-imp-chY;
+ const rk=czfRisk(nY>0?[{eur:nY,d:czIso(new Date(Date.now()-182*864e5))}]:[],{...E,tmi:s.tmi,vl:s.vl});const netAll=caY-(caY*tC/100)-(s.vl?caY*RG.vl/100:caY*(1-RG.ab/100)*s.tmi/100)-chY;
+ const segs=[['Cotisations',cot,'#7A1F2E'],['Impôt',imp,'#B87333'],['Charges',chY,'#9A8466'],['Net',Math.max(0,net),'#1FCB6B']];const sm=segs.reduce((a,x)=>a+x[1],0)||1;
+ const sl=(k,l,min,max,st,u)=>html`<label className="fsl2"><span><b>${l}</b><em>${fmt(s[k])}${u}</em></span><input type="range" min=${min} max=${max} step=${st} value=${s[k]} onInput=${e=>up({[k]:+e.target.value})}/></label>`;
+ return html`<div className="fgrid2 fsim">
+  <section className="czcard"><div className="czch"><div><h3>Hypothèses</h3><p className="czmut">pré-remplies avec tes chiffres réels</p></div></div>
+   ${sl('ca','CA mensuel',0,15000,50,' €')}${sl('pd','Part déclarée',0,100,5,' %')}${sl('ch','Charges mensuelles',0,3000,10,' €')}
+   <label className="fsl2"><span><b>Tranche d'imposition (TMI)</b></span><${Seg2} small v=${String(s.tmi)} set=${v=>up({tmi:+v})} opts=${['0','11','30','41'].map(x=>[x,x+' %'])}/></label>
+   <div className="fsw">${[['vl','Versement libératoire'],['acre','ACRE (−50 %)']].map(([k,l])=>html`<button key=${k} className=${'czsw2'+(s[k]?' on':'')} onClick=${()=>up({[k]:!s[k]})}>${l}<i></i></button>`)}</div></section>
+  <section className="czcard fsimr"><div className="czch"><h3>Sur 12 mois</h3></div>
+   <div className="fsbig"><div><small>Net annuel</small><b>${fmt(net)} €</b><em>${fmt(net/12)} € / mois</em></div><div><small>CA annuel</small><b>${fmt(caY)} €</b><em>${fmt(dY)} € déclarés</em></div></div>
+   <div className="fstack">${segs.map(([l,v,c])=>html`<i key=${l} style=${{width:v/sm*100+'%',background:c}} title=${l+' '+fmt(v)+' €'}></i>`)}</div>
+   <div className="fsleg">${segs.map(([l,v,c])=>html`<span key=${l}><i style=${{background:c}}></i>${l}<b>${fmt(v)} €</b></span>`)}</div>
+   ${nY>0?html`<div className="fwarn"><${CIc} n="warn" s=${14}/><p><b>${fmt(nY)} € non déclarés / an.</b> Ton net « tout déclaré » serait de ${fmt(netAll)} € : tu gagnes <b>${fmt(net-netAll)} €</b> en ne déclarant pas, pour un risque de <b>≈ ${fmt(rk.tot)} €</b> par an de non-déclaration en cas de contrôle.</p></div>`:html`<p className="czok">100 % déclaré · aucun risque URSSAF.</p>`}
+   ${caY>CZF_TVA&&html`<p className="fwarn soft"><${CIc} n="warn" s=${13}/> CA au-dessus de la franchise TVA (${fmt(CZF_TVA)} €) : la TVA s'appliquerait.</p>`}${caY>CZF_PLAF&&html`<p className="fwarn soft"><${CIc} n="warn" s=${13}/> Au-dessus du plafond micro (${fmt(CZF_PLAF)} €).</p>`}</section></div>`}
+
+/* ——— CHARGES ——— */
+const CZF_DCAT=[['Logiciels & abonnements','grid','pro','#5B5F97'],['Matériel','lift','pro','#7A1F2E'],['Formation','book','pro','#12B5C9'],['Déplacements','send','pro','#9A8466'],['Communication','chat','pro','#F02D58'],['Salle / location','mount','pro','#2A1F1B'],['Banque & assurance','lock','pro','#6B7A8F'],
+ ['Logement','home','perso','#8E5B3A'],['Courses & alimentation','food','perso','#1FCB6B'],['Compléments','pill','perso','#FF9A1F'],['Voiture / transport','send','perso','#5C7C99'],['Abonnements perso','phone','perso','#9C6ADE'],['Loisirs & sorties','star','perso','#D97A4A'],['Style & vêtements','label','perso','#B0708A'],['Santé','heart','perso','#F02D58'],['Café','drop','perso','#6F4E37'],['Épargne','wallet','perso','#2E7A4C'],['Autre','dots','perso','#9A8466']];
+const czfDC=c=>CZF_DCAT.find(x=>x[0]===c)||[c,'dots','perso','#9A8466'];
+const CZF_FQ=[['Mensuel','/ mois'],['Hebdo','/ sem.'],['Trimestriel','/ trim.'],['Annuel','/ an'],['Ponctuel','une fois']];
+const czfExM=(x,cM)=>{const v=+x.eur||0;if(x.off)return 0;return x.fq==='Annuel'?v/12:x.fq==='Trimestriel'?v/3:x.fq==='Hebdo'?v*52/12:x.fq==='Ponctuel'?((x.d||'').slice(0,7)===(cM||czMonth(0))?v:0):v};
+const czfExY=x=>{const v=+x.eur||0;if(x.off)return 0;return x.fq==='Annuel'?v:x.fq==='Trimestriel'?v*4:x.fq==='Hebdo'?v*52:x.fq==='Ponctuel'?((x.d||'').startsWith(String(new Date().getFullYear()))?v:0):v*12};
+function FCharges({L}){useCS();const EX=CZS.ov('_fin','exp').list||[];const setEx=(n,l)=>CZS.set('_fin','exp','list',n,l);const[sc,setSc]=useState(()=>store.get('dep-sc','all'));const setScope=v=>{store.set('dep-sc',v);setSc(v)};
+ const[drag,setDrag]=useState(null);const[over,setOver]=useState(null);const[nw,setNw]=useState({l:'',eur:'',fq:'Mensuel',cat:'Logiciels & abonnements',scope:'pro'});
+ const sp=x=>x.scope||czfDC(x.cat)[2]||'pro';const F=EX.map((x,i)=>({...x,_i:i})).filter(x=>sc==='all'||sp(x)===sc);
+ const tM=F.reduce((a,x)=>a+czfExM(x),0),tY=F.reduce((a,x)=>a+czfExY(x),0);const pM=EX.filter(x=>sp(x)==='pro').reduce((a,x)=>a+czfExM(x),0),qM=EX.filter(x=>sp(x)==='perso').reduce((a,x)=>a+czfExM(x),0);
+ const cashM=EX.filter(x=>x.mode==='Espèces').reduce((a,x)=>a+czfExM(x),0);
+ const inc3=(()=>{const ms=[1,2,3].map(i=>czMonth(-i));return L.filter(x=>ms.includes(x.m)).reduce((a,x)=>a+x.eur,0)/3})();
+ const byC=Object.values(F.reduce((o,x)=>{const c=x.cat||'Autre';(o[c]=o[c]||{c,m:0,n:0});o[c].m+=czfExM(x);o[c].n++;return o},{})).filter(x=>x.m>0).sort((a,b)=>b.m-a.m);
+ const up=(i,p,l)=>setEx(EX.map((y,j)=>j===i?{...y,...p}:y),'Dépense '+(EX[i].l||'')+' · '+l);
+ const move=(from,to)=>{if(from==null||to==null||from===to)return;const n=[...EX];const[x]=n.splice(from,1);n.splice(to>from?to-1:to,0,x);setEx(n,'Dépenses réorganisées')};
+ const add=()=>{const v=+String(nw.eur).replace(',','.');if(!nw.l.trim()||!v)return czToast('Nom et montant');setEx([...EX,{id:'e'+Date.now().toString(36),l:nw.l.trim(),eur:v,fq:nw.fq,cat:nw.cat,scope:czfDC(nw.cat)[2],mode:'CB',d:czIso(new Date())}],'Dépense ajoutée : '+nw.l);setNw({...nw,l:'',eur:''})};
+ let acc=0;const donut=byC.map(x=>{const a0=acc;acc+=x.m/(tM||1);return{...x,a0,a1:acc}});const arc=(a0,a1)=>{const R=52,r=34,f=t=>[60+R*Math.sin(t*2*Math.PI),60-R*Math.cos(t*2*Math.PI)],g=t=>[60+r*Math.sin(t*2*Math.PI),60-r*Math.cos(t*2*Math.PI)];const L2=a1-a0>.5?1:0;const[x0,y0]=f(a0),[x1,y1]=f(Math.min(a1,.9999)),[u1,v1]=g(Math.min(a1,.9999)),[u0,v0]=g(a0);return`M${x0} ${y0}A${R} ${R} 0 ${L2} 1 ${x1} ${y1}L${u1} ${v1}A${r} ${r} 0 ${L2} 0 ${u0} ${v0}Z`};
+ return html`<div className="fchg">
+  <div className="fkpis">
+   <${FKpi} ic="box" l=${'Dépenses · '+(sc==='all'?'tout':sc)} v=${fmt(tM)+' €'} s=${fmt(tY)+' € / an'}/>
+   <${FKpi} ic="card" tone="dc" l="Pro" v=${fmt(pM)+' €'} s=${'/ mois · '+fmt(pM*12)+' € / an'}/>
+   <${FKpi} ic="home" tone="nd" l="Perso" v=${fmt(qM)+' €'} s=${'/ mois · '+fmt(qM*12)+' € / an'}/>
+   <${FKpi} ic="wallet" tone=${inc3-pM-qM<0?'ko':''} l="Reste à vivre" v=${fmt(inc3-pM-qM)+' €'} s=${'encaissé moyen 3 mois '+fmt(inc3)+' € · dont '+fmt(cashM)+' € payés en espèces'}/></div>
+  <div className="fgrid2 fdep">
+   <section className="czcard flush"><div className="czch pad"><div><h3>Mes dépenses</h3><p className="czmut">glisse ⋮⋮ pour réordonner · clique une valeur pour la modifier</p></div><div className="fflt">${[['all','Tout'],['pro','Pro'],['perso','Perso']].map(([k,l])=>html`<button key=${k} className=${sc===k?'on':''} onClick=${()=>setScope(k)}>${l}</button>`)}</div></div>
     <div className="fdadd"><input className="czin" placeholder="Nouvelle dépense (ex : loyer, Spotify, whey…)" value=${nw.l} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter')add()}} onInput=${e=>setNw({...nw,l:e.target.value})}/><span className="fsin" style=${{width:100}}><input inputMode="decimal" placeholder="0" value=${nw.eur} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter')add()}} onInput=${e=>setNw({...nw,eur:e.target.value})}/><em>€</em></span>
      <${Pick} v=${nw.fq} cls="fmode" clear=${false} opts=${CZF_FQ.map(([k])=>({v:k,l:k}))} onSave=${v=>setNw({...nw,fq:v})}/><${Pick} v=${nw.cat} cls="fmode wide" clear=${false} search opts=${CZF_DCAT.map(([c,ic,s2])=>({v:c,l:c,sub:s2==='pro'?'pro':'perso'}))} onSave=${v=>setNw({...nw,cat:v})}/><button className="czbtn sm pri" onClick=${add}><${CIc} n="plus" s=${13}/>Ajouter</button></div>
     <div className="fdh"><span></span><span></span><span>Dépense</span><span>Catégorie</span><span>Fréquence</span><span>Payé en</span><span className="r">Montant</span><span className="r">/ mois</span><span className="r">/ an</span><span></span></div>

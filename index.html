@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="soma-build" content="1798653445"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta name="soma-build" content="1798719280"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Sōma</title>
 
 
@@ -1330,7 +1330,7 @@ body.lab-on{overflow:hidden}
    noir mat texturé · reliefs façon touche premium · verre liquide sur noir · jauges lumineuses */
 html:root:not(#n){
  --n0:#070708;--n1:#0d0d0f;--n2:#141416;--n3:#1b1b1e;--n4:#242428;
- --ncream:#f4eee6;--nmut:rgba(244,238,230,.58);--nfaint:rgba(244,238,230,.34);--nline:rgba(255,255,255,.065);
+ --ncream:#f4eee6;--nmut:rgba(244,238,230,.58);--nfaint:rgba(244,238,230,.54);--nline:rgba(255,255,255,.065);
  --namb:#e6d6bc;--necru:#efe6d6;--nbx:#c23a55;--nbxl:#FF6B8E;--nrose:#FF3D6A;--nbord:#9b2a3e;--nmint:#22F08A;--nice:#38B8FF;
  --nslab:linear-gradient(165deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.015) 30%,rgba(255,255,255,0) 50%),linear-gradient(180deg,#1a1a1d 0%,#161619 100%);
  --nrelief:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.055),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 -10px 14px -12px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.9),0 3px 2px -1px rgba(0,0,0,.9),0 22px 40px -20px rgba(0,0,0,1);
@@ -8441,8 +8441,47 @@ html:root:not(#n):not(#m):not(#o):not(#q):not(#r) .cz .ovo :has(>.czreal){filter
 
 /* v728 · pose « Aucune » : neutre */
 html body .ckph .pospk:not(.on),html body .ckph .pospk:not(.on) span,html body .ckph .pospk:not(.on) svg{color:var(--c1)!important}
+
+/* v729 · lisibilité : encre sur les boutons vifs, bulles, étiquettes */
+html:root:not(#n):not(#m):not(#o):not(.lum) .topsave,html:root:not(#n):not(#m):not(#o):not(.lum) .topsave svg{color:#1c1408!important}
+html:root:not(#n):not(#m):not(#o):not(.lum) .mcomp>button:last-child,html:root:not(#n):not(#m):not(#o):not(.lum) .mcomp>button:last-child svg{color:#1c1408!important}
+html:root:not(#n):not(#m):not(#o):not(.lum) .mcomp>button:last-child svg :is(path,rect,circle,line){stroke:#1c1408}
+html:root:not(#n):not(#m):not(#o):not(.lum) .smlock svg,html:root:not(#n):not(#m):not(#o):not(.lum) .smlock svg *{color:#1a1002!important;stroke:#1a1002!important}
+html:root:not(#n):not(#m):not(#o):not(.lum) .fich button.on.g,html:root:not(#n):not(#m):not(#o):not(.lum) .fich button.on.g *{color:#04210f!important}
+html:root:not(#n):not(#m):not(#o) .mb.me .mread{color:#D8F1FF!important}
+html:root:not(#n):not(#m):not(#o) .mb.me .mvoice small,html:root:not(#n):not(#m):not(#o) .cimb.mine .mvoice small{color:rgba(255,255,255,.88)!important;opacity:1!important}
+html:root:not(#n):not(#m):not(#o) .mb.me :is(.mvoice button svg,.mvoice button){color:#fff!important}
+html:root:not(#n):not(#m):not(#o) .cz:not(.czm) .cimb.mine{background:linear-gradient(135deg,#9E3445,#7A1F2E)!important;border-color:transparent!important;color:#fff!important}
+html:root:not(#n):not(#m):not(#o) .cimb.mine time{color:rgba(255,255,255,.78)!important}
+html:root:not(#n):not(#m):not(#o) .cz:not(.czm) .cimcomp .czsend{background:#F5F5F7!important;color:#0A0A0B!important;box-shadow:none!important}
+html:root:not(#n):not(#m):not(#o) .cz:not(.czm) .cimcomp .czsend svg,html:root:not(#n):not(#m):not(#o) .cz:not(.czm) .cimcomp .czsend svg *{color:#0A0A0B!important;stroke:#0A0A0B!important;filter:none!important}
+html:root:not(#n):not(#m):not(#o) .qkc.s-gagne .qkch,html:root:not(#n):not(#m):not(#o) .qkc.s-gagne .qkch *{color:#7BE09B}
+html:root:not(#n):not(#m):not(#o) .cz .ftabs button em{color:#ffb3c2!important}
+html:root:not(#n):not(#m):not(#o) .tlds.todo{color:rgba(239,230,214,.62)}
+html:root:not(#n):not(#m):not(#o) .insv.nv{color:rgba(239,230,214,.6)!important;opacity:1!important}
+html:root:not(#n):not(#m):not(#o) .soc3s .nv{color:rgba(244,238,230,.55)!important;opacity:1!important}
+html:root:not(#n):not(#m):not(#o) .ovxc .tk{color:#8fd6e4!important}
+html:root:not(#n):not(#m):not(#o) :is(.cimr,.bcr)>.czav{display:grid!important;place-items:center!important;place-content:center!important;justify-content:center!important;gap:0!important;flex:none!important}
+html:root:not(#n):not(#m):not(#o) .ovxs:not(.rest){background:linear-gradient(150deg,#9a2b40,#6f1c2c)!important;color:#fff3ef!important}
+html:root:not(#n):not(#m):not(#o) .mcheck.on svg,html:root:not(#n):not(#m):not(#o) .mcheck.on svg *{color:#04210f!important;stroke:#04210f!important}
+html:root:not(#n):not(#m):not(#o) .dmdots{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end}
+/* discussion de l'athlète : plus de décalage vers la gauche */
+html:root:not(#n):not(#m):not(#o) .gphone>.scroll.msgv .mcomp::before{left:0!important;right:0!important}
+html:root:not(#n):not(#m):not(#o) .gphone>.scroll.msgv{overflow-x:hidden!important}
+html:root:not(#n):not(#m):not(#o) .gphone>.scroll.msgv .mcomp{max-width:none;box-sizing:border-box}
+/* écran d'ouverture : l'événement du jour sur la ligne de la date */
+html:root:not(#n):not(#m):not(#o) .glkbg .lstag{top:34px;right:22px;font-size:10px;line-height:14px;letter-spacing:.14em;max-width:52%;text-align:right}
+html:root:not(#n):not(#m):not(#o) .glkbg .lstag small{font-size:10.5px;line-height:13px;margin-top:0;white-space:nowrap;color:rgba(255,255,255,.72);opacity:1}
+/* coach téléphone : mois et mensurations à leur largeur */
+html:root:not(#n):not(#m):not(#o) .czm .visw.car .vism{--cw:66%;grid-auto-columns:66%}
+html:root:not(#n):not(#m):not(#o) .czm .visw.car>.visar{display:none!important}
+html:root:not(#n):not(#m):not(#o) .czm .visrt{gap:8px;justify-content:space-between}
+html:root:not(#n):not(#m):not(#o) .czm .czbodyg{grid-template-columns:minmax(0,1fr)!important}
+html:root:not(#n):not(#m):not(#o) .czm .czmodal .czch{flex-wrap:nowrap!important;align-items:flex-start}
+html:root:not(#n):not(#m):not(#o) .czm .czmodal .czch>div:first-child{flex:1;min-width:0}
+html:root:not(#n):not(#m):not(#o) .czm .czmodal .czch>.czx{flex:none;margin-left:auto}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1798653445"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120a0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="lib.js"></script><script src="boot.js?v=1798719280"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
 <div id="root"><div class="sldr"><svg viewBox="0 0 96 64" width="120" height="80" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="s1" d="M6 56 L32 18 L46 38 L62 8 L90 56"/><path class="s2" d="M26 27 L32 18 L38 27"/><path class="s2" d="M54 23 L62 8 L70 23"/></svg><b>SŌMA</b><small id="soma-boot"></small></div></div>

@@ -1,3 +1,33 @@
+   ${Z.hatched?html`<div className="smhd"><div><h2>${name}</h2><p>${dna.spN} · ${dna.chN}</p></div><span className=${'smstt'+(V.sick?' ko':'')}>${V.state}</span></div>
+    <div className="smgg"><${SomiBar} l="Santé" v=${V.health} c=${hc}/><${SomiBar} l="Humeur" v=${V.mood} c=${mc}/></div>`
+   :html`<div className="smhd egg"><div><h2>Ton œuf</h2><p>${taps>=3?'Il éclot…':taps?'Encore '+(3-taps)+' fois':'Une créature t\'attend. Touche l\'œuf 3 fois.'}</p></div></div>`}
+  </div>
+  ${Z.hatched&&html`<p className="smhint">Touche-le pour le faire réagir</p>`}
+  ${Z.hatched&&!S.name&&html`<div className="glass smname"><p className="mtt">${born?'IL EST NÉ · DONNE-LUI UN NOM':'DONNE-LUI UN NOM'}</p><div className="row" style=${{gap:8,flexWrap:'nowrap'}}><input value=${nm} maxLength="18" placeholder="Son nom" onInput=${e=>setNm(e.target.value)} onKeyDown=${e=>{e.stopPropagation();if(e.key==='Enter')save()}}/><button className="smok" disabled=${!nm.trim()} onClick=${save}>Valider</button></div>${born?html`<small>C'est un <b>${dna.spN.toLowerCase()}</b> au caractère <b>${dna.chN.toLowerCase()}</b>. Il grandira avec le temps, et seulement avec le temps. Choisis bien : son nom est définitif.</small>`:html`<small>Choisis bien : son nom est définitif.</small>`}</div>`}
+  ${!Z.hatched?html`<div className="glass smcard"><p className="mtt">COMMENT ÇA MARCHE</p><ul className="smrules"><li><b>Un seul œuf, une seule créature.</b> Espèce, gènes et caractère sont tirés au hasard. La tienne est unique.</li><li><b>Elle grandit avec le temps.</b> Rien ne l'accélère, rien ne s'achète. Il faut juste être là.</li><li><b>Sa santé dépend de toi.</b> Séances, bilans, suivi : si tu lâches, elle tombe malade.</li><li><b>Son humeur suit la tienne.</b> Elle reflète ce que tu notes dans tes bilans.</li></ul></div>`
+  :html`<div className="smseg">${[['profil','Profil'],['etat','Santé & humeur'],['evo','Âge']].map(([k,l])=>html`<button key=${k} className=${tab===k?'on':''} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
+  ${tab==='profil'&&html`<div className="glass smcard"><p className="mtt">CARACTÈRE</p><div className="smchr"><b>${dna.chN}</b></div>
+    <p className="mtt" style=${{marginTop:14}}>GÈNES</p><div className="smgen">${dna.genes.map(([g,r],i)=>html`<span key=${i} className=${r?'r '+(r==='légendaire'?'l':r==='très rare'?'t':''):''}>${g}${r&&html`<em>${r}</em>`}</span>`)}</div>
+    <p className="mtt" style=${{marginTop:14}}>TEMPÉRAMENT <small className="smnote">inné · ne change pas</small></p>${SOMI_STAT.map((l,i)=>html`<${SomiBar} key=${l} l=${l} v=${dna.stats[i]} c="#E8D9C0"/>`)}</div>`}
+  ${tab==='evo'&&html`<div className="glass smcard"><p className="mtt">ÂGE · ${age.name.toUpperCase()}</p><div className="smage"><b className="num">${age.days<60?age.days+' j':age.days<730?Math.round(age.days/30.4)+' mois':fmt(age.days/365,1)+' ans'}</b><span>${age.next!=null?'Prochaine évolution dans '+(age.next<60?age.next+' jours':Math.round(age.next/30.4)+' mois'):'Dernier stade atteint'}</span></div>
+    ${age.next!=null&&html`<div className="smprog"><i style=${{width:age.fr*100+'%'}}></i></div>`}<p className="smq">Rien ne l'accélère. Ni l'effort, ni l'argent. Seulement le temps.</p>
+    <div className="smtl">${SOMI_STG.map((n,i)=>html`<div key=${i} className=${'smtr '+(i===age.i?'cur ':'')+(i<=age.i?'ok':'lock')}><em>${i+1}</em><span><b>${n}</b><small>${i===0?'dès l\'éclosion':SOMI_TH[i]<365?'à '+Math.round(SOMI_TH[i]/30.4)+' mois':'à '+fmt(SOMI_TH[i]/365,SOMI_TH[i]%365?1:0)+' an'+(SOMI_TH[i]>=730?'s':'')}</small></span></div>`)}</div><p className="smnote" style=${{marginTop:8}}>Son apparence n'évolue pas encore avec l'âge : ça viendra.</p></div>`}
+  ${tab==='etat'&&html`<div className="glass smcard"><p className="mtt">SANTÉ <small className="smnote">dépend de tes actions</small></p><${SomiBar} l=${V.state} v=${V.health} c=${hc}/>
+    ${V.sick&&html`<p className="smwarn">${V.hurt?name+' s\'est blessé.':name+' est tombé malade.'} Reprends ton suivi : il se remet dès que tu t'y remets.</p>`}${V.grace&&html`<p className="smnote">Tout nouveau : sa santé est protégée les 10 premiers jours.</p>`}
+    <div className="smparts">${V.parts.map((p,i)=>html`<div key=${i}><span><b>${p.l}</b><small>${p.tip}</small></span><b className="num">${p.v==null?'—':Math.round(p.v*100)+' %'}</b></div>`)}</div>
+    <p className="mtt" style=${{marginTop:14}}>HUMEUR <small className="smnote">reflète tes bilans</small></p><${SomiBar} l=${V.mood>=60?'Bonne':V.mood>=35?'Moyenne':'Basse'} v=${V.mood} c=${mc}/>
+    <p className="smnote">${V.moodSrc.length?'Calculée sur : '+V.moodSrc.join(', ')+' (14 derniers jours).':'Pas encore de ressenti noté : humeur neutre par défaut.'} On peut être de mauvaise humeur et prendre soin de soi quand même.</p></div>`}
+  ${tab==='robe'&&html`<div className="glass smcard">${[['head','TÊTE'],['face','VISAGE'],['neck','COU']].map(([sl,t])=>html`<div key=${sl}><p className="mtt" style=${{marginTop:sl==='head'?0:12}}>${t}</p><div className="smacc">${SOMI_ACC.filter(a=>a[0]===sl).map(a=>{const ok=age.days>=a[3],on=(S.acc||{})[sl]===a[1];return html`<button key=${a[1]} className=${(on?'on ':'')+(ok?'':'lock')} disabled=${!ok} onClick=${()=>wear(sl,a[1])}>${!ok&&html`<${Ic} n="lock" s=${12}/>`}<b>${a[2]}</b>${!ok&&html`<small>dans ${a[3]-age.days<60?(a[3]-age.days)+' j':Math.round((a[3]-age.days)/30.4)+' mois'}</small>`}</button>`})}</div></div>`)}<p className="smnote" style=${{marginTop:12}}>Les accessoires se débloquent avec le temps. Ils décorent, ils ne font pas grandir.</p></div>`}`}
+ </${Zin}>`}
+
+function MoiClient({go,demo}){const B=allBilans();const _W=allWeightsUser();const H=_W.length?_W.map(x=>[x.d,+x.w]):HIST.filter(x=>x[1]!=null);const lw=H[H.length-1],pw=H[H.length-2];let C=null;try{C=czClient(ATHP)}catch(e){}const cw=C&&czCurWeek(C);
+ const tile=(ic,l,v,s,to)=>html`<button className="glass mct" style=${{position:'relative'}} onClick=${()=>go(to)}>${to==='bilans'&&athBNUnread().length?html`<span className="mbdg">${athBNUnread().length}</span>`:''}<span className="mcti"><${Ic} n=${ic} s=${16}/></span><small>${l}</small><b>${v}</b><i>${s}</i></button>`;
+ return html`<div className="gwrap" style=${{gap:14}}>
+  <div className="row" style=${{justifyContent:'space-between',alignItems:'center'}}><div><p className="gdate">Mon profil</p></div><button className="gear" aria-label="Paramètres" onClick=${()=>go('params')}><${Ic} n="gear" s=${20}/></button></div>
+  <${AthBNBox} go=${go}/>
+  <div className="glass mch"><span className="mdkav"><${Av} id=${ATHP} name=${ME.prenom} s=${64}/><${SomiChip} go=${go}/></span><div><h2>${ME.prenom} ${ME.nom}</h2><small>${[(czCatOf(ATHP||'valentin-clain')?czCatL(czCatOf(ATHP||'valentin-clain')):ATH.cat),ME.taille?ME.taille+' cm':'',ATH.age?ATH.age+' ans':''].filter(Boolean).join(' · ')}</small>${cw&&html`<span className="mchp">S${cw.s??'—'} · ${cw.ph||'phase non renseignée'}</span>`}</div></div>
+  <${SocStrip} go=${go}/>
+  <div className="mcg">${tile('scale','Poids',lw?fmtW(lw[1])+' kg':'—',lw?(pw?(lw[1]-pw[1]>=0?'+':'')+fmt(lw[1]-pw[1],1)+' kg':'dernière pesée'):'aucune pesée','poids')}
    ${tile('cam','Bilans',B.length||'—',B.length?'dernier : '+dmy(B[B.length-1].d):'aucun bilan','bilans')}
    ${tile('lift','Force',SBDH.length?fmt(sbdRatio(SBDH[SBDH.length-1]),2)+' × PDC':'—',SBDH.length?'dernier test':'aucun test','force')}
    ${tile('pose','Analyses',' ','morphologie, harmonie','anat')}</div>
@@ -2280,8 +2310,9 @@ const czSum=items=>items.reduce((a,x)=>({kcal:a.kcal+(+x.kcal||0),p:a.p+(+x.p||0
 const czQtyLabel=it=>{const u=czUW(it.f);if(it.um&&u){const q=+it.q||0;const fr=q%1===.5?(q>1?Math.floor(q)+' ½':'½'):N1(q);return fr+' u.'}return N1(it.q)+' g'};
 
 /* ───────── ATOMES UI ───────── */
+const avInk=g=>{const L=g.slice(0,2).map(h=>{const m=/^#([0-9a-f]{6})/i.exec(h||'');if(!m)return .2;const f=i=>{const v=parseInt(m[1].slice(i,i+2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(0)+.7152*f(2)+.0722*f(4)});return(L[0]+L[1])/2>.27?'#0B0D10':'#fff'};
 function Av({id,name,s=40,ring}){let src=null;try{src=((CZS.ov('_ath','list')||{})[id]||{}).av||((CZS.ov('_lib','coaches')||{})[id]||{}).av||(id==='valentin-clain'&&czMeAv())||null}catch(e){}src=src||CAV[id]||(()=>{try{return((CZS.ov(id,'pub')||{}).snap||{}).av}catch(e){return null}})();const g=czGrad(name||id);const ini=(name||'?').split(/[\s.]+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
- return html`<span className=${'czav'+(ring?' rg':'')} style=${{width:s,height:s,minWidth:s,fontSize:s*.36,background:src?'#000':`linear-gradient(135deg,${g[0]},${g[1]})`}}>${src?html`<img src=${src} alt=""/>`:ini}</span>`}
+ return html`<span className=${'czav'+(ring?' rg':'')} style=${{width:s,height:s,minWidth:s,fontSize:s*.36,background:src?'#000':`linear-gradient(135deg,${g[0]},${g[1]})`,...(src?{}:{color:avInk(g)})}}>${src?html`<img src=${src} alt=""/>`:ini}</span>`}
 function CIc({n,s=16,c}){return html`<${Ic} n=${n} s=${s} c=${c}/>`}
 function Seg2({v,set,opts,small}){return html`<div className=${'czseg'+(small?' sm':'')} role="tablist">${opts.map(([k,l])=>html`<button key=${k} role="tab" aria-selected=${v===k} onClick=${()=>set(k)}>${l}</button>`)}</div>`}
 /* menu déroulant moderne (remplace les <select>) */
@@ -8488,46 +8519,3 @@ function FND({E,L,yr,setEnc}){const[sc,setSc]=useState('y');const[rk,setRk]=useS
 
 /* ——— SIMULATEUR ——— */
 function FSim({E,mr,expM,L}){const RG=czfReg(E);const y=String(new Date().getFullYear());const Ly=L.filter(x=>(x.d||'').startsWith(y)&&!x.hors);const tot=Ly.reduce((a,x)=>a+x.eur,0);const dec=Ly.filter(x=>x.decl).reduce((a,x)=>a+x.eur,0);
- const[s,setS]=useState(()=>({ca:Math.round(mr||1500),pd:tot?Math.round(dec/tot*100):100,ch:Math.round(expM),tmi:E.tmi||11,vl:!!E.vl,acre:false}));const up=p=>setS({...s,...p});
- const caY=s.ca*12,dY=caY*s.pd/100,nY=caY-dY;const tC=RG.t*(s.acre?.5:1)+RG.cfp;const cot=dY*tC/100;const imp=s.vl?dY*RG.vl/100:dY*(1-RG.ab/100)*s.tmi/100;const chY=s.ch*12;const net=caY-cot-imp-chY;
- const rk=czfRisk(nY>0?[{eur:nY,d:czIso(new Date(Date.now()-182*864e5))}]:[],{...E,tmi:s.tmi,vl:s.vl});const netAll=caY-(caY*tC/100)-(s.vl?caY*RG.vl/100:caY*(1-RG.ab/100)*s.tmi/100)-chY;
- const segs=[['Cotisations',cot,'#7A1F2E'],['Impôt',imp,'#B87333'],['Charges',chY,'#9A8466'],['Net',Math.max(0,net),'#1FCB6B']];const sm=segs.reduce((a,x)=>a+x[1],0)||1;
- const sl=(k,l,min,max,st,u)=>html`<label className="fsl2"><span><b>${l}</b><em>${fmt(s[k])}${u}</em></span><input type="range" min=${min} max=${max} step=${st} value=${s[k]} onInput=${e=>up({[k]:+e.target.value})}/></label>`;
- return html`<div className="fgrid2 fsim">
-  <section className="czcard"><div className="czch"><div><h3>Hypothèses</h3><p className="czmut">pré-remplies avec tes chiffres réels</p></div></div>
-   ${sl('ca','CA mensuel',0,15000,50,' €')}${sl('pd','Part déclarée',0,100,5,' %')}${sl('ch','Charges mensuelles',0,3000,10,' €')}
-   <label className="fsl2"><span><b>Tranche d'imposition (TMI)</b></span><${Seg2} small v=${String(s.tmi)} set=${v=>up({tmi:+v})} opts=${['0','11','30','41'].map(x=>[x,x+' %'])}/></label>
-   <div className="fsw">${[['vl','Versement libératoire'],['acre','ACRE (−50 %)']].map(([k,l])=>html`<button key=${k} className=${'czsw2'+(s[k]?' on':'')} onClick=${()=>up({[k]:!s[k]})}>${l}<i></i></button>`)}</div></section>
-  <section className="czcard fsimr"><div className="czch"><h3>Sur 12 mois</h3></div>
-   <div className="fsbig"><div><small>Net annuel</small><b>${fmt(net)} €</b><em>${fmt(net/12)} € / mois</em></div><div><small>CA annuel</small><b>${fmt(caY)} €</b><em>${fmt(dY)} € déclarés</em></div></div>
-   <div className="fstack">${segs.map(([l,v,c])=>html`<i key=${l} style=${{width:v/sm*100+'%',background:c}} title=${l+' '+fmt(v)+' €'}></i>`)}</div>
-   <div className="fsleg">${segs.map(([l,v,c])=>html`<span key=${l}><i style=${{background:c}}></i>${l}<b>${fmt(v)} €</b></span>`)}</div>
-   ${nY>0?html`<div className="fwarn"><${CIc} n="warn" s=${14}/><p><b>${fmt(nY)} € non déclarés / an.</b> Ton net « tout déclaré » serait de ${fmt(netAll)} € : tu gagnes <b>${fmt(net-netAll)} €</b> en ne déclarant pas, pour un risque de <b>≈ ${fmt(rk.tot)} €</b> par an de non-déclaration en cas de contrôle.</p></div>`:html`<p className="czok">100 % déclaré · aucun risque URSSAF.</p>`}
-   ${caY>CZF_TVA&&html`<p className="fwarn soft"><${CIc} n="warn" s=${13}/> CA au-dessus de la franchise TVA (${fmt(CZF_TVA)} €) : la TVA s'appliquerait.</p>`}${caY>CZF_PLAF&&html`<p className="fwarn soft"><${CIc} n="warn" s=${13}/> Au-dessus du plafond micro (${fmt(CZF_PLAF)} €).</p>`}</section></div>`}
-
-/* ——— CHARGES ——— */
-const CZF_DCAT=[['Logiciels & abonnements','grid','pro','#5B5F97'],['Matériel','lift','pro','#7A1F2E'],['Formation','book','pro','#12B5C9'],['Déplacements','send','pro','#9A8466'],['Communication','chat','pro','#F02D58'],['Salle / location','mount','pro','#2A1F1B'],['Banque & assurance','lock','pro','#6B7A8F'],
- ['Logement','home','perso','#8E5B3A'],['Courses & alimentation','food','perso','#1FCB6B'],['Compléments','pill','perso','#FF9A1F'],['Voiture / transport','send','perso','#5C7C99'],['Abonnements perso','phone','perso','#9C6ADE'],['Loisirs & sorties','star','perso','#D97A4A'],['Style & vêtements','label','perso','#B0708A'],['Santé','heart','perso','#F02D58'],['Café','drop','perso','#6F4E37'],['Épargne','wallet','perso','#2E7A4C'],['Autre','dots','perso','#9A8466']];
-const czfDC=c=>CZF_DCAT.find(x=>x[0]===c)||[c,'dots','perso','#9A8466'];
-const CZF_FQ=[['Mensuel','/ mois'],['Hebdo','/ sem.'],['Trimestriel','/ trim.'],['Annuel','/ an'],['Ponctuel','une fois']];
-const czfExM=(x,cM)=>{const v=+x.eur||0;if(x.off)return 0;return x.fq==='Annuel'?v/12:x.fq==='Trimestriel'?v/3:x.fq==='Hebdo'?v*52/12:x.fq==='Ponctuel'?((x.d||'').slice(0,7)===(cM||czMonth(0))?v:0):v};
-const czfExY=x=>{const v=+x.eur||0;if(x.off)return 0;return x.fq==='Annuel'?v:x.fq==='Trimestriel'?v*4:x.fq==='Hebdo'?v*52:x.fq==='Ponctuel'?((x.d||'').startsWith(String(new Date().getFullYear()))?v:0):v*12};
-function FCharges({L}){useCS();const EX=CZS.ov('_fin','exp').list||[];const setEx=(n,l)=>CZS.set('_fin','exp','list',n,l);const[sc,setSc]=useState(()=>store.get('dep-sc','all'));const setScope=v=>{store.set('dep-sc',v);setSc(v)};
- const[drag,setDrag]=useState(null);const[over,setOver]=useState(null);const[nw,setNw]=useState({l:'',eur:'',fq:'Mensuel',cat:'Logiciels & abonnements',scope:'pro'});
- const sp=x=>x.scope||czfDC(x.cat)[2]||'pro';const F=EX.map((x,i)=>({...x,_i:i})).filter(x=>sc==='all'||sp(x)===sc);
- const tM=F.reduce((a,x)=>a+czfExM(x),0),tY=F.reduce((a,x)=>a+czfExY(x),0);const pM=EX.filter(x=>sp(x)==='pro').reduce((a,x)=>a+czfExM(x),0),qM=EX.filter(x=>sp(x)==='perso').reduce((a,x)=>a+czfExM(x),0);
- const cashM=EX.filter(x=>x.mode==='Espèces').reduce((a,x)=>a+czfExM(x),0);
- const inc3=(()=>{const ms=[1,2,3].map(i=>czMonth(-i));return L.filter(x=>ms.includes(x.m)).reduce((a,x)=>a+x.eur,0)/3})();
- const byC=Object.values(F.reduce((o,x)=>{const c=x.cat||'Autre';(o[c]=o[c]||{c,m:0,n:0});o[c].m+=czfExM(x);o[c].n++;return o},{})).filter(x=>x.m>0).sort((a,b)=>b.m-a.m);
- const up=(i,p,l)=>setEx(EX.map((y,j)=>j===i?{...y,...p}:y),'Dépense '+(EX[i].l||'')+' · '+l);
- const move=(from,to)=>{if(from==null||to==null||from===to)return;const n=[...EX];const[x]=n.splice(from,1);n.splice(to>from?to-1:to,0,x);setEx(n,'Dépenses réorganisées')};
- const add=()=>{const v=+String(nw.eur).replace(',','.');if(!nw.l.trim()||!v)return czToast('Nom et montant');setEx([...EX,{id:'e'+Date.now().toString(36),l:nw.l.trim(),eur:v,fq:nw.fq,cat:nw.cat,scope:czfDC(nw.cat)[2],mode:'CB',d:czIso(new Date())}],'Dépense ajoutée : '+nw.l);setNw({...nw,l:'',eur:''})};
- let acc=0;const donut=byC.map(x=>{const a0=acc;acc+=x.m/(tM||1);return{...x,a0,a1:acc}});const arc=(a0,a1)=>{const R=52,r=34,f=t=>[60+R*Math.sin(t*2*Math.PI),60-R*Math.cos(t*2*Math.PI)],g=t=>[60+r*Math.sin(t*2*Math.PI),60-r*Math.cos(t*2*Math.PI)];const L2=a1-a0>.5?1:0;const[x0,y0]=f(a0),[x1,y1]=f(Math.min(a1,.9999)),[u1,v1]=g(Math.min(a1,.9999)),[u0,v0]=g(a0);return`M${x0} ${y0}A${R} ${R} 0 ${L2} 1 ${x1} ${y1}L${u1} ${v1}A${r} ${r} 0 ${L2} 0 ${u0} ${v0}Z`};
- return html`<div className="fchg">
-  <div className="fkpis">
-   <${FKpi} ic="box" l=${'Dépenses · '+(sc==='all'?'tout':sc)} v=${fmt(tM)+' €'} s=${fmt(tY)+' € / an'}/>
-   <${FKpi} ic="card" tone="dc" l="Pro" v=${fmt(pM)+' €'} s=${'/ mois · '+fmt(pM*12)+' € / an'}/>
-   <${FKpi} ic="home" tone="nd" l="Perso" v=${fmt(qM)+' €'} s=${'/ mois · '+fmt(qM*12)+' € / an'}/>
-   <${FKpi} ic="wallet" tone=${inc3-pM-qM<0?'ko':''} l="Reste à vivre" v=${fmt(inc3-pM-qM)+' €'} s=${'encaissé moyen 3 mois '+fmt(inc3)+' € · dont '+fmt(cashM)+' € payés en espèces'}/></div>
-  <div className="fgrid2 fdep">
-   <section className="czcard flush"><div className="czch pad"><div><h3>Mes dépenses</h3><p className="czmut">glisse ⋮⋮ pour réordonner · clique une valeur pour la modifier</p></div><div className="fflt">${[['all','Tout'],['pro','Pro'],['perso','Perso']].map(([k,l])=>html`<button key=${k} className=${sc===k?'on':''} onClick=${()=>setScope(k)}>${l}</button>`)}</div></div>
