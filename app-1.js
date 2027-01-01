@@ -1656,8 +1656,8 @@ function Nutri(){
  if(cq)return V('cq',html`<${CraqView} onBack=${()=>{setCq(false);scTop()}}/>`);
  if(rc)return V('rc',html`<${RecapView} onBack=${()=>{setRc(false);scTop()}}/>`);
  if(sh)return V('sh',html`<${ShopView} onBack=${()=>{setSh(false);scTop()}}/>`);
- {const O=athOffN('di');if(O&&!MMEALS.length)return V('empty',html`<${AthEmpty} ic="food" t=${'Diète off jusqu\'au '+new Date(O.to+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} d=${O.n}/>`)}
- if(!MMEALS.length&&!(_ab.id&&ATH_MODE.m==='mixte'&&ATH_DAYS.some(d=>d&&d.length)))return V('empty',html`<${AthEmpty} ic="food" t="Pas de diète renseignée" d=${(ATH_TGT.kcal?'Objectif de la semaine : '+fmt(ATH_TGT.kcal)+' kcal · P '+fmt(ATH_TGT.P)+' · G '+fmt(ATH_TGT.G)+' · L '+fmt(ATH_TGT.L)+'. ':'')+'Ton coach n\'a pas encore écrit ta diète pour cette semaine.'}/>`);
+ {const O=athOffN('di');if(O&&!MMEALS.length)return V('empty',html`<${AthEmpty} ic="food" t=${'Diète off jusqu\'au '+new Date(O.to+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} d=${O.n}/><${NutNextCard}/>`)}
+ if(!MMEALS.length&&!(_ab.id&&ATH_MODE.m==='mixte'&&ATH_DAYS.some(d=>d&&d.length)))return V('empty',html`<${AthEmpty} ic="food" t=${ATH_MODE.m==='libre'?'Semaine libre':'Pas de diète renseignée'} d=${(ATH_TGT.kcal?'Objectif de la semaine : '+fmt(ATH_TGT.kcal)+' kcal · P '+fmt(ATH_TGT.P)+' · G '+fmt(ATH_TGT.G)+' · L '+fmt(ATH_TGT.L)+'. ':'')+(ATH_MODE.m==='libre'?'Pas de diète imposée cette semaine.':'Ton coach n\'a pas encore écrit ta diète pour cette semaine.')}/><${NutNextCard}/>`);
  return html`<${NutriMain} onCraq=${()=>{setCq(true);scTop()}} onPrep=${()=>{setPrep(true);scTop()}} onRecap=${()=>{setRc(true);scTop()}} onShop=${()=>{setSh(true);scTop()}}/>`}
 
 /* ───────── LISTE DE COURSES · période puis mode courses (coché = descend en bas) ───────── */
@@ -4051,6 +4051,3 @@ function SomiPage({onBack}){const Z=useSomi();const{dna,age,V,S,setS}=Z;const en
  const owner=Z.cid==='valentin-clain';const stage=pv!=null?pv:age.stage;const hc=V.health>=60?'#2BEA8A':V.health>=40?'#FFC53D':'#FF7A5C';const mc=V.mood>=60?'#FFC53D':V.mood>=35?'#E8B4BE':'#8FA6C8';
  const cfg={dna,stage:Z.hatched?stage:0,acc:Z.acc,sick:V.sick&&pv==null,hurt:V.hurt&&pv==null,mood:V.mood,mode:Z.hatched?'live':'egg',onEggTap:n=>{setTaps(n);somaHap&&somaHap(n>=3?30:12)},onHatched:()=>{setBorn(true);setS({...store.get('somi',{}),h:czIso(new Date())})}};
  const wear=(slot,id)=>{const a={...(S.acc||{})};a[slot]=a[slot]===id?null:id;setS({...S,acc:a});somaHap&&somaHap(8)};const save=()=>{const v=nm.trim().slice(0,18);if(!v||S.name)return;setS({...S,name:v});setEd(false);setBorn(false)};
- const name=S.name||'Sōmi';
- return html`<${Zin}><${Back} onBack=${onBack}/>
-  <div className=${'glass smst'+(Z.hatched?'':' egg')}>

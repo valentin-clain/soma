@@ -1,3 +1,6 @@
+ const name=S.name||'Sōmi';
+ return html`<${Zin}><${Back} onBack=${onBack}/>
+  <div className=${'glass smst'+(Z.hatched?'':' egg')}>
    ${Z.hatched?html`<${SomiSprite} im=${ph} sick=${V.sick&&!ph.sick}/>`:html`<${SomiEggStage} onTap=${cfg.onEggTap} onHatched=${cfg.onHatched}/>`}
    ${Z.hatched?html`<div className="smhd"><div><h2>${name}</h2><p>${dna.spN} · ${dna.chN}</p></div><span className=${'smstt'+(V.sick?' ko':'')}>${V.state}</span></div>
     <div className="smgg"><${SomiBar} l="Santé" v=${V.health} c=${hc}/><${SomiBar} l="Humeur" v=${V.mood} c=${mc}/></div>`
