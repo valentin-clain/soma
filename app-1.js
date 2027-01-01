@@ -186,6 +186,7 @@ html:root:not(#n):not(#m):not(#o):not(#q).lum .mb.me .mread{color:#D8F1FF!import
 html:root:not(#n):not(#m):not(#o):not(#q).lum .cz:not(.czm) .cimcomp .czsend{background:#211d1a!important}
 html:root:not(#n):not(#m):not(#o):not(#q).lum .cz:not(.czm) .cimcomp .czsend svg,html:root:not(#n):not(#m):not(#o):not(#q).lum .cz:not(.czm) .cimcomp .czsend svg *{color:#fff!important;stroke:#fff!important}
 html:root:not(#n):not(#m):not(#o):not(#q).lum .qkc.s-gagne .qkch,html:root:not(#n):not(#m):not(#o):not(#q).lum .qkc.s-gagne .qkch *{color:#1d7a42!important}
+html:root:not(#n):not(#m):not(#o):not(#q):not(#r):not(#s).lum .czm .cmswt::after{background:#fff!important}
 html:root:not(#n):not(#m):not(#o):not(#q):not(#r):not(#s).lum .czm .djl{background:#fff!important;box-shadow:0 0 0 .7px rgba(112,76,42,.12),0 16px 34px -26px rgba(92,62,36,.4)!important}
 `;
 /* ═══ v722 · MODE CLAIR : le même Sōma, couleurs retournées une par une. Rien n'est réécrit à la main : une nouveauté passe en clair toute seule ═══ */
@@ -4053,4 +4054,3 @@ function SomiPage({onBack}){const Z=useSomi();const{dna,age,V,S,setS}=Z;const en
  const name=S.name||'Sōmi';
  return html`<${Zin}><${Back} onBack=${onBack}/>
   <div className=${'glass smst'+(Z.hatched?'':' egg')}>
-   ${Z.hatched?html`<${SomiSprite} im=${ph} sick=${V.sick&&!ph.sick}/>`:html`<${SomiEggStage} onTap=${cfg.onEggTap} onHatched=${cfg.onHatched}/>`}

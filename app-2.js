@@ -1,3 +1,4 @@
+   ${Z.hatched?html`<${SomiSprite} im=${ph} sick=${V.sick&&!ph.sick}/>`:html`<${SomiEggStage} onTap=${cfg.onEggTap} onHatched=${cfg.onHatched}/>`}
    ${Z.hatched?html`<div className="smhd"><div><h2>${name}</h2><p>${dna.spN} · ${dna.chN}</p></div><span className=${'smstt'+(V.sick?' ko':'')}>${V.state}</span></div>
     <div className="smgg"><${SomiBar} l="Santé" v=${V.health} c=${hc}/><${SomiBar} l="Humeur" v=${V.mood} c=${mc}/></div>`
    :html`<div className="smhd egg"><div><h2>Ton œuf</h2><p>${taps>=3?'Il éclot…':taps?'Encore '+(3-taps)+' fois':'Une créature t\'attend. Touche l\'œuf 3 fois.'}</p></div></div>`}
@@ -8516,6 +8517,3 @@ function FND({E,L,yr,setEnc}){const[sc,setSc]=useState('y');const[rk,setRk]=useS
     <div><div className="fndreg"><div><b>${fmt(K.base)} €</b><small>à payer pour tout régulariser maintenant</small></div><div><b>${fmt(K.pen)} €</b><small>de pénalités en cas de contrôle</small></div></div>
      <div className="fndx"><p><b>Hors calcul</b> : perte possible de l'ACRE et des exonérations, reprise fiscale sur 10 ans pour activité occulte, et au pénal jusqu'à 3 ans d'emprisonnement et 45 000 € d'amende.</p></div>
      <p className="fsrc" style=${{marginTop:10}}>Estimation indicative. Sources : ${CZF_SRC.map(([t,u],i)=>html`<a key=${u} href=${u} target="_blank" rel="noopener">${t}</a>${i<CZF_SRC.length-1?' · ':''}`)}</p></div></div>`}</section></div>`}
-
-/* ——— SIMULATEUR ——— */
-function FSim({E,mr,expM,L}){const RG=czfReg(E);const y=String(new Date().getFullYear());const Ly=L.filter(x=>(x.d||'').startsWith(y)&&!x.hors);const tot=Ly.reduce((a,x)=>a+x.eur,0);const dec=Ly.filter(x=>x.decl).reduce((a,x)=>a+x.eur,0);
