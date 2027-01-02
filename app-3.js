@@ -1,3 +1,6 @@
+ const mxr=Math.max(K.tot,1);
+ return html`<div className="fnd">
+  <section className="fndh nd2"><div className="fndk"><p className="czk">Caisse non déclarée</p><b className="fndn">${fmt(yS)} €</b><small>en ${yr} · ${ALL.filter(x=>(x.d||'').startsWith(Yr)).length} encaissements</small></div>
    <div className="fndv">${[['Ce mois',mS,CZMOIS[+cM.slice(5)-1]],['Cumul',aS,'tous exercices'],['Espèces en main',cashIn-cashOut,'reçu '+fmt(cashIn)+' € · dépensé ≈ '+fmt(cashOut)+' €']].map(([l,v,t])=>html`<div key=${l}><small>${l}</small><b>${fmt(v)} €</b><em>${t}</em></div>`)}</div>
    <button className="czbtn pri" onClick=${()=>setEnc({decl:false,mode:'Espèces'})}><${CIc} n="plus" s=${14}/>Encaisser en non déclaré</button></section>
   <div className="fgrid2">
@@ -2546,8 +2549,8 @@ function AthDesk({go,demo}){useCS();const cid=ATHP||'valentin-clain';let C=null;
   ${W_('sea','adsea',()=>go('seance'),html`${hd('lift','Séance du jour','Ouvrir')}
    ${S?html`<b className="adbig">${S.nom}</b><p className="admut">${S.n} exercice${S.n>1?'s':''}${S.ton?' · '+fmt(S.ton/1000,1)+' t prévues':''}${S.cd?' · '+S.cd:''}</p><div className="adexl">${(S.lines||[]).slice(0,6).map((l,i)=>html`<span key=${i}><i>${i+1}</i>${String(l).split(' — ')[0].replace(/^\d+\.\s*/,'')}</span>`)}</div><button className="adcta" onClick=${e=>{e.stopPropagation();go('seance')}}><${Ic} n="play" s=${14}/>Voir la séance</button>`:html`<b className="adbig">Repos</b><p className="admut">Récupération : marche légère, sommeil, hydratation.</p>`}`)}
   ${W_('nut','adnut',()=>go('nutri'),html`${hd('flame','Nutrition du jour','Repas')}
-   <div className="adnr2"><div className="adkc"><b className="num">${fmt(n.kcal||0)}</b><small>kcal prévues aujourd'hui</small></div>
-    <div className="admr">${mac.map(([l,v,k,c])=>{const p=Math.round((v||0)*k/mx*100);return html`<div key=${l} className="admri" style=${{'--c':c,'--p':p}}><span><b className="num">${fmt(v||0)}</b><small>g</small></span><em>${l==='P'?'Protéines':l==='G'?'Glucides':'Lipides'} · ${p} %</em></div>`})}</div></div>`)}
+   ${athDayOff()?html`<b className="adbig">OFF</b><p className="admut">Repas libres aujourd'hui${n.P?', '+fmt(n.P)+' g de protéines à garder':''}.</p>`:html`<div className="adnr2"><div className="adkc"><b className="num">${fmt(n.kcal||0)}</b><small>kcal prévues aujourd'hui</small></div>
+    <div className="admr">${mac.map(([l,v,k,c])=>{const p=Math.round((v||0)*k/mx*100);return html`<div key=${l} className="admri" style=${{'--c':c,'--p':p}}><span><b className="num">${fmt(v||0)}</b><small>g</small></span><em>${l==='P'?'Protéines':l==='G'?'Glucides':'Lipides'} · ${p} %</em></div>`})}</div></div>`}`)}
   ${W_('poids','adpoids',()=>athOpenMoi(go,'poids'),html`${hd('scale','Poids','Historique')}
    <div className="adpw"><b className="num">${wN?kg(wN.w):'—'}<i>kg</i></b>${wN&&html`<small>${dmy(wN.d)}</small>`}</div>${adSpark(W12.length>1?W12:W.slice(-8),300,80)||html`<p className="admut">Pas encore assez de pesées.</p>`}`)}
   ${W_('photos','adph',()=>athOpenMoi(go,'evo'),html`${hd('cam','Photos · dernier bilan',last?dmy(last.d):'')}

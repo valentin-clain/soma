@@ -1,3 +1,8 @@
+function SomiSprite({im,sick}){const box=useRef(null),wr=useRef(null);
+ useEffect(()=>{const el=box.current,W=wr.current;if(!el||!W)return;const S={y:0,vy:0,sq:1,sigh:0,ns:6+Math.random()*6};let last=performance.now(),raf=0,tt=0,dead=false;
+  const red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const f=now=>{if(dead)return;const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;if(S.y>0||S.vy>0){S.vy-=1500*dt;S.y+=S.vy*dt;if(S.y<=0){S.y=0;S.vy=0;S.sq=.97}}S.sq+=(1-S.sq)*Math.min(1,dt*9);
+   S.ns-=dt;if(S.ns<0){S.ns=7+Math.random()*8;S.sigh=1}S.sigh=Math.max(0,S.sigh-dt*.4);
    const k=red?.3:1;const br=Math.sin(tt*1.5)*.5+.5;const b=(br*br*(3-2*br))*k*(1+S.sigh*.8);
    /* zoom uniforme (jamais d'étirement) ancré au sol + très léger balancement */
    const z=1+.016*b;const h=el.clientHeight||400;
@@ -8518,6 +8523,3 @@ function FND({E,L,yr,setEnc}){const[sc,setSc]=useState('y');const[rk,setRk]=useS
  const MS=Array.from({length:12},(_,i)=>Yr+'-'+String(i+1).padStart(2,'0'));const V=MS.map(m=>ALL.filter(x=>x.m===m).reduce((a,x)=>a+x.eur,0));const mx=Math.max(1,...V);
  const byC=Object.values(ND.reduce((o,x)=>{const k=x.cid||x.n;(o[k]=o[k]||{n:x.n,cid:x.cid,v:0,c:0});o[k].v+=x.eur;o[k].c++;return o},{})).sort((a,b)=>b.v-a.v);
  const rows=[['Cotisations éludées',K.cot,'CA × '+fmt(RG.t+RG.cfp,1)+' % · dues de toute façon','scale'],['Majoration de redressement',K.maj,CZF_PEN.maj+' % des cotisations (travail dissimulé · '+CZF_PEN.agg+' % si aggravé)','warn'],['Majorations de retard',K.ret,CZF_PEN.ret+' % + '+CZF_PEN.retM+' % par mois écoulé','clock'],['Impôt éludé',K.imp,E.vl?'versement libératoire '+fmt(RG.vl,1)+' %':'CA × '+(100-RG.ab)+' % imposable × TMI '+E.tmi+' %','note'],['Majoration fiscale',K.majF,CZF_PEN.fisc+' % (activité occulte)','flame'],['Intérêts de retard fiscaux',K.intF,CZF_PEN.intM+' % par mois','hist']];
- const mxr=Math.max(K.tot,1);
- return html`<div className="fnd">
-  <section className="fndh nd2"><div className="fndk"><p className="czk">Caisse non déclarée</p><b className="fndn">${fmt(yS)} €</b><small>en ${yr} · ${ALL.filter(x=>(x.d||'').startsWith(Yr)).length} encaissements</small></div>
