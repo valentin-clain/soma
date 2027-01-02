@@ -1,3 +1,7 @@
+   const k=red?.3:1;const br=Math.sin(tt*1.5)*.5+.5;const b=(br*br*(3-2*br))*k*(1+S.sigh*.8);
+   /* zoom uniforme (jamais d'étirement) ancré au sol + très léger balancement */
+   const z=1+.016*b;const h=el.clientHeight||400;
+   W.style.transform='translate3d('+(Math.sin(tt*.4)*h*.003*k)+'px,'+(-S.y-h*.004*b)+'px,0) rotate('+(Math.sin(tt*.4)*.45*k)+'deg) scale('+z*(2-S.sq)+','+z*S.sq+')';
    raf=requestAnimationFrame(f)};
   const tap=()=>{if(S.y>0)return;S.vy=190;S.y=.01;S.sq=.98;S.sigh=1;somaHap&&somaHap(10)};el.addEventListener('click',tap);raf=requestAnimationFrame(f);return()=>{dead=true;cancelAnimationFrame(raf);el.removeEventListener('click',tap)}},[im.k]);
  return html`<div className=${'smcv smph'+(sick?' sick':'')} ref=${box} style=${{background:im.bg}}><span className="smphw" ref=${wr}><span className="smphm">${im.src&&html`<img key=${im.k} className="one" src=${im.src} alt="" draggable="false"/>`}</span></span><span className="smphv" style=${{'--b':im.bg}}></span></div>`}
@@ -1771,7 +1775,7 @@ setTimeout(()=>{athFixIdb();msgFixIdb()},15000);
 const _coHy={};function athHydrate(cid){const R=CZS.ov(cid,'ath')||{};if(SOMA_CO){ATH_SYNC.forEach(k=>{const r=R[k];const u=(r&&r.upd)||0;if(_coHy[cid+k]===u)return;if(!r&&CZS.state!=='ok')return;_coHy[cid+k]=u;try{if(r)raw.set(k,r.v);else localStorage.removeItem(skey(k));dispatchEvent(new CustomEvent('soma-store',{detail:k}))}catch(e){}});return}ATH_SYNC.forEach(k=>{const r=R[k];const lu=store.get(k+'~aupd',0);const loc=store.get(k,undefined);if(k==='somi'&&loc&&(loc.h||loc.name)&&!(r&&r.v&&(r.v.h||r.v.name))){athMirror(k,loc);return}if(r&&(r.upd||0)>lu){raw.set(k,k==='bilans-user'&&cid==='valentin-clain'&&Array.isArray(r.v)?r.v.filter(bilMine):r.v);raw.set(k+'~aupd',r.upd)}else if(loc!==undefined&&(!r||lu>(r.upd||0)))athMirror(k,loc)})}
 /* habitudes datées : {d:'AAAA-MM-JJ',v, h:{date:v}} → la valeur repart à zéro chaque jour, l'historique reste */
 const czToday=()=>czIso(new Date());const czPer=w=>w?czIso(czMon()):czIso(new Date());
-function dayVal(o,d0,w){return o&&typeof o==='object'&&!Array.isArray(o)&&'d' in o&&'v' in o?(o.d===czPer(w)?o.v:d0):d0}
+function dayVal(o,d0,w){if(!(o&&typeof o==='object'&&!Array.isArray(o)&&'d' in o&&'v' in o))return d0;const t=czPer(w);return o.d===t?o.v:w&&o.h&&o.h[t]!=null?o.h[t]:d0}
 function dayHist(o){return o&&o.h?o.h:{}}
 function usePersistDay(k,d0,w){const[o,setO]=usePersist(k,null);const v=dayVal(o,d0,w);const set=nv=>{const t=czPer(w);const val=typeof nv==='function'?nv(v):nv;const h={...dayHist(o),[t]:val};const ks=Object.keys(h).sort();ks.slice(0,Math.max(0,ks.length-45)).forEach(x=>delete h[x]);setO({d:t,v:val,h})};return[v,set]}
 
@@ -8517,5 +8521,3 @@ function FND({E,L,yr,setEnc}){const[sc,setSc]=useState('y');const[rk,setRk]=useS
  const mxr=Math.max(K.tot,1);
  return html`<div className="fnd">
   <section className="fndh nd2"><div className="fndk"><p className="czk">Caisse non déclarée</p><b className="fndn">${fmt(yS)} €</b><small>en ${yr} · ${ALL.filter(x=>(x.d||'').startsWith(Yr)).length} encaissements</small></div>
-   <div className="fndv">${[['Ce mois',mS,CZMOIS[+cM.slice(5)-1]],['Cumul',aS,'tous exercices'],['Espèces en main',cashIn-cashOut,'reçu '+fmt(cashIn)+' € · dépensé ≈ '+fmt(cashOut)+' €']].map(([l,v,t])=>html`<div key=${l}><small>${l}</small><b>${fmt(v)} €</b><em>${t}</em></div>`)}</div>
-   <button className="czbtn pri" onClick=${()=>setEnc({decl:false,mode:'Espèces'})}><${CIc} n="plus" s=${14}/>Encaisser en non déclaré</button></section>

@@ -1,3 +1,5 @@
+   <div className="fndv">${[['Ce mois',mS,CZMOIS[+cM.slice(5)-1]],['Cumul',aS,'tous exercices'],['Espèces en main',cashIn-cashOut,'reçu '+fmt(cashIn)+' € · dépensé ≈ '+fmt(cashOut)+' €']].map(([l,v,t])=>html`<div key=${l}><small>${l}</small><b>${fmt(v)} €</b><em>${t}</em></div>`)}</div>
+   <button className="czbtn pri" onClick=${()=>setEnc({decl:false,mode:'Espèces'})}><${CIc} n="plus" s=${14}/>Encaisser en non déclaré</button></section>
   <div className="fgrid2">
    <section className="czcard"><div className="czch"><div><h3>Non déclaré par mois · ${yr}</h3><p className="czmut">moyenne ${fmt(yS/mEl)} € / mois</p></div></div>
     <div className="fbars">${V.map((v,i)=>html`<div key=${i} className=${'fb'+(MS[i]===cM?' now':'')+(MS[i]>cM?' fut':'')}><b>${v?fmt(v):''}</b><div><i className="n" style=${{height:v/mx*100+'%'}}></i></div><small>${CZMOIS[i].slice(0,3)}</small></div>`)}</div></section>
